@@ -335,6 +335,7 @@ internal static partial class TranslationService
         ["Pull down"] = "\u4e0b\u62c9",
         ["Pull drawer"] = "\u62c9\u5f00\u62bd\u5c49",
         ["Pull lever"] = "\u62c9\u52a8\u63a7\u5236\u6746",
+        ["Pull pin"] = "拔出拉环",
         ["Pull valve"] = "\u62c9\u52a8\u9600\u95e8",
         ["Reload"] = "\u88c5\u586b",
         ["Reload / Check ammo"] = "\u88c5\u586b / \u68c0\u67e5\u5f39\u836f",
@@ -368,7 +369,7 @@ internal static partial class TranslationService
         ["The safety is off"] = "\u4fdd\u9669\u5df2\u5173\u95ed",
         ["The safety is on"] = "\u4fdd\u9669\u5df2\u5f00\u542f",
         ["Throw"] = "\u629b\u51fa",
-        ["Throw grenade"] = "\u6295\u63b7\u624b\u96f7",
+        ["Throw grenade"] = "投掷眩晕手雷",
         ["Toggle laser"] = "\u5207\u6362\u6fc0\u5149",
         ["Toggle"] = "\u5207\u6362",
         ["Toggle light"] = "\u5207\u6362\u706f\u5149",
@@ -387,7 +388,7 @@ internal static partial class TranslationService
         ["Use cash register"] = "\u4f7f\u7528\u6536\u94f6\u673a",
         ["Use DIY-Flashbang"] = "\u4f7f\u7528\u81ea\u5236\u95ea\u5149\u5f39",
         ["Use drawer"] = "\u4f7f\u7528\u62bd\u5c49",
-        ["Use grenade"] = "\u4f7f\u7528\u624b\u96f7",
+        ["Use grenade"] = "使用眩晕手雷",
         ["Use hairdryer"] = "\u4f7f\u7528\u5439\u98ce\u673a",
         ["Use hood"] = "\u4f7f\u7528\u5f15\u64ce\u76d6",
         ["Use horn"] = "\u4f7f\u7528\u5587\u53ed",
@@ -446,7 +447,7 @@ internal static partial class TranslationService
         ["Shovel"] = "\u94f2\u5b50",
         ["Size"] = "\u5c3a\u5bf8",
         ["Spray paint"] = "\u55b7\u6f06\u7f50",
-        ["Stun grenade"] = "\u95ea\u7206\u624b\u96f7",
+        ["Stun grenade"] = "\u7729\u6655\u624b\u96f7",
         ["Total Scanned"] = "\u626b\u63cf\u603b\u6570",
         ["TZP inhalant"] = "TZP \u5438\u5165\u5242",
         ["Walkie talkie"] = "\u5bf9\u8bb2\u673a",
@@ -1207,25 +1208,8 @@ internal static partial class TranslationService
 
     public static string TranslateStunGrenadeControlTip(string? source, bool pinPulled)
     {
-        if (string.IsNullOrWhiteSpace(source))
-        {
-            return source ?? string.Empty;
-        }
-
-        var text = source.Trim();
-        var match = SafeRegexMatch(
-            text,
-            @"^(?:Use\s+grenade|Pull\s+pin|Throw\s+grenade|使用雷|使用闪光弹|使用闪光震撼弹|拔出拉环|拉保险针|投掷雷|投掷闪光弹|投掷闪光震撼弹)\s*[:：]\s*(?<key>.+?)\s*$",
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        if (!match.Success)
-        {
-            return source;
-        }
-
-        var key = match.Groups["key"].Value.Trim();
-        return pinPulled
-            ? $"投掷闪光弹：{key}"
-            : $"拔出拉环：{key}";
+        GrenadeControlTipPolicy.TryTranslate(source, pinPulled, out var translated);
+        return translated;
     }
 
     private static bool TryTranslateHostModWarning(string source, out string translated)

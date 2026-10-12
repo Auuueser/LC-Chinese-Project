@@ -91,6 +91,24 @@ internal static partial class TranslationService
                 return true;
             }
 
+            // Known actions take precedence over generic "Throw <item>" parsing.
+            // Otherwise "grenade" is treated as an untranslated item name.
+            var actionMatch = SafeRegexMatch(
+                trimmed,
+                @"^(?<action>.+?)\s*[:\uff1a]\s*(?<key>\[[^\]]+\])(?<suffix>.*)$",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (actionMatch.Success)
+            {
+                var action = NormalizeAction(actionMatch.Groups["action"].Value, out var actionImpliesHold);
+                if (ControlTipActionEntries.TryGetValue(action, out var localizedAction))
+                {
+                    var key = actionMatch.Groups["key"].Value.Trim();
+                    var suffix = NormalizeSuffix(actionMatch.Groups["suffix"].Value, actionImpliesHold);
+                    translated = $"{localizedAction}\uff1a{key}{suffix}";
+                    return true;
+                }
+            }
+
             var dropMatch = SafeRegexMatch(
                 trimmed,
                 @"^Drop\s+(?<item>.+?)\s*[:\uff1a]\s*(?<key>\[[^\]]+\])$",
@@ -113,25 +131,7 @@ internal static partial class TranslationService
                 return true;
             }
 
-            var actionMatch = SafeRegexMatch(
-                trimmed,
-                @"^(?<action>.+?)\s*[:\uff1a]\s*(?<key>\[[^\]]+\])(?<suffix>.*)$",
-                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-            if (!actionMatch.Success)
-            {
-                return TranslateLooseControlAction(trimmed, out translated);
-            }
-
-            var action = NormalizeAction(actionMatch.Groups["action"].Value, out var actionImpliesHold);
-            if (!ControlTipActionEntries.TryGetValue(action, out var localizedAction))
-            {
-                return false;
-            }
-
-            var key = actionMatch.Groups["key"].Value.Trim();
-            var suffix = NormalizeSuffix(actionMatch.Groups["suffix"].Value, actionImpliesHold);
-            translated = $"{localizedAction}\uff1a{key}{suffix}";
-            return true;
+            return !actionMatch.Success && TranslateLooseControlAction(trimmed, out translated);
         }
 
         private static bool TryTranslateControlTipSegments(string trimmed, out string translated)

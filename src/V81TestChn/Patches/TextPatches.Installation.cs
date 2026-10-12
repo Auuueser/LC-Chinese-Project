@@ -1,4 +1,5 @@
 using HarmonyLib;
+using System.Linq;
 using GameNetcodeStuff;
 using System;
 using System.Collections.Generic;
@@ -31,6 +32,19 @@ internal static partial class TextPatches
         PatchPostfix(harmony, AccessTools.Method(typeof(TMP_InputField), "OnDisable"), nameof(TmpChatImeDisablePostfix), ref patched);
 
         PatchPostfix(harmony, typeof(MenuManager), "OnEnable", nameof(MenuManagerOnEnablePostfix), ref patched);
+        PatchPrefix(harmony, AccessTools.Method(typeof(TMP_Text), "GetTextElement",
+            new[] { typeof(uint), typeof(TMP_FontAsset), typeof(FontStyles), typeof(FontWeight), typeof(bool).MakeByRefType() }),
+            nameof(NativeKeyTmpGetTextElementPrefix), ref patched, Priority.First);
+        PatchPrefix(harmony, typeof(TextMeshProUGUI), "OnPreRenderCanvas", nameof(NativeKeyTmpBeforeRenderPrefix), ref patched, Priority.Last);
+        if (InputUtilsKeybindLocalizationService.DiagnosticsEnabled)
+            PatchPostfix(harmony, typeof(TextMeshProUGUI), "GenerateTextMesh", nameof(NativeKeyTmpMeshGeneratedPostfix), ref patched, Priority.Last);
+        PatchPrefix(harmony, typeof(TextMeshProUGUI), "Awake", nameof(NativeKeyTmpInitializePrefix), ref patched, Priority.First);
+        PatchPrefix(harmony, typeof(TextMeshProUGUI), "OnEnable", nameof(NativeKeyTmpInitializePrefix), ref patched, Priority.First);
+        PatchPrefix(harmony, typeof(TextMeshProUGUI), "LoadFontAsset", nameof(NativeKeyTmpInitializePrefix), ref patched, Priority.First);
+        PatchPostfix(harmony, typeof(TextMeshProUGUI), "OnEnable", nameof(NativeKeyTmpOnEnablePostfix), ref patched, Priority.Last);
+        PatchPrefix(harmony, AccessTools.PropertySetter(typeof(TMP_Text), nameof(TMP_Text.font)), nameof(NativeKeyTmpFontSetterPrefix), ref patched, Priority.Last);
+        PatchPrefix(harmony, AccessTools.PropertySetter(typeof(TMP_Text), nameof(TMP_Text.fontSharedMaterial)), nameof(NativeKeyTmpMaterialSetterPrefix), ref patched, Priority.Last);
+        PatchPrefix(harmony, AccessTools.PropertySetter(typeof(TMP_Text), nameof(TMP_Text.fontMaterial)), nameof(NativeKeyTmpMaterialSetterPrefix), ref patched, Priority.Last);
         PatchPostfix(harmony, typeof(TextMeshProUGUI), "OnEnable", nameof(MenuLabelTmpOnEnablePostfix), ref patched, Priority.Last);
         PatchPostfix(harmony, typeof(UnityEngine.UI.Text), "OnEnable", nameof(MenuLabelTextOnEnablePostfix), ref patched, Priority.Last);
         PatchPrefix(harmony, typeof(HUDManager), "DisplayGlobalNotification", nameof(HudGlobalNotificationPrefix), ref patched);
@@ -66,6 +80,7 @@ internal static partial class TextPatches
         }
         PatchPrefix(harmony, typeof(IngamePlayerSettings), "SetSettingsOptionsText", nameof(IngamePlayerSettingsSetSettingsOptionsTextPrefix), ref patched);
         PatchPostfix(harmony, typeof(IngamePlayerSettings), "DisplayConfirmChangesScreen", nameof(IngamePlayerSettingsDisplayConfirmChangesScreenPostfix), ref patched);
+        PatchPostfix(harmony, typeof(KepRemapPanel), "LoadKeybindsUI", nameof(KepRemapPanelLoadKeybindsUiPostfix), ref patched, Priority.Last);
         PatchPostfix(harmony, typeof(SandSpiderAI), "Start", nameof(SandSpiderAIStartPostfix), ref patched);
         PatchPrefix(harmony, typeof(StartOfRound), "Start", nameof(StartOfRoundStartPrefix), ref patched);
         PatchPostfix(harmony, typeof(StartOfRound), "Start", nameof(StartOfRoundStartPostfix), ref patched);
@@ -107,6 +122,7 @@ internal static partial class TextPatches
         PatchPostfix(harmony, typeof(HUDManager), "BeginDisplayAd", nameof(HudManagerBeginDisplayAdPostfix), ref patched, Priority.Last);
         PatchPostfix(harmony, typeof(HUDManager), "MeteorShowerWarningHUD", nameof(HudManagerMeteorShowerWarningHudPostfix), ref patched);
         PatchPostfix(harmony, typeof(HUDManager), "RadiationWarningHUD", nameof(HudManagerRadiationWarningHudPostfix), ref patched);
+        PatchPostfix(harmony, AccessTools.PropertyGetter(typeof(Image), nameof(Image.mainTexture)), nameof(RadiationWarningMainTexturePostfix), ref patched, Priority.Last);
         PatchTranspiler(harmony, typeof(HUDManager), "UseSignalTranslatorServerRpc", nameof(SignalTranslatorServerLengthTranspiler), ref patched);
         PatchTranspiler(harmony, typeof(HUDManager), "UseSignalTranslatorClientRpc", nameof(SignalTranslatorSubstringTranspiler), ref patched);
         PatchPrefix(harmony, typeof(HUDManager), "UseSignalTranslatorClientRpc", nameof(HudManagerUseSignalTranslatorClientRpcPrefix), ref patched);
@@ -152,9 +168,12 @@ internal static partial class TextPatches
         PatchPostfix(harmony, typeof(GrabbableObject), "Start", nameof(GrabbableObjectStartPostfix), ref patched);
         PatchPostfix(harmony, typeof(LungProp), nameof(LungProp.EquipItem), nameof(LungPropEquipItemPostfix), ref patched, Priority.Last);
         PatchPostfix(harmony, typeof(AutoParentToShip), "Awake", nameof(AutoParentToShipAwakePostfix), ref patched);
-        PatchPrefix(harmony, typeof(GrabbableObject), "SetControlTipsForItem", nameof(GrabbableObjectSetControlTipsPrefix), ref patched);
+        PatchPrefix(harmony, typeof(GrabbableObject), "SetControlTipsForItem", nameof(GrabbableObjectSetControlTipsPrefix), ref patched, Priority.First);
         PatchPostfix(harmony, typeof(GrabbableObject), "SetControlTipsForItem", nameof(GrabbableObjectSetControlTipsPostfix), ref patched);
+        PatchFinalizer(harmony, typeof(GrabbableObject), "SetControlTipsForItem", nameof(ItemControlTipsFinalizer), ref patched, Priority.Last);
+        PatchPrefix(harmony, AccessTools.Method(typeof(StunGrenadeItem), "SetControlTipForGrenade"), nameof(StunGrenadeItemSetControlTipForGrenadePrefix), ref patched, Priority.First);
         PatchPostfix(harmony, AccessTools.Method(typeof(StunGrenadeItem), "SetControlTipForGrenade"), nameof(StunGrenadeItemSetControlTipForGrenadePostfix), ref patched);
+        PatchFinalizer(harmony, typeof(StunGrenadeItem), "SetControlTipForGrenade", nameof(ItemControlTipsFinalizer), ref patched, Priority.Last);
         PatchPostfix(harmony, AccessTools.Method(typeof(PlayerControllerB), "SetHoverTipAndCurrentInteractTrigger"), nameof(PlayerControllerBSetHoverTipAndCurrentInteractTriggerPostfix), ref patched);
         PatchPostfix(harmony, typeof(VehicleController), "Start", nameof(VehicleControllerStartPostfix), ref patched);
         PatchPostfix(harmony, typeof(VehicleController), "DestroyCar", nameof(VehicleControllerDestroyCarPostfix), ref patched);
@@ -322,9 +341,7 @@ internal static partial class TextPatches
         PatchOptionalPostfix(harmony, "LobbyImprovements.HostingUI", "MM_ConfirmHostButton", nameof(LobbyImprovementsConfirmHostButtonPostfix), ref patched, Priority.Last);
         PatchOptionalPostfix(harmony, "LobbyImprovements.LANDiscovery.LANLobbyManager_InGame", "AddTextToChatOnServer", nameof(LobbyImprovementsAddTextToChatOnServerPostfix), ref patched, Priority.Last);
         PatchOptionalPostfix(harmony, "MoreCompany.MenuManagerHost", "CreateCrewCountInput", nameof(MoreCompanyCreateCrewCountInputPostfix), ref patched, Priority.Last);
-        PatchOptionalPostfix(harmony, "LethalCompanyInputUtils.LcInputActionApi", "LoadIntoUI", nameof(InputUtilsLoadIntoUiPostfix), ref patched, Priority.Last);
-        PatchOptionalPostfix(harmony, "LethalCompanyInputUtils.Localization.LocaleManager", "LoadLocaleData", nameof(InputUtilsLocaleDataLoadedPostfix), ref patched, Priority.Last);
-        PatchOptionalPostfix(harmony, "LethalCompanyInputUtils.Components.PopOvers.PopOverTextContainer", "SetText", nameof(InputUtilsPopOverTextSetPostfix), ref patched, Priority.Last);
+        InstallInputUtilsCompatibilityPatches(harmony, ref patched);
         PatchOptionalPrefix(harmony, "AdvancedFeatures.Endscreen", "Open", nameof(AdvancedFeaturesEndscreenOpenPrefix), ref patched, Priority.First);
         PatchOptionalPostfix(harmony, "AdvancedFeatures.Endscreen", "Open", nameof(AdvancedFeaturesEndscreenOpenPostfix), ref patched);
         PatchOptionalPrefix(harmony, "QuickSell.QuickSell", "FancyChatDisplay", nameof(QuickSellFancyChatDisplayPrefix), ref patched);
@@ -503,6 +520,10 @@ internal static partial class TextPatches
                 Plugin.Log.LogWarning($"Manual patch skipped; patch method not found: {patchName}");
                 return;
             }
+
+            var existing = Harmony.GetPatchInfo(original);
+            if ((prefixName != null ? existing?.Prefixes : existing?.Postfixes)?.Any(
+                    patch => patch.owner == harmony.Id && patch.PatchMethod == patchMethod) == true) return;
 
             harmony.Patch(
                 original,

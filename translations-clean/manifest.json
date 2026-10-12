@@ -4,7 +4,7 @@
     "generated_from":  "translations-source/clean-translation-draft.zh-CN.json",
     "source_seed_path":  "translations-source/clean-source-seed.json",
     "source_seed_sha256":  "e8c1427ca4a9a210c77e39894f7b3246d36975eae79fd2cc3ad47ac0fdec58a9",
-    "draft_sha256":  "bdb8a49e6464c5bbba459e9e80d0ea0a1ba3832efae160b47693550e852e9245",
+    "draft_sha256":  "4bde79095c9abdebdc795055410d3a66be7b764b5fa1cc1c157cba5a8b9e1878",
     "runtime_packaged":  true,
     "draft_entry_count":  1680,
     "generated_json_entry_count":  1680,
@@ -13,12 +13,12 @@
                   {
                       "role":  "runtime-json",
                       "path":  "translations-clean/zh-CN.runtime.json",
-                      "sha256":  "f8094fac2156794471849da49aee3276f81421d378af8f870e4e6e491d4af060"
+                      "sha256":  "a87388853f4c6d1ef28bde0cb9ccbec4622b841325dc593e24c70a1586c8597f"
                   },
                   {
                       "role":  "runtime-cfg",
                       "path":  "translations-clean/cfg/zh-CN/clean-draft-runtime.cfg",
-                      "sha256":  "7a75a47d88daa122eb5b0b348787d28b839f4d40deb5d80edd3d11f6094a4e69"
+                      "sha256":  "851f432b7597c81e40d9ff9bc6cc3211caeb9e76fc2110d4f7496825d81409e1"
                   }
               ]
 }

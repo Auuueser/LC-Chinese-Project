@@ -76,6 +76,7 @@ internal static class FontFallbackService
 
     public static void Shutdown()
     {
+        NativeKeyFontService.Clear();
         foreach (var text in FinalRenderSubscribedTexts.Values)
         {
             if (text == null)
@@ -378,7 +379,7 @@ internal static class FontFallbackService
         ApplyFallbackGlobally(loadedFonts);
         foreach (var text in Resources.FindObjectsOfTypeAll<TMP_Text>())
         {
-            if (text == null || !text.gameObject.scene.IsValid()) continue;
+            if (text == null || UiTextRoleRegistry.IsPhysicalKey(text) || !text.gameObject.scene.IsValid()) continue;
             if (text.font == previous) text.font = replacement;
             ApplyFallback(text, text.text);
             text.havePropertiesChanged = true;
@@ -612,6 +613,11 @@ internal static class FontFallbackService
 
     public static void ApplyFallback(TMP_Text? text, string? candidateText = null, bool candidateContainsEastAsianGlyph = false)
     {
+        if (UiTextRoleRegistry.IsPhysicalKey(text))
+        {
+            NativeKeyFontService.Restore(text);
+            return;
+        }
         if (!HasFallbackFont || text?.font == null)
         {
             return;
@@ -637,6 +643,11 @@ internal static class FontFallbackService
 
     public static bool TryUseManagedFallbackAsPrimary(TMP_Text? text, string? candidateText)
     {
+        if (UiTextRoleRegistry.IsPhysicalKey(text))
+        {
+            NativeKeyFontService.Restore(text);
+            return false;
+        }
         if (text == null || string.IsNullOrWhiteSpace(candidateText))
         {
             return false;
@@ -704,7 +715,7 @@ internal static class FontFallbackService
 
     public static void RegisterTextInstance(TMP_Text? text, string stage)
     {
-        if (text == null)
+        if (text == null || UiTextRoleRegistry.IsPhysicalKey(text))
         {
             return;
         }
@@ -732,7 +743,7 @@ internal static class FontFallbackService
 
     public static void RepairPostTranslationText(TMP_Text? text, string stage)
     {
-        if (text == null || string.IsNullOrWhiteSpace(text.text))
+        if (text == null || UiTextRoleRegistry.IsPhysicalKey(text) || string.IsNullOrWhiteSpace(text.text))
         {
             return;
         }
@@ -808,7 +819,7 @@ internal static class FontFallbackService
 
     public static void SanitizeAssignedColor(TMP_Text? text, ref Color value, string? candidateText = null)
     {
-        if (text == null)
+        if (text == null || UiTextRoleRegistry.IsPhysicalKey(text))
         {
             return;
         }
@@ -1435,7 +1446,7 @@ internal static class FontFallbackService
 
     private static void ReconcileFinalRenderText(TMP_Text? text, TMP_TextInfo? textInfo)
     {
-        if (_fallbackFont == null || text?.font == null || textInfo == null)
+        if (UiTextRoleRegistry.IsPhysicalKey(text) || _fallbackFont == null || text?.font == null || textInfo == null)
         {
             return;
         }

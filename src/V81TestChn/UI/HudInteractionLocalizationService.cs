@@ -1,12 +1,60 @@
 ﻿using System;
 using System.Collections.Generic;
 using GameNetcodeStuff;
+using TMPro;
 
 namespace V81TestChn;
 
 internal static class HudInteractionLocalizationService
 {
     private const string InspectControlTip = "Inspect: [Z]";
+    private static GrabbableObject? _controlTipSource;
+
+    public static GrabbableObject? BeginControlTipScope(GrabbableObject source)
+    {
+        var previous = _controlTipSource;
+        _controlTipSource = source;
+        return previous;
+    }
+
+    public static void EndControlTipScope(GrabbableObject? previous) => _controlTipSource = previous;
+
+    private static StunGrenadeItem? GetLocalControlTipGrenade()
+    {
+        var player = GameNetworkManager.Instance?.localPlayerController;
+        if (player == null || player.isPlayerDead) return null;
+        // EquipItem runs before currentlyHeldObjectServer is changed. The scoped
+        // native writer identifies the new grenade even when both share an Item.
+        var grenade = (_controlTipSource ?? player.currentlyHeldObjectServer) as StunGrenadeItem;
+        if (grenade == null || !grenade.IsOwner || grenade.playerHeldBy != player) return null;
+        if (_controlTipSource == null && (!grenade.isHeld || grenade.isPocketed)) return null;
+        return grenade;
+    }
+
+    public static bool IsLocalControlTipSource(StunGrenadeItem grenade) =>
+        ReferenceEquals(GetLocalControlTipGrenade(), grenade);
+
+    private static bool IsHudControlTip(TMP_Text text)
+    {
+        var tips = HUDManager.Instance?.controlTipLines;
+        if (tips == null) return false;
+        for (var i = 0; i < tips.Length; i++)
+            if (ReferenceEquals(text, tips[i])) return true;
+        return false;
+    }
+
+    public static bool IsLocalGrenadeControlTipText(TMP_Text text) =>
+        IsHudControlTip(text) && GetLocalControlTipGrenade() != null;
+
+    public static bool TryTranslateGrenadeTextWrite(TMP_Text text, ref string value)
+    {
+        if (!GrenadeControlTipPolicy.MayBeGrenadeControlTip(value) || !IsHudControlTip(text)) return false;
+        var grenade = GetLocalControlTipGrenade();
+        if (grenade == null || !GrenadeControlTipPolicy.TryTranslate(value,
+                grenade.pinPulled || grenade.dontRequirePullingPin, out var translated)) return false;
+        value = translated;
+        return true;
+    }
 
     private static readonly HashSet<string> VanillaInspectableItemsMissingControlTip = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -49,6 +97,13 @@ internal static class HudInteractionLocalizationService
 
     public static void ApplyControlTipPrefix(ref string changeTo)
     {
+        var grenade = GetLocalControlTipGrenade();
+        if (grenade != null && GrenadeControlTipPolicy.TryTranslate(changeTo,
+                grenade.pinPulled || grenade.dontRequirePullingPin, out var translated))
+        {
+            changeTo = translated;
+            return;
+        }
         changeTo = TargetedUiTranslator.TranslateDynamicTargeted(changeTo, DynamicTextDomain.HudControlTip);
     }
 
@@ -66,9 +121,19 @@ internal static class HudInteractionLocalizationService
             return;
         }
 
+        var grenade = GetLocalControlTipGrenade();
+        if (grenade != null && !ReferenceEquals(grenade.itemProperties, itemProperties)) grenade = null;
         for (var i = 0; i < allLines.Length; i++)
         {
-            allLines[i] = TargetedUiTranslator.TranslateDynamicTargeted(allLines[i], DynamicTextDomain.HudControlTip);
+            var source = allLines[i];
+            var translated = grenade != null && GrenadeControlTipPolicy.TryTranslate(source,
+                    grenade.pinPulled || grenade.dontRequirePullingPin, out var stateText)
+                ? stateText
+                : TargetedUiTranslator.TranslateDynamicTargeted(source, DynamicTextDomain.HudControlTip);
+            if (string.Equals(source, translated, StringComparison.Ordinal)) continue;
+            // Instance state must never be stored in the shared Item.toolTips.
+            if (ReferenceEquals(allLines, itemProperties?.toolTips)) allLines = (string[])allLines.Clone();
+            allLines[i] = translated;
         }
     }
 

@@ -898,8 +898,9 @@ internal static partial class TextPatches
 
     [HarmonyPatch(typeof(GrabbableObject), "SetControlTipsForItem")]
     [HarmonyPrefix]
-    private static void GrabbableObjectSetControlTipsPrefix(GrabbableObject __instance)
+    private static void GrabbableObjectSetControlTipsPrefix(GrabbableObject __instance, out GrabbableObject? __state)
     {
+        __state = HudInteractionLocalizationService.BeginControlTipScope(__instance);
         if (Plugin.IsRuntimeShuttingDown)
         {
             return;
@@ -1021,7 +1022,7 @@ internal static partial class TextPatches
         }
     }
 
-    private static void TmpSetTextPrefixCore(TMP_Text __instance, ref string value, bool skipAlreadyChecked)
+    private static void TmpSetTextPrefixCore(TMP_Text __instance, ref string value, bool skipAlreadyChecked, bool inputUtilsChecked = false)
     {
         if (Plugin.IsRuntimeShuttingDown)
         {
@@ -1041,11 +1042,9 @@ internal static partial class TextPatches
             return;
         }
 
-        if (InputUtilsKeybindLocalizationService.ShouldPreservePhysicalKeyLabel(__instance, value))
-        {
-            MarkTmpSetTextPostfixSkip(__instance, value);
-            return;
-        }
+        if (!inputUtilsChecked && TryHandleInputUtilsTextWrite(__instance, ref value)) return;
+
+        if (TryHandleGrenadeControlTipWrite(__instance, ref value)) return;
 
         if (SignalTranslatorLocalizationService.IsPlayerMessageText(__instance))
         {
@@ -2050,6 +2049,12 @@ internal static partial class TextPatches
             return;
         }
 
+        // Locale tokens must resolve before the global no-op/translation caches.
+        // InputUtils can write its caption after the component's OnEnable.
+        if (TryHandleInputUtilsTextWrite(__instance, ref sourceText)) return;
+
+        if (TryHandleGrenadeControlTipWrite(__instance, ref sourceText)) return;
+
         if (TryNormalizeAdvancedFeaturesGradeText(__instance, ref sourceText))
         {
             return;
@@ -2073,7 +2078,7 @@ internal static partial class TextPatches
             return;
         }
 
-        TmpSetTextPrefixCore(__instance, ref sourceText, skipAlreadyChecked: true);
+        TmpSetTextPrefixCore(__instance, ref sourceText, skipAlreadyChecked: true, inputUtilsChecked: true);
     }
 
     [HarmonyPatch(typeof(TMP_Text), nameof(TMP_Text.SetText), typeof(string), typeof(float))]
@@ -2085,6 +2090,10 @@ internal static partial class TextPatches
             return;
         }
 
+        if (TryHandleInputUtilsTextWrite(__instance, ref sourceText)) return;
+
+        if (TryHandleGrenadeControlTipWrite(__instance, ref sourceText)) return;
+
         if (TryNormalizeAdvancedFeaturesGradeText(__instance, ref sourceText))
         {
             return;
@@ -2108,13 +2117,36 @@ internal static partial class TextPatches
             return;
         }
 
-        TmpSetTextPrefixCore(__instance, ref sourceText, skipAlreadyChecked: true);
+        TmpSetTextPrefixCore(__instance, ref sourceText, skipAlreadyChecked: true, inputUtilsChecked: true);
     }
 
     [HarmonyPatch(typeof(TMP_Text), nameof(TMP_Text.SetText), typeof(StringBuilder))]
     [HarmonyPrefix]
     private static void TmpSetTextStringBuilderPrefix(TMP_Text __instance, ref StringBuilder sourceText)
     {
+        if (UiTextRoleRegistry.IsProtected(__instance))
+        {
+            if (UiTextRoleRegistry.IsPhysicalKey(__instance))
+            {
+                NativeKeyFontService.Restore(__instance);
+                MarkTmpSetTextPostfixSkip(__instance);
+                return;
+            }
+            // Keep font support for protected non-Latin names without allocating
+            // a string for the common ASCII keyboard/controller label.
+            if (sourceText != null)
+            {
+                for (var i = 0; i < sourceText.Length; i++)
+                {
+                    if (!IsCjk(sourceText[i]) && !IsNonHanEastAsianDisplayGlyph(sourceText[i])) continue;
+                    ApplyTmpHookFallback(__instance, sourceText.ToString());
+                    break;
+                }
+            }
+            MarkTmpSetTextPostfixSkip(__instance);
+            return;
+        }
+        if (!Plugin.IsRuntimeShuttingDown && TryHandleGrenadeControlTipWrite(__instance, ref sourceText)) return;
         if (TryNormalizeAdvancedFeaturesGradeText(__instance, ref sourceText))
         {
             return;
@@ -2155,6 +2187,13 @@ internal static partial class TextPatches
         }
 
         var rawText = sourceText.ToString();
+        var inputUtilsSource = rawText;
+        if (TryHandleInputUtilsTextWrite(__instance, ref rawText))
+        {
+            if (!string.Equals(rawText, inputUtilsSource, StringComparison.Ordinal))
+                sourceText = new StringBuilder(rawText);
+            return;
+        }
         if (ShouldSkipGlobalTmpTextHook(__instance, rawText))
         {
             MarkTmpSetTextPostfixSkip(__instance, rawText);

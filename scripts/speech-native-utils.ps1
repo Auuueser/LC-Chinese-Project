@@ -141,7 +141,7 @@ function Assert-SpeechNativeBinaries([string]$Directory, $Manifest, [switch]$Wor
         $pe = [V81SpeechBuild.PeReader]::Read($path)
         if ($pe.Machine -ne 0x8664 -or $pe.Managed -or $pe.IsDll -ne ($name -ne 'V81SpeechWorker.exe')) { throw "Speech binary is not the expected native x64 image: $name" }
         foreach ($dependency in @($pe.Imports) + @($pe.DelayImports)) {
-            if ($dependency -notin $systemNames -and $dependency -notin $names) { throw "Unexpected dependency $dependency in $name; bundle resolution cannot rely on installed runtimes." }
+            if ($dependency -notin $systemNames -and $dependency -notin $names -and $dependency -notmatch '^api-ms-win-crt-[a-z0-9-]+\.dll$') { throw "Unexpected dependency $dependency in $name; bundle resolution cannot rely on installed runtimes." }
         }
         if ($name -eq 'V81SpeechWorker.exe') {
             if ((Get-Item -LiteralPath $path).Length -ge 1MB) { throw 'Native worker unexpectedly large; inference libraries must remain separate.' }
@@ -156,9 +156,16 @@ function Assert-SpeechNativeBinaries([string]$Directory, $Manifest, [switch]$Wor
 }
 
 function Get-SpeechExpectedPayloadNames($Manifest) {
+    if ($Manifest.modelFiles) {
+        return @('V81SpeechWorker.exe', 'source-manifest.json', 'worker-source.json') +
+            @($Manifest.modelFiles | ForEach-Object { 'models/' + $_.file }) +
+            @($Manifest.nativeLibraries | ForEach-Object { [string]$_.file }) +
+            @($Manifest.notices | ForEach-Object { 'licenses/' + $_.file })
+    }
     return @('V81SpeechWorker.exe', 'models/model.int8.onnx', 'models/tokens.txt',
-        'licenses/SenseVoice-LICENSE.txt', 'licenses/SenseVoice-README.md', 'licenses/sherpa-onnx-Apache-2.0.txt', 'source-manifest.json', 'worker-source.json') +
-        @($Manifest.nativeLibraries | ForEach-Object { [string]$_.file }) + @($Manifest.notices | ForEach-Object { 'licenses/' + $_.file })
+        'licenses/sherpa-onnx-Apache-2.0.txt', 'source-manifest.json', 'worker-source.json') +
+        @($Manifest.nativeLibraries | ForEach-Object { [string]$_.file }) + @($Manifest.notices | ForEach-Object { 'licenses/' + $_.file }) +
+        @($Manifest.modelArchiveNotices | ForEach-Object { 'licenses/' + $_.file })
 }
 
 function Assert-SpeechPayload([string]$Directory, $Manifest, [string]$SourceRoot) {
@@ -178,7 +185,12 @@ function Assert-SpeechPayload([string]$Directory, $Manifest, [string]$SourceRoot
     if (@(Compare-Object $expected @($entries.path)).Count) { throw 'Speech inventory contains unexpected or missing native payload files.' }
     $actual = @(Get-SpeechFiles $root | ForEach-Object { $_.FullName.Substring($root.Length + 1).Replace('\','/') })
     if (@(Compare-Object ($expected + @('files.json')) $actual).Count) { throw 'Speech directory contains unexpected or missing files.' }
-    if ((Get-FileHash -LiteralPath (Join-Path $root 'models/model.int8.onnx')).Hash -ne $Manifest.modelSha256 -or
+    if ($Manifest.modelFiles) {
+        foreach ($model in $Manifest.modelFiles) {
+            $path = Resolve-SpeechChildPath $root ('models/' + $model.file)
+            if ((Get-Item -LiteralPath $path).Length -ne $model.size -or (Get-FileHash -LiteralPath $path).Hash -ne $model.sha256) { throw "Speech model does not match its fixed source: $($model.file)" }
+        }
+    } elseif ((Get-FileHash -LiteralPath (Join-Path $root 'models/model.int8.onnx')).Hash -ne $Manifest.modelSha256 -or
         (Get-FileHash -LiteralPath (Join-Path $root 'models/tokens.txt')).Hash -ne $Manifest.tokensSha256) { throw 'Speech model or tokens do not match the fixed source.' }
     foreach ($notice in $Manifest.notices) {
         if ((Get-FileHash -LiteralPath (Join-Path $root ('licenses/' + $notice.file))).Hash -ne $notice.sha256) { throw "Speech notice differs from its fixed source: $($notice.file)" }

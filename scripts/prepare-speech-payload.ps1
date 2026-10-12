@@ -40,7 +40,16 @@ function Get-PinnedSpeechDownload([string]$Path, [string]$Url, [string]$Sha256) 
     }
     if ((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ne $Sha256) { throw "Downloaded speech asset hash mismatch: $Path" }
 }
-$archive = Join-Path $cache 'sensevoice.tar.bz2'
+if ($manifest.modelFiles) {
+    $model = Join-Path $cache $manifest.model
+    New-Item -ItemType Directory -Path $model -Force | Out-Null
+    foreach ($file in $manifest.modelFiles) {
+        $path = Resolve-SpeechChildPath $model $file.file
+        Get-PinnedSpeechDownload $path $file.url $file.sha256
+        if ((Get-Item -LiteralPath $path).Length -ne $file.size) { throw "Model size mismatch: $($file.file)" }
+    }
+} else {
+$archive = Join-Path $cache "$($manifest.model).tar.bz2"
 Get-PinnedSpeechDownload $archive $manifest.modelArchiveUrl $manifest.modelArchiveSha256
 $model = Join-Path $cache $manifest.model
 $complete = Join-Path $model '.extraction-complete'
@@ -58,6 +67,7 @@ $modelFile = Join-Path $model 'model.int8.onnx'
 $tokensFile = Join-Path $model 'tokens.txt'
 if ((Get-FileHash -LiteralPath $modelFile).Hash -ne $manifest.modelSha256 -or
     (Get-FileHash -LiteralPath $tokensFile).Hash -ne $manifest.tokensSha256) { throw 'Extracted model or tokens hash mismatch.' }
+}
 $noticeCache = Join-Path $cache 'notices'
 New-Item -ItemType Directory -Path $noticeCache -Force | Out-Null
 foreach ($notice in $manifest.notices) { Get-PinnedSpeechDownload (Join-Path $noticeCache $notice.file) $notice.url $notice.sha256 }
@@ -72,6 +82,19 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $package = [IO.Compression.ZipFile]::OpenRead($runtimeArchive)
 try {
     foreach ($library in $manifest.nativeLibraries) {
+        if ($library.redistPath) {
+            # Microsoft permits app-local deployment of these unmodified CRT
+            # files. Build-time only; players need no runtime installation.
+            $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+            $vs = (& $vswhere -latest -version '[17.0,18.0)' -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Out-String).Trim()
+            $source = Resolve-SpeechChildPath $vs $library.redistPath
+            if (!(Test-Path -LiteralPath $source -PathType Leaf) -or (Get-Item -LiteralPath $source).Length -ne $library.size -or
+                (Get-FileHash -LiteralPath $source).Hash -ne $library.sha256 -or (Get-AuthenticodeSignature -LiteralPath $source).Status -ne 'Valid') {
+                throw "Install the pinned Visual Studio 2022 redistributable $($manifest.visualCppVersion): $($library.file)"
+            }
+            Copy-Item -LiteralPath $source -Destination (Resolve-SpeechChildPath $stage $library.file)
+            continue
+        }
         $entry = $package.GetEntry($library.archivePath)
         if (!$entry -or $entry.Length -ne $library.size) { throw "Native library missing from its official package: $($library.file)" }
         $destination = Resolve-SpeechChildPath $stage $library.file
@@ -79,11 +102,16 @@ try {
         if ((Get-FileHash -LiteralPath $destination).Hash -ne $library.sha256) { throw "Official native library hash mismatch: $($library.file)" }
     }
 } finally { $package.Dispose() }
-Copy-Item -LiteralPath $modelFile,$tokensFile -Destination (Join-Path $stage 'models')
+if ($manifest.modelFiles) {
+    foreach ($file in $manifest.modelFiles) { Copy-Item -LiteralPath (Resolve-SpeechChildPath $model $file.file) -Destination (Join-Path $stage 'models') }
+} else { Copy-Item -LiteralPath $modelFile,$tokensFile -Destination (Join-Path $stage 'models') }
 foreach ($notice in $manifest.notices) { Copy-Item -LiteralPath (Join-Path $noticeCache $notice.file) -Destination (Join-Path $stage 'licenses') }
-Copy-Item -LiteralPath (Join-Path $model 'LICENSE') -Destination (Join-Path $stage 'licenses\SenseVoice-LICENSE.txt')
-Copy-Item -LiteralPath (Join-Path $model 'README.md') -Destination (Join-Path $stage 'licenses\SenseVoice-README.md')
-Copy-Item -LiteralPath (Join-Path $repo 'licenses\Apache-2.0.txt') -Destination (Join-Path $stage 'licenses\sherpa-onnx-Apache-2.0.txt')
+foreach ($notice in $manifest.modelArchiveNotices) {
+    $source = Resolve-SpeechChildPath $model $notice.archivePath
+    $destination = Resolve-SpeechChildPath $stage ('licenses/' + $notice.file)
+    Copy-Item -LiteralPath $source -Destination $destination
+}
+if (!$manifest.modelFiles) { Copy-Item -LiteralPath (Join-Path $repo 'licenses\Apache-2.0.txt') -Destination (Join-Path $stage 'licenses\sherpa-onnx-Apache-2.0.txt') }
 Copy-Item -LiteralPath $manifestPath -Destination (Join-Path $stage 'source-manifest.json')
 [pscustomobject][ordered]@{
     schema=1; worker='native-cpp'; configuration='Release'; architecture='x64'
@@ -119,8 +147,11 @@ $backup = Join-Path $repo ('obj\speech-payload-backups\' + (Get-Date -Format 'yy
 New-Item -ItemType Directory -Path $payload,$backup -Force | Out-Null
 foreach ($file in @(Get-SpeechFiles $payload)) {
     $relative = $file.FullName.Substring($payload.Length + 1).Replace('\','/')
-    # The fixed, unchanged model remains available in both the cache and stage.
-    if ($relative.StartsWith('models/', [StringComparison]::OrdinalIgnoreCase)) { continue }
+    # Unchanged model weights remain in the cache; changed weights need a rollback copy.
+    $replacement = Resolve-SpeechChildPath $stage $relative
+    if ($relative.StartsWith('models/', [StringComparison]::OrdinalIgnoreCase) -and
+        (Test-Path -LiteralPath $replacement -PathType Leaf) -and
+        (Get-FileHash -LiteralPath $file.FullName).Hash -eq (Get-FileHash -LiteralPath $replacement).Hash) { continue }
     $destination = Resolve-SpeechChildPath $backup $relative
     New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
     Copy-Item -LiteralPath $file.FullName -Destination $destination
@@ -143,4 +174,4 @@ $native = @(Assert-SpeechNativeBinaries $payload $manifest)
 New-Item -ItemType Directory -Path (Join-Path $repo 'obj\speech-verification') -Force | Out-Null
 [pscustomobject]@{ payload=$payload; stage=$stage; publish=$publish; backup=$backup; assets=$hashes.Count; nativeLibraries=@($manifest.nativeLibraries).Count; binaries=$native } |
     ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $repo 'obj\speech-verification\native-payload.json') -Encoding UTF8
-Write-Host "Speech payload ready: $($hashes.Count) verified assets, $(@($manifest.nativeLibraries).Count) native DLLs, $([math]::Round(($hashes | Measure-Object size -Sum).Sum / 1MB,1)) MiB; previous non-model assets backed up to $backup."
+Write-Host "Speech payload ready: $($hashes.Count) verified assets, $(@($manifest.nativeLibraries).Count) native DLLs, $([math]::Round(($hashes | Measure-Object size -Sum).Sum / 1MB,1)) MiB; previous changed assets backed up to $backup."

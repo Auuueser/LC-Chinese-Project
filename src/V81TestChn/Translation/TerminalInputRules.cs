@@ -28,7 +28,7 @@ internal sealed class TerminalInputRules
         ("flashlight", "手电筒", "shoudiantong"),
         ("proflashlight", "专业手电筒|强光手电筒", "zhuanyeshoudiantong|qiangguangshoudiantong"),
         ("walkietalkie", "对讲机", "duijiangji"), ("shovel", "铲子", "chanzi"),
-        ("lockpicker", "开锁器", "kaisuo qi|kaisuoqi"), ("stungrenade", "眩晕手雷|震撼手雷", "xuanyunshoulei|zhenhanshoulei"),
+        ("lockpicker", "开锁器", "kaisuo qi|kaisuoqi"), ("stungrenade", "眩晕手雷|震撼手雷|闪光弹|闪爆手雷", "xuanyunshoulei|zhenhanshoulei|shanguangdan|shanbaoshoulei"),
         ("boombox", "音响", "yinxiang"), ("inhalant", "吸入剂", "xiruji"),
         ("zapgun", "电击枪", "dianjiqiang"), ("jetpack", "喷气背包", "penqibeibao"),
         ("extensionladder", "伸缩梯|梯子", "shensuoti|tizi"),

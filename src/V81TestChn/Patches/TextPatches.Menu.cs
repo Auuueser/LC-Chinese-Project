@@ -5,9 +5,15 @@ namespace V81TestChn;
 
 internal static partial class TextPatches
 {
+    private static void KepRemapPanelLoadKeybindsUiPostfix(KepRemapPanel __instance)
+    {
+        VanillaKeybindLocalizationService.Apply(__instance);
+    }
+
     private static void MenuLabelTmpOnEnablePostfix(TMPro.TextMeshProUGUI __instance)
     {
         HandsFullLayoutService.OnTextEnabled(__instance);
+        InputUtilsKeybindLocalizationService.OnTextEnabled(__instance);
         MenuFirstFrameLocalizationService.ApplyTmp(__instance);
         MenuTranslationScan.NotifyTextEnabled(__instance);
     }
@@ -67,12 +73,14 @@ internal static partial class TextPatches
 
     private static void MenuManagerEnableUIPanelPostfix(MenuManager __instance, GameObject enablePanel)
     {
+        InputUtilsKeybindLocalizationService.ObserveShownPanel(enablePanel);
         ChatEmojiSpriteService.ApplyToText(__instance?.lobbyNameInputField?.textComponent);
         MenuSceneLocalizationService.ApplyEnabledPanel(__instance, enablePanel, "MenuManager.EnableUIPanel");
     }
 
     private static void QuickMenuManagerEnableUIPanelPostfix(QuickMenuManager __instance, GameObject enablePanel)
     {
+        InputUtilsKeybindLocalizationService.ObserveShownPanel(enablePanel);
         MenuSceneLocalizationService.ApplyQuickMenuPanel(__instance, enablePanel, "QuickMenuManager.EnableUIPanel");
         PlayerNameDiagnosticService.LogQuickMenu(__instance, $"QuickMenuManager.EnableUIPanel:{enablePanel?.name ?? "<null>"}");
     }

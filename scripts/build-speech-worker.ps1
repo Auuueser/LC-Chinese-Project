@@ -5,7 +5,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 $manifest = Get-Content -LiteralPath (Join-Path $repo 'assets\speech-manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $header = Resolve-SpeechChildPath $repo $manifest.cApiHeader.path
 if (!(Test-Path -LiteralPath $header -PathType Leaf) -or (Get-FileHash -LiteralPath $header).Hash -ne $manifest.cApiHeader.sha256) {
-    throw 'sherpa-onnx C API header does not match its pinned official source.'
+    throw 'Speech engine C API header does not match its pinned official source.'
 }
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 if (!(Test-Path -LiteralPath $vswhere -PathType Leaf)) { throw 'Install Visual Studio 2022 C++ tools and CMake before building the native worker.' }

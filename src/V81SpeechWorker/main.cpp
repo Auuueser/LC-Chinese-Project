@@ -275,13 +275,10 @@ struct SherpaApi final {
 
 SherpaOnnxOfflineRecognizerConfig recognizer_config() {
     SherpaOnnxOfflineRecognizerConfig config{};
-    // Match the v1.13.8 C# config constructor defaults used by the old worker.
     // sherpa-onnx resamples the 48 kHz capture to the model's 16 kHz features.
     config.feat_config.sample_rate = 16000;
     config.feat_config.feature_dim = 80;
-    config.model_config.sense_voice.model = "models/model.int8.onnx";
-    config.model_config.sense_voice.language = "auto";
-    config.model_config.sense_voice.use_itn = 1;
+    config.model_config.paraformer.model = "models/model.int8.onnx";
     config.model_config.tokens = "models/tokens.txt";
     config.model_config.num_threads = 1;
     config.model_config.provider = "cpu";

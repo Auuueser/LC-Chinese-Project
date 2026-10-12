@@ -5,7 +5,7 @@
     "generated_from":  "translations-source/clean-translation-draft.zh-CN.json",
     "source_seed_path":  "translations-source/clean-source-seed.json",
     "source_seed_sha256":  "e8c1427ca4a9a210c77e39894f7b3246d36975eae79fd2cc3ad47ac0fdec58a9",
-    "draft_sha256":  "bdb8a49e6464c5bbba459e9e80d0ea0a1ba3832efae160b47693550e852e9245",
+    "draft_sha256":  "4bde79095c9abdebdc795055410d3a66be7b764b5fa1cc1c157cba5a8b9e1878",
     "runtime_packaged":  true,
     "entries":  [
                     {
@@ -6022,7 +6022,7 @@
                     },
                     {
                         "source":  "Stun grenade",
-                        "target":  "闪爆手雷",
+                        "target":  "眩晕手雷",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=s-short-ui-status; status=draft-self-authored"
                     },
@@ -6826,7 +6826,7 @@
                     },
                     {
                         "source":  "^Throw grenade\\s*:\\s*(.+)(\\s*\\(Hold\\)|)$",
-                        "target":  "投掷手雷：$1$2",
+                        "target":  "投掷眩晕手雷：$1$2",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=dynamic-control-tip; status=draft-self-authored"
                     },
@@ -6982,7 +6982,7 @@
                     },
                     {
                         "source":  "^Use grenade\\s*:\\s*(.+)$",
-                        "target":  "使用手雷：$1",
+                        "target":  "使用眩晕手雷：$1",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=dynamic-control-tip; status=draft-self-authored"
                     },
@@ -9058,7 +9058,7 @@
                     },
                     {
                         "source":  "Ordered [variableAmount] stun grenades. Your new balance is [playerCredits].\n\nOur contractors enjoy fast, free shipping while on the job! Any purchased items will arrive hourly at your approximate location.\n\n",
-                        "target":  "已订购 [variableAmount] 个震撼手雷。你的新余额为 [playerCredits]。\n\n我们的承包员工在工作期间享受快速免费配送！任何购买的物品都会每小时送达你的大致位置。\n\n",
+                        "target":  "已订购 [variableAmount] 个眩晕手雷。你的新余额为 [playerCredits]。\n\n我们的承包员工在工作期间享受快速免费配送！任何购买的物品都会每小时送达你的大致位置。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal-config-short-remainder; status=draft-self-authored"
                     },

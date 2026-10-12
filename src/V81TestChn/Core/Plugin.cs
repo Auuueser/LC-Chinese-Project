@@ -10,6 +10,7 @@ using UnityEngine;
 namespace V81TestChn;
 
 [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+[BepInDependency("com.rune580.LethalCompanyInputUtils", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("ChuxiaFixes", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("gafoneo.quicksell", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("ainavt.lc.lethalconfig", BepInDependency.DependencyFlags.SoftDependency)]
@@ -24,7 +25,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string PluginGuid = "Aueser.LCChineseProject";
     public const string PluginName = "V81 TEST CHN";
-    public const string PluginVersion = "3.3.1";
+    public const string PluginVersion = "3.3.2";
 
     internal static ManualLogSource Log = null!;
 
@@ -53,6 +54,11 @@ public sealed class Plugin : BaseUnityPlugin
             false,
             "启用运行时汉化事件的详细汇报日志。默认关闭，避免游戏过程中产生大量日志和 IO。");
         _logRuntimeLocalizationEventsFast = _logRuntimeLocalizationEvents.Value;
+        InputUtilsKeybindLocalizationService.DiagnosticsEnabled = runtimeConfig.Bind(
+            ConfigSections.DiagnosticsGeneral,
+            "EnableInputUtilsDiagnostics",
+            false,
+            "仅排查重新映射控制页面的键位显示时开启，重启生效。记录首次字体与实际绘制样本；默认关闭，同时停用网格取样与诊断日志，保留键位保护和字体修复。").Value;
         DontDestroyOnLoad(gameObject);
         Application.quitting += OnUnityQuitting;
 
@@ -116,6 +122,12 @@ public sealed class Plugin : BaseUnityPlugin
         // Verbose runtime marker; keep code available for future diagnostics without adding startup log noise.
         // Logger.LogInfo($"Runtime marker: lean-hooks-v72-warning-graft; fontCompatibility=primary-fallback-only; fontAssetAwake=minimal-restored; fallback=relay-only-plus-whitelist; relaySync=hud-start-plus-color-sync-plus-exact-path-watcher; fixedSceneLabels=relay-scene-watcher-plus-exact-text; translationCfg=first-source-wins-no-command-alias-cfg-terminal-zhCN-skipped; translationRegexSafety=known-slow-cfg-fastpath; hostStageMarkers=enabled; roomCreateProbe=diagnostics-suppressed; systemOnlineMode=original-tmp-exact-path-only; terminalInput=untranslated-safe; terminalUiRootTranslation=disabled; terminalLoadNewNodeFallback=disabled; terminalInputFieldGlobalTmpHooks=disabled; terminalOutput=body-cn-command-pages-bilingual-full-structured-safe; endgameLocalization=original-image-sprite-replacement-clean-reference-textures-plus-statsboxes-candidate-fix; spectateDeadLocalization=early-hooked; warningTextureLocalization=animator-following-sprite-substitution; manualPatchCount={manualPatchCount}; harmonyPatchedMethods={CountOwnHarmonyPatches()}");
         Logger.LogInfo($"{PluginName} loaded. Entries: {TranslationService.EntryCount}; manualPatchCount={manualPatchCount}; harmonyPatchedMethods={CountOwnHarmonyPatches()}");
+    }
+
+    private void Start()
+    {
+        if (!IsRuntimeShuttingDown)
+            TryInitialize("InputUtilsCompatibility", () => TextPatches.RefreshInputUtilsCompatibility(_harmony));
     }
 
     private ConfigFile CreateRuntimeConfig()
@@ -184,6 +196,7 @@ public sealed class Plugin : BaseUnityPlugin
         TryCleanup("FontFallbackAuditService.Shutdown", () => { FontFallbackAuditService.Shutdown(); });
         TryCleanup("TerminalCommandLocalizationService.Shutdown", () => { TerminalCommandLocalizationService.Shutdown(); });
         TryCleanup("FontSelectionService.Shutdown", () => { FontSelectionService.Shutdown(); });
+        TryCleanup("InputUtils.ReleasePreparedTemplates", InputUtilsKeybindLocalizationService.ReleasePreparedTemplates);
         TryCleanup("FontFallbackService.Shutdown", () => { FontFallbackService.Shutdown(); });
         TryCleanup("ClipboardManualLocalizationService.Shutdown", () => { ClipboardManualLocalizationService.Shutdown(); });
         TryCleanup("StickyNoteLocalizationService.Shutdown", () => { StickyNoteLocalizationService.Shutdown(); });

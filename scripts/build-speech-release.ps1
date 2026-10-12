@@ -78,6 +78,7 @@ foreach ($file in $files) {
     Copy-Item -LiteralPath $file.FullName -Destination $target
 }
 foreach ($relative in $rootFiles) { Copy-Item -LiteralPath (Join-Path $repo $relative) -Destination $stage }
+& (Join-Path $PSScriptRoot 'export-thunderstore-readme.ps1') -SourceRoot $repo -Version $version -OutputPath (Join-Path $stage 'README.md')
 $dist = if ($DistDir) { [IO.Path]::GetFullPath($DistDir) } else { Join-Path $repo 'dist' }
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
 $archive = Join-Path $dist "$($manifest.name)-$version.zip"

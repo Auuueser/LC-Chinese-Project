@@ -49,6 +49,7 @@ internal static class TranslationGuard
 
     public static void Clear()
     {
+        UiTextRoleRegistry.Clear();
         ClearRuntimeCaches();
         _logTranslationGuardSkips = null;
         _logTranslationGuardSkipsFast = false;
@@ -77,7 +78,7 @@ internal static class TranslationGuard
 
     public static bool ShouldTouchGlobalTextStyle(TMP_Text? text)
     {
-        if (text == null)
+        if (text == null || UiTextRoleRegistry.IsPhysicalKey(text))
         {
             return false;
         }
@@ -109,6 +110,11 @@ internal static class TranslationGuard
 
     public static bool TryGetSkipReason(Component component, string? value, out string reason)
     {
+        if (UiTextRoleRegistry.IsProtected(component))
+        {
+            reason = "registered key or identity label";
+            return true;
+        }
         if (PlayerNameSourceService.IsNameComponent(component))
         {
             reason = "registered player name";

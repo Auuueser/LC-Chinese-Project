@@ -1671,7 +1671,8 @@ internal static class TargetedUiTranslator
     public static (int translated, int seen) TranslateStunGrenadeControlTip(StunGrenadeItem? grenade, string reason)
     {
         var hud = HUDManager.Instance;
-        if (grenade == null || hud?.controlTipLines == null)
+        if (grenade == null || hud?.controlTipLines == null ||
+            !HudInteractionLocalizationService.IsLocalControlTipSource(grenade))
         {
             return (0, 0);
         }
@@ -1685,8 +1686,9 @@ internal static class TargetedUiTranslator
                 continue;
             }
 
+            if (!GrenadeControlTipPolicy.TryTranslate(text.text,
+                    grenade.pinPulled || grenade.dontRequirePullingPin, out var rewritten)) continue;
             seen++;
-            var rewritten = TranslationService.TranslateStunGrenadeControlTip(text.text, grenade.pinPulled);
             if (!string.Equals(rewritten, text.text, StringComparison.Ordinal))
             {
                 text.text = rewritten;
@@ -2568,6 +2570,7 @@ internal static class TargetedUiTranslator
         }
 
         totalSeen++;
+        if (UiTextRoleRegistry.IsProtected(text)) return;
         var alreadyProcessed = WasTranslationProcessed(text, text.text);
         if (TranslationService.TryTranslateKnownDynamicTextTargeted(domain, text.text, out var value) &&
             !string.Equals(text.text, value, StringComparison.Ordinal))
@@ -2593,6 +2596,15 @@ internal static class TargetedUiTranslator
     {
         if (text == null || !seenObjects.Add(text.GetInstanceID()))
         {
+            return;
+        }
+
+        // Scans translate before invoking the setter. A setter role guard cannot
+        // undo an already-translated value (e.g. physical Enter -> 进入).
+        // Keep keys and identities out of both translation and style/cache work.
+        if (UiTextRoleRegistry.IsProtected(text))
+        {
+            totalSeen++;
             return;
         }
 
@@ -2652,6 +2664,7 @@ internal static class TargetedUiTranslator
         }
 
         totalSeen++;
+        if (UiTextRoleRegistry.IsProtected(text)) return;
         if (WasTranslationProcessed(text, text.text))
         {
             return;
@@ -2681,6 +2694,7 @@ internal static class TargetedUiTranslator
         }
 
         totalSeen++;
+        if (UiTextRoleRegistry.IsProtected(text)) return;
         if (WasTranslationProcessed(text, text.text))
         {
             return;
@@ -2787,6 +2801,7 @@ internal static class TargetedUiTranslator
 
     private static void ApplyTmpStyleRepairs(TMP_Text text, string? value, string stage)
     {
+        if (UiTextRoleRegistry.IsPhysicalKey(text)) return;
         FontFallbackService.ApplyFallback(text, value);
         AlertTextureReplacementService.TryReplaceSystemOnlineText(text, stage);
         CustomLocalizationExtensionService.ApplyStyle(text, value, allowRegexStyle: true);

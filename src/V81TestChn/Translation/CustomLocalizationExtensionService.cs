@@ -204,7 +204,7 @@ internal static class CustomLocalizationExtensionService
 
     public static void ApplyStyle(TMP_Text? text, string? value, bool allowRegexStyle = false)
     {
-        if (text == null || !TryFindStyle(text, value, allowRegexStyle, out var style))
+        if (text == null || UiTextRoleRegistry.IsPhysicalKey(text) || !TryFindStyle(text, value, allowRegexStyle, out var style))
         {
             return;
         }

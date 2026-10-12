@@ -44,16 +44,40 @@ internal static class MenuFirstFrameLocalizationService
 
     internal static void ApplyTmp(TMP_Text text)
     {
-        if (text == null || !TryTranslate(text.text, out var translated) || IsProtectedText(text)) return;
+        if (text == null) return;
+        if (!TryTranslateLabel(text, text.text, out var translated))
+        {
+            if (VanillaKeybindLocalizationService.TryTranslate(text.text, out _) &&
+                text.GetComponentInParent<KepRemapPanel>(true) != null)
+                VanillaKeybindLocalizationService.ApplyText(text);
+            return;
+        }
+        if (IsProtectedText(text) || VanillaKeybindLocalizationService.IsBindingValue(text)) return;
         text.text = translated;
         FontFallbackService.ApplyFallback(text, translated);
     }
 
     internal static void ApplyText(Text text)
     {
-        if (text == null || !TryTranslate(text.text, out var translated) ||
+        if (text == null || !TryTranslateLabel(text, text.text, out var translated) ||
             IsProtectedText(text)) return;
         text.text = translated;
+    }
+
+    private static bool TryTranslateLabel(Component text, string source, out string translated)
+    {
+        if (TryTranslate(source, out translated)) return true;
+        // Native V81 serializes this title on an initially inactive panel. Its
+        // first OnEnable precedes the budgeted scan attached by EnableUIPanel.
+        // Keep the ambiguous word "Credits" out of the global label dictionary.
+        if (!string.Equals(source, "Credits", StringComparison.OrdinalIgnoreCase)) return false;
+        var label = text.transform;
+        var panel = label.parent;
+        var root = panel != null ? panel.parent : null;
+        if (label.name != "NotificationText" || panel == null || panel.name != "Panel" ||
+            root == null || root.name != "CreditsPanel") return false;
+        translated = "制作人员名单";
+        return true;
     }
 
     // A room name is deliberately never passed through the fixed-label dictionary.
@@ -92,6 +116,7 @@ internal static class MenuFirstFrameLocalizationService
 
     internal static bool IsProtectedText(Component text)
     {
+        if (UiTextRoleRegistry.IsProtected(text)) return true;
         if (text.GetComponentInParent<TMP_InputField>(true) != null ||
             text.GetComponentInParent<InputField>(true) != null) return true;
         return IsPlayerNameText(text);
