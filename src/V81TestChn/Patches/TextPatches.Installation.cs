@@ -262,6 +262,7 @@ internal static partial class TextPatches
         PatchPostfix(harmony, typeof(Terminal), "TextPostProcess", nameof(TerminalTextPostProcessPostfix), ref patched);
         PatchTranspiler(harmony, typeof(Terminal), "LoadNewNode", nameof(TerminalStaticDescriptionTranspiler), ref patched);
         PatchPostfix(harmony, typeof(Terminal), "LoadNewNode", nameof(TerminalLoadNewNodePostfix), ref patched);
+        PatchPrefix(harmony, typeof(Terminal), "OnSubmit", nameof(TerminalOnSubmitImePrefix), ref patched, Priority.First);
         PatchPostfix(harmony, typeof(Terminal), "OnSubmit", nameof(TerminalOnSubmitPostfix), ref patched);
         PatchTranspiler(harmony, typeof(Terminal), "ParsePlayerSentence", nameof(SignalTranslatorSubstringTranspiler), ref patched);
         PatchPrefix(harmony, typeof(Terminal), "ParsePlayerSentence", nameof(TerminalParseInputPrefix), ref patched, Priority.First);
@@ -271,6 +272,7 @@ internal static partial class TextPatches
         PatchPostfix(harmony, typeof(Terminal), "PlayBroadcastCodeEffect", nameof(TerminalPlayBroadcastCodeEffectPostfix), ref patched);
         PatchPostfix(harmony, typeof(Terminal), "loadTextAnimation", nameof(TerminalLoadTextAnimationPostfix), ref patched);
         PatchPostfix(harmony, typeof(Terminal), "BeginUsingTerminal", nameof(TerminalBeginUsingPostfix), ref patched);
+        PatchPostfix(harmony, typeof(Terminal), "QuitTerminal", nameof(TerminalQuitTerminalPostfix), ref patched);
         PatchPrefix(harmony, typeof(Terminal), "SetItemSales", nameof(TerminalSetItemSalesPrefix), ref patched);
         PatchPostfix(harmony, typeof(Terminal), "SetItemSales", nameof(TerminalSetItemSalesPostfix), ref patched);
         PatchPrefix(harmony, typeof(VideoPlayer), nameof(VideoPlayer.Play), nameof(VideoPlayerPlayPrefix), ref patched);
@@ -325,6 +327,21 @@ internal static partial class TextPatches
 
     private static void InstallExternalCompatibilityPatches(Harmony harmony, ref int patched)
     {
+        PatchOptionalPostfix(harmony, "LethalConfig.Mods.ModInfo", "ToString", nameof(LethalConfigModInfoPostfix), ref patched);
+        const string configUi = "LethalConfig.MonoBehaviours.";
+        PatchOptionalPrefix(harmony, configUi + "ConfigList", "LoadConfigsForMod", nameof(LethalConfigListPrefix), ref patched);
+        PatchOptionalPrefix(harmony, configUi + "ConfigInfoBox", "SetConfigInfo", nameof(LethalConfigInfoPrefix), ref patched);
+        PatchOptionalPrefix(harmony, configUi + "Tooltip", "SetText", nameof(LethalConfigTooltipPrefix), ref patched);
+        PatchOptionalPostfix(harmony, "LethalConfig.MonoBehaviours.ColorPicker.ConfigMenuColorPicker", "Open", nameof(LethalConfigPickerPostfix), ref patched);
+        var sectionHeader = FindLoadedTypeQuiet(configUi + "SectionHeader");
+        if (sectionHeader != null)
+        {
+            PatchTranspiler(harmony, sectionHeader, "SetSectionButton", nameof(LethalConfigFoldLabels), ref patched);
+            PatchTranspiler(harmony, sectionHeader, "ToggleSection", nameof(LethalConfigFoldLabels), ref patched);
+        }
+        var configList = FindLoadedTypeQuiet(configUi + "ConfigList");
+        if (configList != null)
+            PatchTranspiler(harmony, configList, "CreateMenuItem", nameof(LethalConfigFoldLabels), ref patched);
         PatchOptionalPostfix(harmony, "LethalConfig.MonoBehaviours.ConfigMenu", "Open", nameof(LethalConfigConfigMenuOpenPostfix), ref patched);
         PatchOptionalPrefix(harmony, "LethalConfig.MonoBehaviours.ConfigMenuNotification", "SetNotificationContent", nameof(LethalConfigNotificationSetContentPrefix), ref patched);
         PatchOptionalPostfix(harmony, "LethalConfig.MonoBehaviours.ConfigMenuNotification", "Open", nameof(LethalConfigNotificationOpenPostfix), ref patched);

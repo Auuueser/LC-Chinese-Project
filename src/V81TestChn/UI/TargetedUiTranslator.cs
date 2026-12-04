@@ -1687,7 +1687,8 @@ internal static class TargetedUiTranslator
             }
 
             if (!GrenadeControlTipPolicy.TryTranslate(text.text,
-                    grenade.pinPulled || grenade.dontRequirePullingPin, out var rewritten)) continue;
+                    grenade.pinPulled || grenade.dontRequirePullingPin,
+                    HudInteractionLocalizationService.IsHomemadeFlashbang(grenade), out var rewritten)) continue;
             seen++;
             if (!string.Equals(rewritten, text.text, StringComparison.Ordinal))
             {

@@ -49,10 +49,19 @@ internal static class TerminalScreenLocalizationService
             return;
         }
 
-        var clearPreviousText = terminal.currentNode == null || terminal.currentNode.clearPreviousText;
-        var translated = TranslationService.TranslateTerminalOutputForNode(original, clearPreviousText);
-        if (StoryLogNameLocalizationService.IsLog(terminal.currentNode)) translated = StoryLogNameLocalizationService.Normalize(translated);
-        translated = TerminalCommandLocalizationService.StyleHelp(TerminalCommandLocalizationService.AppendGuide(translated));
+        string translated;
+        if (TerminalFormatterCompatibility.OwnsPage(terminal.currentNode))
+        {
+            if (terminal.textAdded != 0) return;
+            translated = TerminalFormatterCompatibility.TranslatePage(original);
+        }
+        else
+        {
+            var clearPreviousText = terminal.currentNode == null || terminal.currentNode.clearPreviousText;
+            translated = TranslationService.TranslateTerminalOutputForNode(original, clearPreviousText);
+            if (StoryLogNameLocalizationService.IsLog(terminal.currentNode)) translated = StoryLogNameLocalizationService.Normalize(translated);
+            translated = TerminalCommandLocalizationService.StyleHelp(TerminalCommandLocalizationService.AppendGuide(translated));
+        }
         if (!string.Equals(original, translated, StringComparison.Ordinal))
         {
             var canRestoreModifyingText = false;

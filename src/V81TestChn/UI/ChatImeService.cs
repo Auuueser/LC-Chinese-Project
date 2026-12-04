@@ -9,6 +9,7 @@ namespace V81TestChn;
 internal static class ChatImeService
 {
     private static readonly ChatImeSubmitState State = new();
+    private static readonly ChatImeSubmitState TerminalState = new();
     private static readonly ChatInputActivationState Activation = new();
     private static TMP_InputField? _field;
     private static TMP_InputField? _activationField;
@@ -16,6 +17,10 @@ internal static class ChatImeService
     private static bool _previousSessionCanceled;
     private static Keyboard? _keyboard;
     private static bool _eventComposing;
+    private static Terminal? _terminal;
+    private static TMP_InputField? _terminalField;
+    private static Keyboard? _terminalKeyboard;
+    private static bool _terminalEventComposing;
     private static InputActionAsset? _submitAsset;
     private static InputAction? _submitAction;
 
@@ -51,17 +56,40 @@ internal static class ChatImeService
         Refresh();
     }
 
+    internal static void OnTerminalOpened(Terminal? terminal)
+    {
+        if (Plugin.IsRuntimeShuttingDown || terminal == null || terminal.screenText == null) return;
+        ClearTerminalObservation();
+        _terminal = terminal;
+        _terminalField = terminal.screenText;
+        TerminalState.Open(Time.frameCount, EnterHeld());
+        RefreshTerminal();
+    }
+
+    internal static void OnTerminalClosed(Terminal? terminal)
+    {
+        if (terminal == null || ReferenceEquals(terminal, _terminal))
+        {
+            ClearTerminalObservation();
+            _terminal = null;
+        }
+    }
+
     internal static void ObserveLateUpdate(TMP_InputField field)
     {
-        if (!ReferenceEquals(field, _activationField)) return;
-        RecoverActivation();
-        Refresh();
+        if (ReferenceEquals(field, _activationField))
+        {
+            RecoverActivation();
+            Refresh();
+        }
+        if (IsActiveTerminalField(field)) RefreshTerminal();
     }
 
     internal static void ObserveSelectedField(TMP_InputField field)
     {
         if (ReferenceEquals(field, _activationField) && field.isFocused) _previousSessionCanceled = false;
         if (ReferenceEquals(field, HUDManager.Instance?.chatTextField)) Refresh();
+        if (IsActiveTerminalField(field)) RefreshTerminal();
     }
 
     internal static void ReleaseField(TMP_InputField field, bool pointerSelection)
@@ -74,6 +102,7 @@ internal static class ChatImeService
              GameNetworkManager.Instance?.localPlayerController?.isTypingChat != true))
             EndActivationRequest();
         if (ReferenceEquals(field, _field)) ClearObservation();
+        if (ReferenceEquals(field, _terminalField)) ClearTerminalObservation();
     }
 
     internal static void DisableField(TMP_InputField field)
@@ -82,27 +111,45 @@ internal static class ChatImeService
         // re-enable the field before its first LateUpdate. Keep only the bounded
         // open request; composition state and keyboard subscriptions are released.
         if (ReferenceEquals(field, _field)) ClearObservation();
+        if (ReferenceEquals(field, _terminalField)) ClearTerminalObservation();
     }
 
     internal static bool ShouldBlockSubmit(HUDManager hud)
         => ReferenceEquals(hud, HUDManager.Instance) && Refresh() &&
            State.ShouldBlock(Time.frameCount, EnterHeld());
 
+    internal static bool ShouldBlockTerminalSubmit(Terminal? terminal)
+        => terminal != null && terminal.terminalInUse &&
+           (ReferenceEquals(terminal, _terminal) || _terminal == null) &&
+           RefreshTerminal(terminal) &&
+           TerminalState.ShouldBlock(Time.frameCount, EnterHeld());
+
     internal static bool ShouldBlockKey(TMP_InputField field, Event evt)
         => (evt.keyCode == KeyCode.Return || evt.keyCode == KeyCode.KeypadEnter) &&
            ShouldBlockFieldSubmit(field);
 
     internal static bool ShouldBlockFieldSubmit(TMP_InputField field)
-        => field.isFocused && ReferenceEquals(field, HUDManager.Instance?.chatTextField) &&
-           Refresh() && State.ShouldBlock(Time.frameCount, EnterHeld());
+    {
+        if (!field.isFocused) return false;
+        if (ReferenceEquals(field, HUDManager.Instance?.chatTextField) &&
+            Refresh() && State.ShouldBlock(Time.frameCount, EnterHeld()))
+            return true;
+        return IsActiveTerminalField(field) &&
+               RefreshTerminal() && TerminalState.ShouldBlock(Time.frameCount, EnterHeld());
+    }
 
     internal static void Clear()
     {
         EndActivationRequest();
         ClearObservation();
+        ClearTerminalObservation();
+        _terminal = null;
         _submitAsset = null;
         _submitAction = null;
     }
+
+    private static bool IsActiveTerminalField(TMP_InputField field)
+        => _terminal != null && _terminal.terminalInUse && ReferenceEquals(field, _terminal.screenText);
 
     private static void EndActivationRequest()
     {
@@ -124,6 +171,15 @@ internal static class ChatImeService
         _field = null;
         _eventComposing = false;
         State.Reset();
+    }
+
+    private static void ClearTerminalObservation()
+    {
+        if (_terminalKeyboard != null) _terminalKeyboard.onIMECompositionChange -= OnTerminalCompositionChanged;
+        _terminalKeyboard = null;
+        _terminalField = null;
+        _terminalEventComposing = false;
+        TerminalState.Reset();
     }
 
     private static void RecoverActivation()
@@ -186,12 +242,53 @@ internal static class ChatImeService
         return true;
     }
 
+    private static bool RefreshTerminal(Terminal? explicitTerminal = null)
+    {
+        var terminal = explicitTerminal ?? _terminal;
+        var field = terminal?.screenText;
+        if (Plugin.IsRuntimeShuttingDown || !Application.isFocused || terminal == null ||
+            !terminal.terminalInUse || field == null || !field.isActiveAndEnabled ||
+            (!field.isFocused && (EventSystem.current == null ||
+             !ReferenceEquals(EventSystem.current.currentSelectedGameObject, field.gameObject))))
+        {
+            if (_terminalField != null || _terminalKeyboard != null) ClearTerminalObservation();
+            return false;
+        }
+
+        if (!ReferenceEquals(terminal, _terminal) || !ReferenceEquals(field, _terminalField))
+        {
+            ClearTerminalObservation();
+            _terminal = terminal;
+            _terminalField = field;
+            TerminalState.Open(Time.frameCount, EnterHeld());
+        }
+        var keyboard = Keyboard.current;
+        if (!ReferenceEquals(keyboard, _terminalKeyboard))
+        {
+            if (_terminalKeyboard != null) _terminalKeyboard.onIMECompositionChange -= OnTerminalCompositionChanged;
+            _terminalKeyboard = keyboard;
+            _terminalEventComposing = false;
+            if (_terminalKeyboard != null) _terminalKeyboard.onIMECompositionChange += OnTerminalCompositionChanged;
+        }
+
+        var input = EventSystem.current?.currentInputModule?.input;
+        var composition = input != null ? input.compositionString : Input.compositionString;
+        TerminalState.Observe(Time.frameCount, _terminalEventComposing || !string.IsNullOrEmpty(composition), EnterHeld(), EnterReleased());
+        return true;
+    }
+
     private static void OnCompositionChanged(IMECompositionString composition)
     {
         _eventComposing = composition.Count > 0;
         // Preserve the end-of-composition frame even if it precedes the action
         // callback and TMP already reports an empty composition string.
         State.Observe(Time.frameCount, _eventComposing, EnterHeld(), EnterReleased());
+    }
+
+    private static void OnTerminalCompositionChanged(IMECompositionString composition)
+    {
+        _terminalEventComposing = composition.Count > 0;
+        TerminalState.Observe(Time.frameCount, _terminalEventComposing, EnterHeld(), EnterReleased());
     }
 
     private static bool EnterReleased()

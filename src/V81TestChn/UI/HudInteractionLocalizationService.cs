@@ -46,12 +46,19 @@ internal static class HudInteractionLocalizationService
     public static bool IsLocalGrenadeControlTipText(TMP_Text text) =>
         IsHudControlTip(text) && GetLocalControlTipGrenade() != null;
 
+    public static bool IsHomemadeFlashbang(StunGrenadeItem? grenade)
+    {
+        var itemName = grenade?.itemProperties?.name;
+        return !string.IsNullOrEmpty(itemName) &&
+               itemName.StartsWith("DiyFlashbang", StringComparison.OrdinalIgnoreCase);
+    }
+
     public static bool TryTranslateGrenadeTextWrite(TMP_Text text, ref string value)
     {
         if (!GrenadeControlTipPolicy.MayBeGrenadeControlTip(value) || !IsHudControlTip(text)) return false;
         var grenade = GetLocalControlTipGrenade();
         if (grenade == null || !GrenadeControlTipPolicy.TryTranslate(value,
-                grenade.pinPulled || grenade.dontRequirePullingPin, out var translated)) return false;
+                grenade.pinPulled || grenade.dontRequirePullingPin, IsHomemadeFlashbang(grenade), out var translated)) return false;
         value = translated;
         return true;
     }
@@ -99,7 +106,7 @@ internal static class HudInteractionLocalizationService
     {
         var grenade = GetLocalControlTipGrenade();
         if (grenade != null && GrenadeControlTipPolicy.TryTranslate(changeTo,
-                grenade.pinPulled || grenade.dontRequirePullingPin, out var translated))
+                grenade.pinPulled || grenade.dontRequirePullingPin, IsHomemadeFlashbang(grenade), out var translated))
         {
             changeTo = translated;
             return;
@@ -127,7 +134,7 @@ internal static class HudInteractionLocalizationService
         {
             var source = allLines[i];
             var translated = grenade != null && GrenadeControlTipPolicy.TryTranslate(source,
-                    grenade.pinPulled || grenade.dontRequirePullingPin, out var stateText)
+                    grenade.pinPulled || grenade.dontRequirePullingPin, IsHomemadeFlashbang(grenade), out var stateText)
                 ? stateText
                 : TargetedUiTranslator.TranslateDynamicTargeted(source, DynamicTextDomain.HudControlTip);
             if (string.Equals(source, translated, StringComparison.Ordinal)) continue;

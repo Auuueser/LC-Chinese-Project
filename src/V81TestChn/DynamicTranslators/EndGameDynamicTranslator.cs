@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 namespace V81TestChn;
@@ -35,96 +36,82 @@ internal static partial class TranslationService
                    TranslatePlayerStatus(source, out translated);
         }
 
+        internal const string LazyEmployee = "最懒惰的员工";
+        internal const string ProfitableEmployee = "最会赚钱的员工";
+        internal const string ParanoidEmployee = "最多疑的员工";
+        internal const string InjuredEmployee = "受伤最多的员工";
+
+        private static readonly Dictionary<string, string> PlayerNoteTokens = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Most lazy employee"] = LazyEmployee,
+            ["The laziest employee"] = LazyEmployee,
+            ["Most profitable"] = ProfitableEmployee,
+            ["Most paranoid employee"] = ParanoidEmployee,
+            ["The most paranoid employee"] = ParanoidEmployee,
+            ["Sustained the most injuries"] = InjuredEmployee,
+            ["Sustained the most injurie"] = InjuredEmployee,
+            ["Dislikes smoke"] = "讨厌烟雾",
+            ["The least likely to die next time"] = "下次最有可能生还",
+            ["I think this one's a serial killer"] = "我觉得这人像个连环杀手",
+            ["Go! Freaky on a Friday night"] = "周五夜晚尽情疯狂",
+            // Repair only known legacy awards inside a recognized notes block.
+            ["最懒员工"] = LazyEmployee,
+            ["最多疑员工"] = ParanoidEmployee,
+            ["最偏执的员工"] = ParanoidEmployee,
+            ["受伤最多"] = InjuredEmployee,
+            ["受伤严重的员工"] = InjuredEmployee
+        };
+
+        internal static bool IsPlayerNotesHeader(ReadOnlySpan<char> source)
+        {
+            var header = source.Trim();
+            return header.Equals("Notes:", StringComparison.OrdinalIgnoreCase) ||
+                   header.Equals("Notes：", StringComparison.OrdinalIgnoreCase) ||
+                   header.SequenceEqual("备注：") || header.SequenceEqual("备注:") ||
+                   header.SequenceEqual("记录：") || header.SequenceEqual("记录:") ||
+                   header.SequenceEqual("注记列表：") || header.SequenceEqual("注记列表:") ||
+                   header.SequenceEqual("笔记：") || header.SequenceEqual("笔记:");
+        }
+
         public static bool TranslatePlayerNotes(string source, out string translated)
         {
             translated = source;
-            if (source.IndexOf("Notes", StringComparison.OrdinalIgnoreCase) < 0 &&
-                source.IndexOf("\u5907\u6ce8", StringComparison.Ordinal) < 0 &&
-                source.IndexOf("\u7b14\u8bb0", StringComparison.Ordinal) < 0)
+            var newline = source.IndexOf('\n');
+            var firstLine = newline < 0 ? source.AsSpan() : source.AsSpan(0, newline);
+            if (!IsPlayerNotesHeader(firstLine))
             {
-                return false;
+                if (newline >= 0 || source.Length > 128) return false;
+                translated = TranslatePlayerNoteLine(source, allowLegacyChinese: false);
+                return !string.Equals(source, translated, StringComparison.Ordinal);
             }
 
+            // Claim the whole notes block, even when already translated. Generic
+            // substring translation must not rewrite unknown mod-supplied lines.
             var lines = source.Split('\n');
-            var changed = false;
             var builder = new StringBuilder(source.Length + 16);
             for (var i = 0; i < lines.Length; i++)
             {
-                if (i > 0)
-                {
-                    builder.Append('\n');
-                }
-
-                var line = lines[i];
-                var hasCarriageReturn = line.EndsWith("\r", StringComparison.Ordinal);
-                var content = hasCarriageReturn ? line[..^1] : line;
-                var rewritten = TranslatePlayerNoteLine(content);
-                if (!string.Equals(content, rewritten, StringComparison.Ordinal))
-                {
-                    changed = true;
-                }
-
-                builder.Append(rewritten);
-                if (hasCarriageReturn)
-                {
-                    builder.Append('\r');
-                }
+                if (i > 0) builder.Append('\n');
+                var cr = lines[i].EndsWith("\r", StringComparison.Ordinal);
+                var content = cr ? lines[i][..^1] : lines[i];
+                builder.Append(i == 0 ? "备注：" : TranslatePlayerNoteLine(content, allowLegacyChinese: true));
+                if (cr) builder.Append('\r');
             }
-
-            if (!changed)
-            {
-                return false;
-            }
-
             translated = builder.ToString();
             return true;
         }
 
-        private static string TranslatePlayerNoteLine(string line)
+        private static string TranslatePlayerNoteLine(string line, bool allowLegacyChinese)
         {
-            var trimmedStart = line.TrimStart();
-            var leading = line[..(line.Length - trimmedStart.Length)];
-            var header = trimmedStart.Trim();
-            if (string.Equals(header, "Notes:", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(header, "Notes\uff1a", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(header, "\u5907\u6ce8:", StringComparison.Ordinal) ||
-                string.Equals(header, "\u5907\u6ce8\uff1a", StringComparison.Ordinal) ||
-                string.Equals(header, "\u7b14\u8bb0:", StringComparison.Ordinal) ||
-                string.Equals(header, "\u7b14\u8bb0\uff1a", StringComparison.Ordinal))
-            {
-                return leading + "\u5907\u6ce8\uff1a";
-            }
-
-            var bulletPrefix = string.Empty;
-            var note = trimmedStart;
-            if (note.StartsWith("*", StringComparison.Ordinal))
-            {
-                var afterBullet = note[1..].TrimStart();
-                bulletPrefix = "* ";
-                note = afterBullet;
-            }
-
-            return TranslatePlayerNoteToken(note, out var localized)
-                ? leading + bulletPrefix + localized
-                : line;
-        }
-
-        private static bool TranslatePlayerNoteToken(string source, out string translated)
-        {
-            translated = source;
-            var normalized = source.Trim().TrimEnd('.').Trim();
-            translated = normalized.ToLowerInvariant() switch
-            {
-                "most lazy employee" => "\u6700\u61d2\u60f0\u7684\u5458\u5de5",
-                "the laziest employee" => "\u6700\u61d2\u60f0\u7684\u5458\u5de5",
-                "most profitable" => "\u6700\u4f1a\u8d5a\u94b1\u7684\u5458\u5de5",
-                "most paranoid employee" => "\u6700\u504f\u6267\u7684\u5458\u5de5",
-                "the most paranoid employee" => "\u6700\u504f\u6267\u7684\u5458\u5de5",
-                "sustained the most injuries" => "\u53d7\u4f24\u4e25\u91cd\u7684\u5458\u5de5",
-                "sustained the most injurie" => "\u53d7\u4f24\u4e25\u91cd\u7684\u5458\u5de5",
-                _ => string.Empty
-            };
-            return translated.Length > 0;
+            var start = line.TrimStart();
+            var note = start.StartsWith("*", StringComparison.Ordinal) ? start[1..].TrimStart() : start;
+            if (note.Length > 128) return line;
+            var normalized = note.TrimEnd().TrimEnd('.');
+            if (!allowLegacyChinese && normalized.Length > 0 && normalized[0] > 127) return line;
+            if (!PlayerNoteTokens.TryGetValue(normalized, out var localized)) return line;
+            var prefixLength = line.Length - note.Length;
+            // Keep the original star, indentation and trailing whitespace.
+            return line[..prefixLength] + localized + note[note.TrimEnd().Length..];
         }
 
         public static bool TranslateStatLine(string source, out string translated)
@@ -282,7 +269,7 @@ internal static partial class TranslationService
                 return false;
             }
 
-            translated = match.Groups["name"].Value.TrimEnd() + match.Groups["sep"].Value + status;
+            translated = match.Groups["name"].Value.TrimEnd() + match.Groups["sep"].Value + (status.StartsWith("（", StringComparison.Ordinal) ? status : "（" + status + "）");
             return true;
         }
 
@@ -346,16 +333,13 @@ internal static partial class TranslationService
 
         private static bool TranslateStatusToken(string source, out string translated)
         {
-            translated = source.Trim() switch
-            {
-                "(Dead)" => "\uff08\u6b7b\u4ea1\uff09",
-                "Dead" => "\uff08\u6b7b\u4ea1\uff09",
-                "Deceased" => "\uff08\u6b7b\u4ea1\uff09",
-                "(Deceased)" => "\uff08\u6b7b\u4ea1\uff09",
-                "Missing" => "\uff08\u5931\u8e2a\uff09",
-                "(Missing)" => "\uff08\u5931\u8e2a\uff09",
-                _ => string.Empty
-            };
+            var token = source.Trim();
+            var bracketed = token.Length > 2 && token[0] == '(' && token[^1] == ')';
+            if (bracketed) token = token[1..^1];
+            translated = token.Equals("Dead", StringComparison.OrdinalIgnoreCase) ||
+                         token.Equals("Deceased", StringComparison.OrdinalIgnoreCase) ? "死亡" :
+                         token.Equals("Missing", StringComparison.OrdinalIgnoreCase) ? "失踪" : string.Empty;
+            if (bracketed && translated.Length > 0) translated = "（" + translated + "）";
             return translated.Length > 0;
         }
     }

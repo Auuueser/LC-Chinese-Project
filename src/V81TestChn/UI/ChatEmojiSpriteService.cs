@@ -123,7 +123,7 @@ internal static class ChatEmojiSpriteService
             ConfigSections.DiagnosticsGeneral,
             "EnableEmojiDiagnostics",
             false,
-            "Write a bounded set of Emoji atlas, TMP binding, preprocessing, and lookup diagnostics. Enable only while investigating display failures.").Value;
+            "记录限量的表情图集、文本组件绑定、文本预处理和字形查找日志，供排查表情显示异常时使用。").Value;
         _diagnosticLogCount = 0;
         DiagnosticLogKeys.Clear();
         if (_diagnosticsEnabled)

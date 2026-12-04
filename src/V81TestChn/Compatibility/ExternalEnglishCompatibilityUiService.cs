@@ -113,6 +113,17 @@ internal static class ExternalEnglishCompatibilityUiService
             return false;
         }
 
+        if (reason.StartsWith("LethalConfig.", StringComparison.Ordinal))
+        {
+            var label = source switch
+            {
+                "[Apply]" => "[应用]", "[Cancel]" => "[取消]", "[Confirm]" => "[确认]",
+                "[Close]" => "[关闭]", "[OK]" => "[确定]", "Color Picker" => "取色器",
+                "Hex:" => "色值：", "Search" => "搜索", _ => source
+            };
+            if (label != source) return ApplyTranslatedTmpText(text, source, label, reason);
+        }
+
         if (TryGetCachedTranslation(text, TmpTranslationCache, source, out var translated))
         {
             return ApplyTranslatedTmpText(text, source, translated, reason);

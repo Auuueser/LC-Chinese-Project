@@ -104,7 +104,7 @@ internal static class ExternalEnglishCompatibilityService
         ["Signal lost"] = "\u4fe1\u53f7\u4e22\u5931",
         ["Antenna stored"] = "\u5929\u7ebf\u5df2\u5b58\u653e",
         ["PERFORMANCE REPORT"] = "\u7ee9\u6548\u62a5\u544a",
-        ["NO SURVIVORS"] = "\u65e0\u4eba\u751f\u8fd8",
+        ["NO SURVIVORS"] = "没有幸存者",
         ["NOTES"] = "\u5907\u6ce8",
         ["DECEASED"] = "\u6b7b\u4ea1",
         ["MISSING"] = "\u5931\u8e2a",
@@ -209,12 +209,12 @@ internal static class ExternalEnglishCompatibilityService
         ["Toggles automatic item sorting when leaving a planet"] = "\u5207\u6362\u79bb\u5f00\u661f\u7403\u65f6\u662f\u5426\u81ea\u52a8\u6574\u7406\u7269\u54c1",
         ["* The most paranoid employee."] = "* \u6700\u591a\u7591\u7684\u5458\u5de5",
         ["The most paranoid employee."] = "\u6700\u591a\u7591\u7684\u5458\u5de5",
-        ["* Sustained the most injuries."] = "* \u53d7\u4f24\u6700\u591a",
-        ["Sustained the most injuries."] = "\u53d7\u4f24\u6700\u591a",
+        ["* Sustained the most injuries."] = "* 受伤最多的员工",
+        ["Sustained the most injuries."] = "受伤最多的员工",
         ["* Dislikes smoke."] = "* \u8ba8\u538c\u70df\u96fe",
         ["Dislikes smoke."] = "\u8ba8\u538c\u70df\u96fe",
-        ["* The least likely to die next time."] = "* \u4e0b\u6b21\u6700\u4e0d\u53ef\u80fd\u6b7b\u4ea1",
-        ["The least likely to die next time."] = "\u4e0b\u6b21\u6700\u4e0d\u53ef\u80fd\u6b7b\u4ea1",
+        ["* The least likely to die next time."] = "* 下次最有可能生还",
+        ["The least likely to die next time."] = "下次最有可能生还",
         ["* I think this one's a serial killer."] = "* \u6211\u89c9\u5f97\u8fd9\u4eba\u50cf\u4e2a\u8fde\u73af\u6740\u624b",
         ["I think this one's a serial killer."] = "\u6211\u89c9\u5f97\u8fd9\u4eba\u50cf\u4e2a\u8fde\u73af\u6740\u624b",
         ["* Go! Freaky on a Friday night."] = "* \u5468\u4e94\u591c\u665a\u5c3d\u60c5\u75af\u72c2",
@@ -524,6 +524,8 @@ internal static class ExternalEnglishCompatibilityService
         {
             return false;
         }
+
+        if (TranslationService.EndGameDynamicTranslator.TranslatePlayerNotes(source!, out translated)) return true;
 
         if (TryGetCachedTranslation(source, out translated, out var hasTranslation))
         {

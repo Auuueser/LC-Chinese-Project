@@ -4,8 +4,8 @@
     "locale":  "zh-CN",
     "generated_from":  "translations-source/clean-translation-draft.zh-CN.json",
     "source_seed_path":  "translations-source/clean-source-seed.json",
-    "source_seed_sha256":  "e8c1427ca4a9a210c77e39894f7b3246d36975eae79fd2cc3ad47ac0fdec58a9",
-    "draft_sha256":  "4bde79095c9abdebdc795055410d3a66be7b764b5fa1cc1c157cba5a8b9e1878",
+    "source_seed_sha256":  "8fbbd167e10c7d21e33f1932800c13d3fafb9266bd7dd90f635650804468d31b",
+    "draft_sha256":  "a91d0c7380ff7ad5d46c4abf9bc9ada18292b46e75b3bbf7cb429f8cdd40e903",
     "runtime_packaged":  true,
     "entries":  [
                     {
@@ -58,7 +58,7 @@
                     },
                     {
                         "source":  "Start ship : [LMB]",
-                        "target":  "启动舰船：[LMB]",
+                        "target":  "启动飞船 [LMB]",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=ship; status=draft-self-authored"
                     },
@@ -112,13 +112,13 @@
                     },
                     {
                         "source":  "Toggling radar cam",
-                        "target":  "雷达摄像头切换中",
+                        "target":  "正在切换雷达镜头",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal; status=draft-self-authored"
                     },
                     {
                         "source":  "Sent transmission.",
-                        "target":  "已发送传输。",
+                        "target":  "传输信息已发出。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal; status=draft-self-authored"
                     },
@@ -156,7 +156,7 @@
                         "source":  "CONFIRM    ",
                         "target":  "确认",
                         "mode":  "translate",
-                        "note":  "clean-runtime-overlay category=terminal; status=draft-self-authored"
+                        "note":  "clean-runtime-overlay category=terminal; status=user-approved-wording"
                     },
                     {
                         "source":  "DENY    ",
@@ -586,7 +586,7 @@
                     },
                     {
                         "source":  "You have requested to order the survival kit:\n* Flashlights  x4 \n* Walkie-talkies x4\n* Shovel  x1\n\nAmount: [variableAmount]. \nTotal cost of items: [totalCost].\n\nPlease CONFIRM or DENY.\n\n",
-                        "target":  "已提交生存套装订购请求：\n* 手电筒  x4\n* 对讲机 x4\n* 铲子  x1\n\n数量：[variableAmount]。\n多件总价：[totalCost]。\n\n请确认或拒绝。\n\n",
+                        "target":  "你请求订购生存套装 \u003ccolor=#A0A0A0\u003e（Survival kit）\u003c/color\u003e，内含：\n* 手电筒 \u003ccolor=#A0A0A0\u003e（Flashlight）\u003c/color\u003e ×4\n* 对讲机 \u003ccolor=#A0A0A0\u003e（Walkie-talkie）\u003c/color\u003e ×4\n* 铲子 \u003ccolor=#A0A0A0\u003e（Shovel）\u003c/color\u003e ×1\n\n数量：[variableAmount]。\n物品总价：[totalCost]。\n\n请输入 CONFIRM 或 DENY。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal-order; status=draft-self-authored"
                     },
@@ -724,7 +724,7 @@
                     },
                     {
                         "source":  "Collected:",
-                        "target":  "收集数量：",
+                        "target":  "已收集：",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=hud-status; status=draft-self-authored"
                     },
@@ -856,7 +856,7 @@
                     },
                     {
                         "source":  "You have cancelled the order.",
-                        "target":  "你已取消订单。",
+                        "target":  "你已撤销这笔订单。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=hud-status; status=draft-self-authored"
                     },
@@ -874,7 +874,7 @@
                     },
                     {
                         "source":  "Your rank:",
-                        "target":  "你的等级：",
+                        "target":  "员工等级：",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=hud-status; status=draft-self-authored"
                     },
@@ -1402,7 +1402,7 @@
                     },
                     {
                         "source":  "APPLY",
-                        "target":  "套用设置",
+                        "target":  "应用设置",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=menu-button; status=draft-self-authored"
                     },
@@ -1528,7 +1528,7 @@
                     },
                     {
                         "source":  "  LAN",
-                        "target":  "  局域网模式",
+                        "target":  "  局域网联机",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=menu-option; status=draft-self-authored"
                     },
@@ -1648,9 +1648,9 @@
                     },
                     {
                         "source":  "Bunkbeds\n\n",
-                        "target":  "上下铺床架\n\n",
+                        "target":  "双层床\n\n",
                         "mode":  "translate",
-                        "note":  "clean-runtime-overlay category=furniture-name; status=draft-self-authored"
+                        "note":  "clean-runtime-overlay category=furniture-name; status=user-approved-terminology"
                     },
                     {
                         "source":  "Candy",
@@ -1708,9 +1708,9 @@
                     },
                     {
                         "source":  "Cupboard\n\n",
-                        "target":  "置物柜\n\n",
+                        "target":  "橱柜\n\n",
                         "mode":  "translate",
-                        "note":  "clean-runtime-overlay category=furniture-name; status=draft-self-authored"
+                        "note":  "clean-runtime-overlay category=furniture-name; status=user-approved-terminology"
                     },
                     {
                         "source":  "Deal with those pesky weeds!",
@@ -1774,7 +1774,7 @@
                     },
                     {
                         "source":  "Flask",
-                        "target":  "酒壶",
+                        "target":  "烧瓶",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=scrap-name; status=user-approved-terminology"
                     },
@@ -2194,25 +2194,25 @@
                     },
                     {
                         "source":  "20 Adamance",
-                        "target":  "20 号 亚当皎月",
+                        "target":  "20 阿达曼斯",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-route; status=draft-self-authored"
                     },
                     {
                         "source":  "21 Offense",
-                        "target":  "21 号 侵攻月",
+                        "target":  "21 奥芬斯",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-route; status=draft-self-authored"
                     },
                     {
                         "source":  "220 Assurance",
-                        "target":  "220 号 保障月",
+                        "target":  "220 阿舒兰斯",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-route; status=draft-self-authored"
                     },
                     {
                         "source":  "41 Experimentation",
-                        "target":  "41 号 实验月",
+                        "target":  "41 埃克斯佩里门提昂",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-route; status=draft-self-authored"
                     },
@@ -2224,49 +2224,49 @@
                     },
                     {
                         "source":  "5 Embrion",
-                        "target":  "5 号 胚壤月",
+                        "target":  "5 恩布里昂",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-route; status=draft-self-authored"
                     },
                     {
                         "source":  "56 Vow",
-                        "target":  "56 号 誓约月",
+                        "target":  "56 瓦奥",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-route; status=draft-self-authored"
                     },
                     {
                         "source":  "61 March",
-                        "target":  "61 号 三月月",
+                        "target":  "61 玛尔契",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-route; status=draft-self-authored"
                     },
                     {
                         "source":  "68 Artifice",
-                        "target":  "68 号 机巧月",
+                        "target":  "68 阿尔提菲斯",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-route; status=draft-self-authored"
                     },
                     {
                         "source":  "7 Dine",
-                        "target":  "7 号 餐宴月",
+                        "target":  "7 戴因",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-route; status=draft-self-authored"
                     },
                     {
                         "source":  "71 Gordion",
-                        "target":  "71 号 戈尔迪翁",
+                        "target":  "71 戈尔迪昂",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-route; status=draft-self-authored"
                     },
                     {
                         "source":  "8 Titan",
-                        "target":  "8 号 泰坦月",
+                        "target":  "8 泰坦",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-route; status=draft-self-authored"
                     },
                     {
                         "source":  "85 Rend",
-                        "target":  "85 号 裂痕月",
+                        "target":  "85 伦德",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-route; status=draft-self-authored"
                     },
@@ -2320,7 +2320,7 @@
                     },
                     {
                         "source":  "Believed to have splintered off from its cousin Assurance",
-                        "target":  "据信它从近亲天体 Assurance 分离而来",
+                        "target":  "据信它从近亲天体 阿舒兰斯 分离而来",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-history; status=draft-self-authored"
                     },
@@ -2344,7 +2344,7 @@
                     },
                     {
                         "source":  "CELESTIAL BODY: 41 Experimentation",
-                        "target":  "天体：41 号 实验月",
+                        "target":  "天体：41 埃克斯佩里门提昂",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-field; status=draft-self-authored"
                     },
@@ -2398,13 +2398,13 @@
                     },
                     {
                         "source":  "Embrion is devoid of biological life.",
-                        "target":  "Embrion 缺乏生物生命迹象。",
+                        "target":  "恩布里昂 缺乏生物生命迹象。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-history; status=draft-self-authored"
                     },
                     {
                         "source":  "Embrion was discovered in just the last century.",
-                        "target":  "Embrion 是近一个世纪内才被记录到的天体。",
+                        "target":  "恩布里昂 是近一个世纪内才被记录到的天体。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-history; status=draft-self-authored"
                     },
@@ -2518,7 +2518,7 @@
                     },
                     {
                         "source":  "March undergoes constant drizzling weather.",
-                        "target":  "March 长期处于细雨天气之中。",
+                        "target":  "玛尔契 长期处于细雨天气之中。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-weather; status=draft-self-authored"
                     },
@@ -2548,7 +2548,7 @@
                     },
                     {
                         "source":  "Offense features similar jagged and dry conditions but differs in its ecosystem.",
-                        "target":  "Offense 同样干燥而地形嶙峋，但生态系统有所不同。",
+                        "target":  "奥芬斯 同样干燥而地形嶙峋，但生态系统有所不同。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-environment; status=draft-self-authored"
                     },
@@ -2668,7 +2668,7 @@
                     },
                     {
                         "source":  "DISABLED",
-                        "target":  "未启用",
+                        "target":  "已停用",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=settings-state; status=draft-self-authored"
                     },
@@ -2692,7 +2692,7 @@
                     },
                     {
                         "source":  "Display",
-                        "target":  "显示画面",
+                        "target":  "画面显示",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=settings; status=draft-self-authored"
                     },
@@ -2992,7 +2992,7 @@
                     },
                     {
                         "source":  "Cancelled order.\n\n",
-                        "target":  "订单请求已撤销。\n\n",
+                        "target":  "订单已撤销。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal-store; status=draft-self-authored"
                     },
@@ -3124,7 +3124,7 @@
                     },
                     {
                         "source":  "The delivery pod is currently filled with items en route; you cannot purchase a vehicle until it is empty.\n\n",
-                        "target":  "投送舱当前装有正在运送的物品；清空前无法购买载具。\n\n",
+                        "target":  "配送舱正在运输物品，清空前无法购买载具。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal-store; status=draft-self-authored"
                     },
@@ -3136,7 +3136,7 @@
                     },
                     {
                         "source":  "The ship cannot be leaving or landing!\n\n",
-                        "target":  "飞船不能处于离开或降落状态！\n\n",
+                        "target":  "飞船不能正在离开或降落！\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal-store; status=draft-self-authored"
                     },
@@ -3190,7 +3190,7 @@
                     },
                     {
                         "source":  "You have cancelled the order.\n\n\n",
-                        "target":  "你已经取消了这笔订单。\n\n\n",
+                        "target":  "你已撤销这笔订单。\n\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal-store; status=draft-self-authored"
                     },
@@ -3238,7 +3238,7 @@
                     },
                     {
                         "source":  "  DISABLED",
-                        "target":  "  已禁用",
+                        "target":  "  已停用",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=settings; status=draft-self-authored"
                     },
@@ -3274,25 +3274,25 @@
                     },
                     {
                         "source":  "* Most lazy employee",
-                        "target":  "* 最懒员工",
+                        "target":  "* 最懒惰的员工",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=endgame-award; status=draft-self-authored"
                     },
                     {
                         "source":  "* Most paranoid employee",
-                        "target":  "* 最多疑员工",
+                        "target":  "* 最多疑的员工",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=endgame-award; status=draft-self-authored"
                     },
                     {
                         "source":  "* Sustained the most injurie",
-                        "target":  "* 受伤最多",
+                        "target":  "* 受伤最多的员工",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=endgame-award; status=draft-self-authored"
                     },
                     {
                         "source":  "* Sustained the most injuries",
-                        "target":  "* 受伤最多",
+                        "target":  "* 受伤最多的员工",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=endgame-award; status=draft-self-authored"
                     },
@@ -3838,7 +3838,7 @@
                     },
                     {
                         "source":  "Deceased",
-                        "target":  "已确认死亡",
+                        "target":  "死亡",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=endgame-status; status=draft-self-authored"
                     },
@@ -3982,7 +3982,7 @@
                     },
                     {
                         "source":  "FAUNA: A competitive and toughened ecosystem supports aggressive lifeforms. Travellers to 21-Offense should know it\u0027s not for the faint of heart.",
-                        "target":  "生态：竞争激烈且严酷的生态系统孕育了好斗的生命体。前往 21-Offense 的旅行者应知道，这里并不适合胆小者。",
+                        "target":  "生态：竞争激烈且严酷的生态系统孕育了好斗的生命体。前往 21-奥芬斯 的旅行者应知道，这里并不适合胆小者。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=moon-info; status=draft-self-authored"
                     },
@@ -4030,7 +4030,7 @@
                     },
                     {
                         "source":  "Fines",
-                        "target":  "罚金",
+                        "target":  "罚款",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal-label; status=draft-self-authored"
                     },
@@ -4156,7 +4156,7 @@
                     },
                     {
                         "source":  "HISTORY: This moon is overlooked due to its twin moon, Vow.",
-                        "target":  "历史：这颗卫星因其双生卫星 Vow 而常被忽视。",
+                        "target":  "历史：这颗卫星因其双生卫星 瓦奥 而常被忽视。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=h-l-short-ui-status; status=draft-self-authored"
                     },
@@ -4324,7 +4324,7 @@
                     },
                     {
                         "source":  "Jagged and weathered terrain. ",
-                        "target":  "锯齿状且饱经风化的地形。",
+                        "target":  "地表嶙峋，并长期受到风化。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=h-l-short-ui-status; status=draft-self-authored"
                     },
@@ -4390,7 +4390,7 @@
                     },
                     {
                         "source":  "Main entrance",
-                        "target":  "主入口门",
+                        "target":  "正门",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=m-p-short-ui-status; status=draft-self-authored"
                     },
@@ -4474,7 +4474,7 @@
                     },
                     {
                         "source":  "Moon",
-                        "target":  "卫星条目",
+                        "target":  "卫星",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=m-p-short-ui-status; status=draft-self-authored"
                     },
@@ -4582,19 +4582,19 @@
                     },
                     {
                         "source":  "Notes:",
-                        "target":  "注记列表：",
+                        "target":  "备注：",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=m-p-short-ui-status; status=draft-self-authored"
                     },
                     {
                         "source":  "Notes:\n* Most lazy employee\n* Most paranoid employee\n* Sustained the most injuries",
-                        "target":  "记录：\n* 最懒员工\n* 最多疑员工\n* 受伤最多",
+                        "target":  "备注：\n* 最懒惰的员工\n* 最多疑的员工\n* 受伤最多的员工",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=m-p-short-ui-status; status=draft-self-authored"
                     },
                     {
                         "source":  "Notes: \n",
-                        "target":  "记录：\n",
+                        "target":  "备注：\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=m-p-short-ui-status; status=draft-self-authored"
                     },
@@ -4930,7 +4930,7 @@
                     },
                     {
                         "source":  "Sent transmission.\n\n",
-                        "target":  "传输已发送。\n\n",
+                        "target":  "传输信息已发出。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=q-s-short-ui-status; status=draft-self-authored"
                     },
@@ -4990,9 +4990,9 @@
                     },
                     {
                         "source":  "Ship",
-                        "target":  "舰船",
+                        "target":  "飞船",
                         "mode":  "translate",
-                        "note":  "clean-runtime-overlay category=q-s-short-ui-status; status=draft-self-authored"
+                        "note":  "clean-runtime-overlay category=q-s-short-ui-status; status=glossary-aligned"
                     },
                     {
                         "source":  "Shotgun",
@@ -5062,9 +5062,9 @@
                     },
                     {
                         "source":  "Tea kettle",
-                        "target":  "茶水壶",
+                        "target":  "茶壶",
                         "mode":  "translate",
-                        "note":  "clean-runtime-overlay category=t-w-short-ui-status; status=draft-self-authored"
+                        "note":  "clean-runtime-overlay category=t-w-short-ui-status; status=user-approved-terminology"
                     },
                     {
                         "source":  "Team Synergy - Oct 10",
@@ -5086,9 +5086,9 @@
                     },
                     {
                         "source":  "Terminal",
-                        "target":  "终端机",
+                        "target":  "终端",
                         "mode":  "translate",
-                        "note":  "clean-runtime-overlay category=t-w-short-ui-status; status=draft-self-authored"
+                        "note":  "clean-runtime-overlay category=t-w-short-ui-status; status=glossary-aligned"
                     },
                     {
                         "source":  "Terrain / Grass Detail",
@@ -5098,7 +5098,7 @@
                     },
                     {
                         "source":  "The autopilot ship is already orbiting this moon!\n\n",
-                        "target":  "自动驾驶飞船已在此卫星轨道上！\n\n",
+                        "target":  "自动驾驶飞船已经在这颗卫星轨道上！\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=t-w-short-ui-status; status=draft-self-authored"
                     },
@@ -5206,7 +5206,7 @@
                     },
                     {
                         "source":  "The surface of Embrion is scorchingly hot.",
-                        "target":  "Embrion 表面温度极高。",
+                        "target":  "恩布里昂 表面温度极高。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=t-w-short-ui-status; status=draft-self-authored"
                     },
@@ -5260,7 +5260,7 @@
                     },
                     {
                         "source":  "These jamming tunes are great for a morale boost on your crew!",
-                        "target":  "这些劲爆曲子很适合提升船员士气！",
+                        "target":  "这些劲爆曲目能给整支小队提提士气！",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=t-w-short-ui-status; status=draft-self-authored"
                     },
@@ -5308,7 +5308,7 @@
                     },
                     {
                         "source":  "This device will get you around anywhere! Just use it responsibly!",
-                        "target":  "这个装置能带你到处移动！请负责任地使用！",
+                        "target":  "这台设备能把你送往各种地方！请务必谨慎使用！",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=t-w-short-ui-status; status=draft-self-authored"
                     },
@@ -5344,7 +5344,7 @@
                     },
                     {
                         "source":  "This moon is overlooked due to its twin moon, Vow.",
-                        "target":  "这颗卫星因其双生卫星 Vow 而常被忽视。",
+                        "target":  "这颗卫星因其双生卫星 瓦奥 而常被忽视。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=t-w-short-ui-status; status=draft-self-authored"
                     },
@@ -5398,9 +5398,9 @@
                     },
                     {
                         "source":  "Turret",
-                        "target":  "自动炮塔",
+                        "target":  "炮塔",
                         "mode":  "translate",
-                        "note":  "clean-runtime-overlay category=t-w-short-ui-status; status=draft-self-authored"
+                        "note":  "clean-runtime-overlay category=t-w-short-ui-status; status=glossary-aligned"
                     },
                     {
                         "source":  "Typing...",
@@ -5524,13 +5524,13 @@
                     },
                     {
                         "source":  "Value:",
-                        "target":  "价值：",
+                        "target":  "物品价值：",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=t-w-short-ui-status; status=draft-self-authored"
                     },
                     {
                         "source":  "Value: ",
-                        "target":  "估值：",
+                        "target":  "物品价值：",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=t-w-short-ui-status; status=draft-self-authored"
                     },
@@ -5734,7 +5734,7 @@
                     },
                     {
                         "source":  "Your rank: ",
-                        "target":  "你的评级：",
+                        "target":  "员工等级：",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=xz-short-ui-status; status=draft-self-authored"
                     },
@@ -5824,13 +5824,13 @@
                     },
                     {
                         "source":  "Snare flea",
-                        "target":  "绊缚跳蚤",
+                        "target":  "缠网跳蚤",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=s-short-ui-status; status=draft-self-authored"
                     },
                     {
                         "source":  "Snare fleas",
-                        "target":  "绊缚跳蚤群",
+                        "target":  "缠网跳蚤群",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=s-short-ui-status; status=draft-self-authored"
                     },
@@ -6040,13 +6040,13 @@
                     },
                     {
                         "source":  "Sustained the most injuries",
-                        "target":  "受伤最多",
+                        "target":  "受伤最多的员工",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=s-short-ui-status; status=draft-self-authored"
                     },
                     {
                         "source":  "Sustained the most injuries.",
-                        "target":  "受伤最多。",
+                        "target":  "受伤最多的员工",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=s-short-ui-status; status=draft-self-authored"
                     },
@@ -6064,7 +6064,7 @@
                     },
                     {
                         "source":  "Switching radar cam view.",
-                        "target":  "正在切换雷达摄像机视图。",
+                        "target":  "正在切换雷达摄像机视角。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=s-short-ui-status; status=draft-self-authored"
                     },
@@ -6082,7 +6082,7 @@
                     },
                     {
                         "source":  "Similar to its twin moon, 41-Experimentation, featuring far more jagged and weathered terrain.",
-                        "target":  "与它的孪生月球 41-Experimentation 相似，但地形更崎岖，也更受风化侵蚀。",
+                        "target":  "与它的孪生月球 41-埃克斯佩里门提昂 相似，但地形更崎岖，也更受风化侵蚀。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=s-short-ui-status; status=draft-self-authored"
                     },
@@ -7054,9 +7054,9 @@
                     },
                     {
                         "source":  "Landmine",
-                        "target":  "爆炸地雷",
+                        "target":  "地雷",
                         "mode":  "translate",
-                        "note":  "clean-runtime-overlay category=short-exact-ui-status; status=draft-self-authored"
+                        "note":  "clean-runtime-overlay category=short-exact-ui-status; status=glossary-aligned"
                     },
                     {
                         "source":  "Welcome!",
@@ -7162,9 +7162,9 @@
                     },
                     {
                         "source":  "Weather",
-                        "target":  "天气类型",
+                        "target":  "天气",
                         "mode":  "translate",
-                        "note":  "clean-runtime-overlay category=short-exact-ui-status; status=draft-self-authored"
+                        "note":  "clean-runtime-overlay category=short-exact-ui-status; status=glossary-aligned"
                     },
                     {
                         "source":  "Gunshots",
@@ -7348,7 +7348,7 @@
                     },
                     {
                         "source":  "collected!",
-                        "target":  "收集完成！",
+                        "target":  "收集完毕！",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=short-exact-ui-status; status=draft-self-authored"
                     },
@@ -7384,7 +7384,7 @@
                     },
                     {
                         "source":  " collected!",
-                        "target":  "已收集！",
+                        "target":  "收集完毕！",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=short-exact-ui-status; status=draft-self-authored"
                     },
@@ -7462,7 +7462,7 @@
                     },
                     {
                         "source":  "Tulip snakes",
-                        "target":  "郁金香蛇类",
+                        "target":  "郁金香蛇",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=short-exact-ui-status; status=draft-self-authored"
                     },
@@ -7650,7 +7650,7 @@
                         "source":  "Thumpers",
                         "target":  "半身鱼群",
                         "mode":  "translate",
-                        "note":  "clean-runtime-overlay category=short-exact-ui-status; status=draft-self-authored"
+                        "note":  "clean-runtime-overlay category=short-exact-ui-status; status=user-approved-terminology"
                     },
                     {
                         "source":  "Confirm: ",
@@ -7834,7 +7834,7 @@
                     },
                     {
                         "source":  "^Days on the job: (.+?)\\nScrap value collected: (.+?)\\nDeaths: (.+?)\\nSteps taken: (.+?)$",
-                        "target":  "工作天数：$1\n已收集废料价值：$2\n死亡次数：$3\n步数：$4",
+                        "target":  "工作天数：$1\n收集废料价值：$2\n死亡次数：$3\n行走步数：$4",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=dynamic-status-regex; status=draft-self-authored"
                     },
@@ -8260,7 +8260,7 @@
                     },
                     {
                         "source":  "Travellers to 21-Offense should know it\u0027s not for the faint of heart.",
-                        "target":  "前往 21-Offense 的旅行者应明白，这里不适合胆小者。",
+                        "target":  "前往 21-奥芬斯 的旅行者应明白，这里不适合胆小者。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=medium-exact-help; status=draft-self-authored"
                     },
@@ -8272,7 +8272,7 @@
                     },
                     {
                         "source":  "Vow appears to have been inhabited by several colonies across its continents",
-                        "target":  "Vow 的各大陆似乎曾有多个殖民地居住",
+                        "target":  "瓦奥 的各大陆似乎曾有多个殖民地居住",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=medium-exact-help; status=draft-self-authored"
                     },
@@ -8290,7 +8290,7 @@
                     },
                     {
                         "source":  "CONDITIONS: March undergoes constant drizzling weather. Its terrain is more expansive.",
-                        "target":  "环境：March 长期细雨连绵，地形更加开阔。",
+                        "target":  "环境：玛尔契 长期细雨连绵，地形更加开阔。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=medium-exact-help; status=draft-self-authored"
                     },
@@ -8308,7 +8308,7 @@
                     },
                     {
                         "source":  "220-Assurance is far younger than its counterpart. Discovered not long before 41-Experimentation.",
-                        "target":  "220-Assurance 比它的对应卫星年轻得多，发现时间略早于 41-Experimentation。",
+                        "target":  "220-阿舒兰斯 比它的对应卫星年轻得多，发现时间略早于 41-埃克斯佩里门提昂。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=medium-exact-help; status=draft-self-authored"
                     },
@@ -8320,13 +8320,13 @@
                     },
                     {
                         "source":  "CONDITIONS: Similar to its twin moon, 41-Experimentation, featuring far more jagged and weathered terrain.",
-                        "target":  "环境：类似其双子卫星 41-Experimentation，但地形更加参差且风化严重。",
+                        "target":  "环境：类似其双子卫星 41-埃克斯佩里门提昂，但地形更加参差且风化严重。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=medium-exact-help; status=draft-self-authored"
                     },
                     {
                         "source":  "HISTORY: 220-Assurance is far younger than its counterpart. Discovered not long before 41-Experimentation.",
-                        "target":  "历史：220-Assurance 比它的对应卫星年轻得多，发现时间略早于 41-Experimentation。",
+                        "target":  "历史：220-阿舒兰斯 比它的对应卫星年轻得多，发现时间略早于 41-埃克斯佩里门提昂。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=medium-exact-help; status=draft-self-authored"
                     },
@@ -8386,13 +8386,13 @@
                     },
                     {
                         "source":  "CONDITIONS: Believed to have splintered off from its cousin Assurance, Offense features similar jagged and dry conditions but differs in its ecosystem.",
-                        "target":  "环境：据信 Offense 从其近亲 Assurance 分裂而来，有相似的崎岖干燥环境，但生态系统不同。",
+                        "target":  "环境：据信 奥芬斯 从其近亲 阿舒兰斯 分裂而来，有相似的崎岖干燥环境，但生态系统不同。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=medium-exact-help; status=draft-self-authored"
                     },
                     {
                         "source":  "HISTORY: Vow appears to have been inhabited by several colonies across its continents, but there is now no sign of life, and they have become a mystery.",
-                        "target":  "历史：Vow 的各大陆似乎曾有多个殖民地，但如今已无生命迹象，成了谜团。",
+                        "target":  "历史：瓦奥 的各大陆似乎曾有多个殖民地，但如今已无生命迹象，成了谜团。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=medium-exact-help; status=draft-self-authored"
                     },
@@ -8428,13 +8428,13 @@
                     },
                     {
                         "source":  "Ejecting crew now.\n\n",
-                        "target":  "立即执行船员弹射。\n\n",
+                        "target":  "正在执行船员弹射。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=medium-exact-help; status=draft-self-authored"
                     },
                     {
                         "source":  "Toggling radar cam\n\n",
-                        "target":  "正在切换雷达摄像头\n\n",
+                        "target":  "正在切换雷达镜头\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=medium-exact-help; status=draft-self-authored"
                     },
@@ -8458,13 +8458,13 @@
                     },
                     {
                         "source":  "Cancelled ejection sequence.\n\n",
-                        "target":  "已取消弹射流程。\n\n",
+                        "target":  "弹射序列已取消。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=medium-exact-help; status=draft-self-authored"
                     },
                     {
                         "source":  "[DATA CORRUPTED OR OVERWRITTEN]\n\n",
-                        "target":  "[数据已损坏或被覆盖]\n\n",
+                        "target":  "[ 数据损坏或已被覆盖 ]\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=medium-exact-help; status=draft-self-authored"
                     },
@@ -8476,13 +8476,13 @@
                     },
                     {
                         "source":  "[There was no action supplied with the word.]\n\n",
-                        "target":  "[该词没有提供对应操作。]\n\n",
+                        "target":  "[这个词没有附带可执行动作。]\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=medium-exact-help; status=draft-self-authored"
                     },
                     {
                         "source":  "[This action was not compatible with this object.]\n\n",
-                        "target":  "[该操作与此对象不兼容。]\n\n",
+                        "target":  "[ 这个操作不能用于该对象。 ]\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=medium-exact-help; status=draft-self-authored"
                     },
@@ -8578,7 +8578,7 @@
                     },
                     {
                         "source":  "HISTORY: 21-Offense is categorized as an asteroid moon and seems to have not existed on its own for more than several hundred years. The industrial artifacts here have suffered damage; it\u0027s believed they were built long before 21-Offense was splintered off.",
-                        "target":  "历史：21-Offense 归类为小行星卫星，似乎独立存在的时间不超过数百年。这里的工业遗物受损严重，推测它们早在 21-Offense 分裂出来之前就已建成。",
+                        "target":  "历史：21-奥芬斯 归类为小行星卫星，似乎独立存在的时间不超过数百年。这里的工业遗物受损严重，推测它们早在 21-奥芬斯 分裂出来之前就已建成。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=long-product-config; status=draft-self-authored"
                     },
@@ -8710,43 +8710,43 @@
                     },
                     {
                         "source":  "220-Assurance\n----------------------\n\nCONDITIONS: Similar to its twin moon, 41-Experimentation, featuring far more jagged and weathered terrain. \n\nHISTORY: 220-Assurance is far younger than its counterpart. Discovered not long before 41-Experimentation.\n\nFAUNA: Unknown\n\n",
-                        "target":  "220-Assurance\n----------------------\n\n环境：类似干涸沙漠。\n\n历史：220-Assurance 是 41-Experimentation 的双子卫星，因发现可销售资源而被独立开采。\n\n生物：生态系统支持领地性行为。\n\n",
+                        "target":  "220-阿舒兰斯\n----------------------\n\n环境：与双生卫星 41-埃克斯佩里门提昂相似，但地势更崎岖，风化也更严重。\n\n历史：220-阿舒兰斯比它的双生卫星年轻得多，被发现的时间却略早于 41-埃克斯佩里门提昂。\n\n生态：未知。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=long-product-config; status=draft-self-authored"
                     },
                     {
                         "source":  "41-Experimentation\n----------------------\n\nCONDITIONS: Arid. Low habitability, worsened by industrial artifacts.\n\nHISTORY: Not discovered for quite some time due to its close orbit around gas giant Big Grin. However it appears to have been used in secret.\n\nFAUNA: Unknown\n\n",
-                        "target":  "41-Experimentation\n----------------------\n\n环境：干燥，地形崎岖，工业遗址明显。\n\n历史：曾是工业实验设施所在地，现已废弃。\n\n生物：有少量危险实体活动报告。\n\n",
+                        "target":  "41-埃克斯佩里门提昂\n----------------------\n\n环境：气候干旱，本就不宜居住，工业遗迹又让环境更加恶劣。\n\n历史：由于轨道紧靠气态巨行星 Big Grin，这颗卫星很晚才被发现。不过，这里似乎早已被人秘密使用。\n\n生态：未知。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=long-product-config; status=draft-self-authored"
                     },
                     {
                         "source":  "56-Vow\n----------------------\n\nCONDITIONS: Humid.\n\nHISTORY: Vow appears to have been inhabited by several colonies across its continents, but there is now no sign of life, and they have become a mystery.\n\nFAUNA: Diverse, teeming with plant-life\n\n",
-                        "target":  "56-Vow\n----------------------\n\n环境：湿润，有茂密森林和桥梁遗迹。\n\n历史：旧设施散落在林地之中，能见度较差。\n\n生物：森林内存在活跃且具领地性的实体。\n\n",
+                        "target":  "56-瓦奥\n----------------------\n\n环境：气候潮湿。\n\n历史：各大陆上似乎曾分布着若干殖民地，如今已不见居民踪迹，他们的下落成了谜。\n\n生态：物种丰富，植被茂盛。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=long-product-config; status=draft-self-authored"
                     },
                     {
                         "source":  "68-Artifice\n----------------------\n\nCONDITIONS: Abandoned facilities are littered across the landscape, which was once teeming with life. \n\nHISTORY: Weapons and classified technology has been found at various sites on the surface, dating back at least two hundred years.\n\nFAUNA: It\u0027s rumored that active machinery has been left behind.\n\n",
-                        "target":  "68-Artifice\n----------------------\n\n环境：遭受持续风暴侵袭的工业区。\n\n历史：这里的设施保留了大量高价值设备，但地面危险程度极高。\n\n生物：危险实体密度高，建议做好撤离计划。\n\n",
+                        "target":  "68-阿尔提菲斯\n----------------------\n\n环境：这片土地曾经生机勃勃，如今遍布废弃设施。\n\n历史：地表多处发现了武器和保密技术，至少可追溯到两百年前。\n\n生态：传闻这里还留有正在运转的机械。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=long-product-config; status=draft-self-authored"
                     },
                     {
                         "source":  "8-Titan\n----------------------\n\nCONDITIONS: A frozen, flat landscape.\n\nHISTORY: It looks like this moon was mined for resources. It\u0027s easy to get lost within the giant industrial complex. There are many entrances to it littered about the landscape.\n\nFAUNA: Dangerous entities have been rumored to take residence in the vast network of tunnels.\n\n",
-                        "target":  "8-Titan\n----------------------\n\n环境：冰冻且平坦的地貌。\n\n历史：这颗卫星似乎曾被用于资源开采。巨型工业建筑群内部极易迷路，地表散布着多个入口。\n\n生物：传闻危险实体栖居在庞大的隧道网络中。\n\n",
+                        "target":  "8-泰坦\n----------------------\n\n环境：地表冰封而平坦。\n\n历史：这里似乎曾开采过资源。庞大的工业设施内部很容易迷路，地表各处分布着许多入口。\n\n生态：传闻地下庞大的隧道网络中栖息着危险生物。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=long-product-config; status=draft-self-authored"
                     },
                     {
                         "source":  "21-Offense\n----------------------\n\nCONDITIONS: Believed to have splintered off from its cousin Assurance, Offense features similar jagged and dry conditions but differs in its ecosystem.\n\nHISTORY: 21-Offense is categorized as an asteroid moon and seems to have not existed on its own for more than several hundred years. The industrial artifacts here have suffered damage; it\u0027s believed they were built long before 21-Offense was splintered off.\n\nFAUNA: A competitive and toughened ecosystem supports aggressive lifeforms. Travellers to 21-Offense should know it\u0027s not for the faint of heart.\n\n",
-                        "target":  "21-Offense\n----------------------\n\n环境：干燥，地表布满岩石与工业残骸。\n\n历史：这颗卫星周围有大量碎片环，可能与过去的撞击事件有关。\n\n生物：敌对实体出现频率偏高。\n\n",
+                        "target":  "21-奥芬斯\n----------------------\n\n环境：据信它从近亲阿舒兰斯分裂而来，两者的地表同样崎岖干燥，但生态系统各异。\n\n历史：21-奥芬斯属于小行星卫星，独立存在的时间似乎不超过数百年。当地工业遗迹受损严重，推测它们早在这颗卫星从阿舒兰斯分裂之前便已建成。\n\n生态：恶劣环境中的激烈竞争孕育了攻击性很强的生物。胆小的旅行者最好别来。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=long-product-config; status=draft-self-authored"
                     },
                     {
                         "source":  "61-March\n----------------------\n\nCONDITIONS: March undergoes constant drizzling weather. Its terrain is more expansive.\n\nHISTORY: This moon is overlooked due to its twin moon, Vow. \n\nFAUNA: Unknown\n\n",
-                        "target":  "61-March\n----------------------\n\n环境：常年降雨的森林地貌。\n\n历史：这里的设施入口分散，地表路径容易混淆。\n\n生物：森林生态支持多种危险生物。\n\n",
+                        "target":  "61-玛尔契\n----------------------\n\n环境：细雨终年不断，地形更为开阔。\n\n历史：由于双生卫星瓦奥的缘故，这颗卫星常被忽视。\n\n生态：未知。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=long-product-config; status=draft-self-authored"
                     },
@@ -8770,7 +8770,7 @@
                     },
                     {
                         "source":  "[There was no object supplied with the action, or your word was typed incorrectly or does not exist.]\n\n",
-                        "target":  "[没有为该操作提供对象，或你输入的词有误/不存在。]\n\n",
+                        "target":  "[这个动作没有指定对象，或者你输入的词有误或不存在。]\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal-config-short-remainder; status=draft-self-authored"
                     },
@@ -8872,7 +8872,7 @@
                     },
                     {
                         "source":  "\nWith an extra battery life and even brighter bulb, your colleagues can never leave you in the dark again!\n\n",
-                        "target":  "\n更长电池续航、更亮灯泡，让你的同事再也不能把你丢在黑暗里！\n\n",
+                        "target":  "\n更长续航和更亮灯泡，让同事再也不能把你留在黑暗中！\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal-config-short-remainder; status=draft-self-authored"
                     },
@@ -9106,31 +9106,31 @@
                     },
                     {
                         "source":  "5-Embrion\n----------------------\n\nCONDITIONS: Desolate and flat with unbreathable air, Embrion\u0027s surface layer is almost entirely made of amethyst quartz, which is made possible by Embrion\u0027s distance to its nearest star and its resulting geothermal activity. The surface of Embrion is scorchingly hot.\n\nHISTORY: Embrion was discovered in just the last century. It appears to have been used as a testing ground for Old Birds long before it was officially discovered. As a result of this danger, its status has been marked as Condemned. There are theories that a diverse geothermal ecosystem may be thriving within a vast cave network under Embrion\u0027s surface.\n\nFAUNA: Embrion is devoid of biological life.\n\n",
-                        "target":  "5-Embrion\n----------------------\n\n环境：荒凉平坦，空气无法呼吸。Embrion 表层几乎完全由紫水晶石英构成，这是它与最近恒星的距离及地热活动共同造成的。\n\n历史：这里长期被标记为禁入，但仍有大量战争遗留物散布地表。\n\n生物：危险等级极高，建议除非必要不要前往。\n\n",
+                        "target":  "5-恩布里昂\n----------------------\n\n环境：地表荒凉平坦，空气无法呼吸。由于距最近的恒星很近，地热活动强烈，表层几乎全是紫水晶。地表酷热。\n\n历史：这颗卫星直到上个世纪才被发现。早在正式发现之前，这里似乎就已被用作老鸟的试验场，因此被列为禁区。有理论认为，地表下庞大的洞穴网络中可能存在繁盛而多样的地热生态系统。\n\n生态：未发现生物。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal-config-short-remainder; status=draft-self-authored"
                     },
                     {
                         "source":  "20-Adamance\n----------------------\n\nCONDITIONS: Erosion and geographical forces have resulted in a landscape of deep valleys and mountains.\n\nHISTORY: Adamance is the biggest and oldest of what are colloquially referred to as the \"Green Witches\": Vow, March, and Adamance, which orbit No Service.\n\nFAUNA: Adamance is home to a lively, diverse ecosystem of smaller-sized omnivores.\n\n",
-                        "target":  "20-Adamance\n----------------------\n\n环境：侵蚀与地质作用形成了深谷和山地景观。\n\n历史：Adamance 是俗称“绿女巫”的 Vow、March 与 Adamance 中最大也最古老的一颗，它们围绕 No Service 运行。\n\n生物：活跃生态系统支持多种危险生命。\n\n",
+                        "target":  "20-阿达曼斯\n----------------------\n\n环境：侵蚀和地质运动在地表塑造了深谷与山脉。\n\n历史：瓦奥、玛尔契和阿达曼斯共同环绕 No Service 运行，俗称“绿女巫”。其中阿达曼斯最大，也最古老。\n\n生态：当地生态繁盛多样，栖息着许多小型杂食动物。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal-config-short-remainder; status=draft-self-authored"
                     },
                     {
                         "source":  "85-Rend\n----------------------\n\nCONDITIONS: Its planet orbits white dwarf star, making for inhospitable, cold conditions. Constant blizzards decrease visibility.\n\nHISTORY: Several famous travelers went missing here, giving it some reputation. Their bodies are unlikely to be found due to the planet\u0027s conditions.\n\nFAUNA: It\u0027s highly unlikely for complex life to exist here.\n\n",
-                        "target":  "85-Rend\n----------------------\n\n环境：所在行星环绕白矮星运行，环境严寒恶劣。持续暴风雪会降低能见度。\n\n历史：数名著名旅行者在此失踪，使它声名不佳。尸体仍未找到。\n\n生物：危险实体常在暴风雪中活动。\n\n",
+                        "target":  "85-伦德\n----------------------\n\n环境：其所属行星环绕一颗白矮星运行，气候严寒，不宜居住。持续的暴风雪降低了能见度。\n\n历史：数位知名旅行者在此失踪，这颗卫星也因此为人所知。受当地环境影响，恐怕很难找到他们的遗体。\n\n生态：这里极不可能存在复杂生命。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal-config-short-remainder; status=draft-self-authored"
                     },
                     {
                         "source":  "7-Dine\n----------------------\n\nCONDITIONS: Its planet orbits white dwarf star, making for inhospitable, cold conditions. Constant blizzards decrease visibility.\n\nHISTORY: Several famous travelers went missing here, giving it some reputation. Their bodies are unlikely to be found due to the planet\u0027s conditions.\n\nFAUNA: It\u0027s highly unlikely for complex life to exist here.\n\n",
-                        "target":  "7-Dine\n----------------------\n\n环境：所在行星环绕白矮星运行，环境严寒恶劣。持续暴风雪会降低能见度。\n\n历史：数名著名旅行者在此失踪，使它声名不佳。尸体仍未找到。\n\n生物：危险实体常在暴风雪中活动。\n\n",
+                        "target":  "7-戴因\n----------------------\n\n环境：其所属行星环绕一颗白矮星运行，气候严寒，不宜居住。持续的暴风雪降低了能见度。\n\n历史：数位知名旅行者在此失踪，这颗卫星也因此为人所知。受当地环境影响，恐怕很难找到他们的遗体。\n\n生态：这里极不可能存在复杂生命。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal-config-short-remainder; status=draft-self-authored"
                     },
                     {
                         "source":  "Orbiting: 220-Assurance\nCONDITIONS: A younger moon than its twin, featuring jagged and weathered terrain. \nFAUNA: A competitive ecosystem supports aggressive lifeforms.\nCurrent time: [planetTime]",
-                        "target":  "正在环绕：220-Assurance\n环境：比双子星年轻，地形尖锐且风化严重。\n生物：竞争性生态系统支持攻击性生命。\n当前时间：[planetTime]",
+                        "target":  "正在环绕：220-阿舒兰斯\n环境：比双子星年轻，地形尖锐且风化严重。\n生物：竞争性生态系统支持攻击性生命。\n当前时间：[planetTime]",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal-config-short-remainder; status=draft-self-authored"
                     },
@@ -9142,7 +9142,7 @@
                     },
                     {
                         "source":  "Adamance is the biggest and oldest of what are colloquially referred to as the \"Green Witches\": Vow, March, and Adamance, which orbit No Service.",
-                        "target":  "Adamance 是俗称“绿女巫”的 Vow、March 与 Adamance 中最大也最古老的一颗，它们围绕 No Service 运行。",
+                        "target":  "阿达曼斯 是俗称“绿女巫”的 瓦奥、玛尔契 与 阿达曼斯 中最大也最古老的一颗，它们围绕 No Service 运行。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=terminal-config-short-remainder; status=draft-self-authored"
                     },
@@ -9226,7 +9226,7 @@
                     },
                     {
                         "source":  "Thumpers\n\nSigurd\u0027s danger level: 90%\n\nScientific name: Pistris-saevus\nHalves, or Thumpers, are a highly aggressive, carnivorous species of the order Chondrichthyes. Their skeletons are cartilaginous, giving their bodies a stretchy and rubbery quality. They must eat their bottom legs in order to escape the shell of their hatched egg; their bottom legs are hardly functional to begin with. Their arms, or front legs, are very strong, and they occasionally use them to stomp prey. They can reach great speeds in a straight line.\n\nThey are relentless hunters, typically at the top of their food chain. Their main weaknesses are their intelligence and complete lack of hearing. If you come across a thumper, your best means of survival are leaving its line of sight, as it is slower around corners and can\u0027t easily track prey.\n\nDue to the fast and volatile evolution of this species, some theorize that thumpers are one of the examples of an increased number of mutations causing higher levels of speciation in planets around the Thistle Nebula.",
-                        "target":  "半身鱼\n\n西格德的危险等级：90%\n\n学名：Pistris-saevus\n半身鱼，又称重踏者，是一种攻击性极强的肉食性软骨鱼类。它们的骨骼由软骨构成，身体富有弹性，质感近似橡胶。孵化时，它们必须吃掉自己的后肢才能钻出卵壳；这些后肢本来也几乎没有功能。相比之下，它们的手臂，也就是前肢，十分强壮，偶尔会用来踩踏猎物。沿直线奔跑时，它们能达到很高的速度。\n\n半身鱼是穷追不舍的猎手，通常位居食物链顶端。其主要弱点是智力有限，而且完全没有听觉。遭遇半身鱼时，最好的脱身办法是离开它的视线：它转弯较慢，也不擅长追踪失去目视的猎物。\n\n这个物种的演化迅速且不稳定。部分研究者据此认为，它是蓟星云周边行星突变增多、物种分化加快的一个例证。\n\n",
+                        "target":  "半身鱼群\n\n西格德的危险等级：90%\n\n学名：Pistris-saevus\n半身鱼群又称“半身”，属于软骨鱼类。它们以肉为食，攻击性极强。它们的骨骼由软骨构成，身体富有弹性，质感近似橡胶。孵化时，它们必须吃掉自己的后肢才能钻出卵壳；这些后肢本来也几乎没有功能。相比之下，它们的手臂，也就是前肢，十分强壮，偶尔会用来踩踏猎物。沿直线奔跑时，它们能达到很高的速度。\n\n半身鱼是穷追不舍的猎手，通常位居食物链顶端。其主要弱点是智力有限，而且完全没有听觉。遭遇半身鱼时，最好的脱身办法是离开它的视线：它转弯较慢，也不擅长追踪失去目视的猎物。\n\n这个物种的演化迅速且不稳定。部分研究者认为，半身鱼群就是一个例证：在蓟星云周边的行星上，突变增多可能正在加速新物种的形成。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=bestiary-exact-continuation; status=draft-self-authored"
                     },
@@ -9454,7 +9454,7 @@
                     },
                     {
                         "source":  "The Company is buying at [companyBuyingPercent]. \n\nDo you want to route the autopilot to the Company building?\n\n\nPlease CONFIRM or DENY.",
-                        "target":  "公司的当前收购率为 [companyBuyingPercent]。\n\n是否将自动驾驶航线设定到公司大楼？\n\n\n请输入 CONFIRM 或 DENY。",
+                        "target":  "公司当前收购价为 [companyBuyingPercent]。\n\n是否将自动驾驶路线设为公司大楼？\n\n\n请输入 CONFIRM 或 DENY。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=short-technical-residue; status=draft-self-authored"
                     },
@@ -9466,7 +9466,7 @@
                     },
                     {
                         "source":  "Days on the job: 25\nScrap value collected: $530\nItems bought: 89521\nDeaths: 3651\nSteps taken: 60816069\n",
-                        "target":  "工作天数：25\n已收集废料价值：$530\n购买物品数：89521\n死亡次数：3651\n行走步数：60816069\n",
+                        "target":  "工作天数：25\n收集废料价值：$530\n购买物品数：89521\n死亡次数：3651\n行走步数：60816069\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=short-technical-residue; status=draft-self-authored"
                     },
@@ -9490,13 +9490,13 @@
                     },
                     {
                         "source":  "OLD BIRDS\n\n The Old Bird is an autonomous, offensive weapon of war with a humanoid design. Measured at 19 feet tall and 11 feet wide, its two most defining visual features are the spotlight positioned on its head, capable of emitting 100,000 lumens, and the long-range acoustic device on its chest, sometimes referred to as a sound cannon. There are additional speakers on its shoulders used to broadcast sound a long distance. The Old Bird\u0027s left arm is a claw, and its right arm is a nozzle capable of both launching rocket-propelled grenades and torching at close-range with a very hot flame. Old Birds are one of the first extra-orbital weapons to be used and mass-produced.\\r\n The subject of who developed the Old Birds has been an intense debate since their first recorded appearance on December 18 of 2143, when a large number of Old Birds invaded the\n\nThe design of the Old Bird, down to the tempering of metals, appears intended to conceal its origin. It has been called the \"walking ransom letter.\" \\r\n Old Birds\u0027 legs function as rockets, which allows them to travel long distances and find targets efficiently. But the most likely reason this feature exists is to help them enter and land from orbit. The material and fuel Old Birds rely on is similar to those of passenger space craft from around 2130.\\r\nOld Birds land and stay at their target planet forever. Although they often have more than enough fuel for just one trip, no behavior has been found in their programming which suggests they could choose to \"migrate\". Still, there are unverified accounts of Old Birds travelling autonomously to a new planet after hundreds of years of dormancy. \\r\nThe Old Bird was historically referred to as the \"Al\", based off the code name it was given by the English military, the \"A16-L31\". In 2384, however, the song \"Old Birds\" released as a cult hit by the post-punk project Under Remora; just three years later, in his most famous work of the same name, street artist Land Eyrie depicted the automotons flying and landing between planets in an arrangement similar to a flock of geese--this is generally considered one of the most iconic and influential images of modern culture and solidified the modern nickname.\\r\n In 2356, 5-Embrion was classified as Condemned for the purposes of travel or settlement by the Boat; Old Birds were described by witness accounts as \"lining the horizon\". Though to this day they appear inoperative, there is a reasonable risk that many are still in sleep mode, so the planet will likely keep its status. The small moon was likely used as a testing ground for the Old Bird\u0027s flying and landing capabilities.",
-                        "target":  "旧型飞行兵器\n\n旧型飞行兵器是一种采用人形结构、能自主作战的进攻型战争武器，高约 19 英尺，宽约 11 英尺。最醒目的特征是头部亮度可达 100,000 流明的探照灯，以及胸前的远程声学装置，后者有时也被称作声炮。肩部另有扬声器，用于远距离广播。其左臂为机械爪，右臂为喷射装置，既能发射火箭推进榴弹，也能喷出高温火焰攻击近处目标。它是最早投入使用并实现量产的轨外兵器之一。\n\n关于它的开发者，争论从首次目击记录出现时便未曾停息。2143 年 12 月 18 日，大批旧型飞行兵器入侵了……\n\n从整体结构到金属的回火工艺，它的设计似乎都在刻意掩盖产地，因此被称为“行走的勒索信”。\n\n其腿部兼具火箭功能，可以长距离移动并迅速搜索目标。不过，这项设计更可能是为了让它从轨道进入目标星球并着陆。所用材料与燃料，和 2130 年前后的客运航天器相近。\n\n着陆后，它们会永久留在目标星球。尽管剩余燃料通常远多于单程所需，迄今仍未发现程序中存在主动“迁徙”的行为。不过，也有未经证实的目击报告称，部分个体在休眠数百年后，会自行前往另一颗星球。\n\n它在历史上曾被称为“Al”，源自英国军方代号“A16-L31”。2384 年，后朋克音乐企划 Under Remora 发行歌曲《Old Birds》，在小众群体中广为流传。三年后，街头艺术家 Land Eyrie 在其最著名的同名作品中，将这些自动兵器描绘为雁群般往返于星球之间、飞行着陆的形象。该作品被认为是现代文化中最具代表性和影响力的图像之一，也让“老鸟”这一绰号深入人心。\n\n2356 年，“船”（Boat）将 5-Embrion 列为禁止旅行和定居的区域。目击者形容，那里的旧型飞行兵器“沿地平线排成一线”。它们至今看似没有活动迹象，但相当一部分仍可能只是在休眠，因此禁令很可能继续维持。这颗小卫星或许曾是测试其飞行和着陆能力的场地。\n\n",
+                        "target":  "旧型飞行兵器\n\n旧型飞行兵器是一种采用人形结构、能自主作战的进攻型战争武器，高约 19 英尺，宽约 11 英尺。最醒目的特征是头部亮度可达 100,000 流明的探照灯，以及胸前的远程声学装置，后者有时也被称作声炮。肩部另有扬声器，用于远距离广播。其左臂为机械爪，右臂为喷射装置，既能发射火箭推进榴弹，也能喷出高温火焰攻击近处目标。它是最早投入使用并实现量产的轨外兵器之一。\n\n关于它的开发者，争论从首次目击记录出现时便未曾停息。2143 年 12 月 18 日，大批旧型飞行兵器入侵了……\n\n从整体结构到金属的回火工艺，它的设计似乎都在刻意掩盖产地，因此被称为“行走的勒索信”。\n\n其腿部兼具火箭功能，可以长距离移动并迅速搜索目标。不过，这项设计更可能是为了让它从轨道进入目标星球并着陆。所用材料与燃料，和 2130 年前后的客运航天器相近。\n\n着陆后，它们会永久留在目标星球。尽管剩余燃料通常远多于单程所需，迄今仍未发现程序中存在主动“迁徙”的行为。不过，也有未经证实的目击报告称，部分个体在休眠数百年后，会自行前往另一颗星球。\n\n它在历史上曾被称为“Al”，源自英国军方代号“A16-L31”。2384 年，后朋克音乐企划 Under Remora 发行歌曲《Old Birds》，在小众群体中广为流传。三年后，街头艺术家 Land Eyrie 在其最著名的同名作品中，将这些自动兵器描绘为雁群般往返于星球之间、飞行着陆的形象。该作品被认为是现代文化中最具代表性和影响力的图像之一，也让“老鸟”这一绰号深入人心。\n\n2356 年，“船”（Boat）将 5-恩布里昂 列为禁止旅行和定居的区域。目击者形容，那里的旧型飞行兵器“沿地平线排成一线”。它们至今看似没有活动迹象，但相当一部分仍可能只是在休眠，因此禁令很可能继续维持。这颗小卫星或许曾是测试其飞行和着陆能力的场地。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=long-bestiary-narrative; status=draft-self-authored"
                     },
                     {
                         "source":  "Feiopar\n\nScientific name: Felis arborum\n\nThe Feiopar is a large mammal of the family Saeptivus. They typically stand at 5 feet tall. Of all species in this family, they most resemble their ancestor felines, though they differentiate themselves with their bony backs and long necks. Their tails are also twice the length of other species, commonly thought to support their enhanced climbing abilities, which they put to use when threatened. Feiopars are a recent discovery exclusive to the Green Witches--Vow, March, and Adamance.\n\nTheir personalities are very timid yet curious. Although they may appear often to travelers and campers--seated low in the dense brush--they are rarely dangerous, and even their attacks are rarely fatal. There are no recorded deaths attributed to Feiopars. Hikers and explorers have linked the Feiopar to multiple urban legends of the past and rumor the Feiopar to be behind many disappearances, specifically on Vow. However, these rumors are unfounded. The Feiopar is a vital regulator of these ecosystems and is only curious about the new visitors of its territory. So if you are planning on a trip to the remote and scenic Vow, you might want to learn some do\u0027s and don\u0027ts about your small, saeptival friend!\n\nFirst of all: never hike alone. It\u0027s always good to have a buddy to watch your back, and Feiopars are intimidated by groups. And of course, never leave food out where it will attract prey and predators alike. Always keep your food in sealed containers. Side note: recent studies have indicated Feiopars are somewhat agitated by the color orange and high-visibility markings, however these have not been well-established.\n\nIf you do encounter a Feiopar, do not panic. Pick up small children and stay calm. Speak in a low voice, make yourself look as big as possible, and maintain direct eye contact. Unlike most predators, maintaining direct eye contact with the Feiopar is an essential deterrence. If you cannot locate the Feiopar, back away slowly and scan the forest for its bright, yellow eyes. When approaching, the Feiopar will typically give itself away with a brief, low purring. If this sound has already gone silent, the Feiopar may be within a dangerous distance. At very close proximity, eye contact with the Feiopar can actually have an adverse effect and persuade the Feiopar to pounce. This is why it\u0027s always recommended to keep non-lethal self defense such as bear spray on hand. If an encounter with the Feiopar has become violent, onlookers should stay clear and immediately seek medical aid for those involved, as attacks are often short-lived.\n\n\n",
-                        "target":  "黑豹\n\n学名：Felis arborum\n\n黑豹是 Saeptivus 科的大型哺乳动物，站立时通常高约 5 英尺。在该科物种中，它的外形最接近猫科祖先，但突出的骨质背部和修长颈部又明显不同。尾巴的长度约为其他同科物种的两倍，通常认为这有助于它在受威胁时攀爬逃离。黑豹是近期发现的物种，仅分布于“绿色女巫”一带，即誓言、三月和坚韧。\n\n它们胆小，却充满好奇。旅行者和露营者有时能看见它们低伏在密丛之中，但它们很少构成威胁，即使发动攻击，也鲜有致命后果。目前没有确认由黑豹造成的死亡记录。徒步者和探险者常将它与旧日都市传说联系起来，声称许多失踪事件，尤其是誓言上的失踪案，都与它有关；这些传闻却缺乏依据。黑豹是当地生态系统的重要调节者，只是对进入领地的陌生访客感到好奇。如果你正打算前往偏远而风景秀美的誓言，不妨先了解与这位邻居相处时的注意事项。\n\n首先，不要独自徒步。同伴可以照看身后，而成群的人也能使黑豹退缩。不要将食物露天放置，以免同时引来猎物和捕食者；食物应装在密封容器中。另有近期研究提示，橙色和醒目标记可能使黑豹烦躁，但这一结论尚未得到充分证实。\n\n遭遇黑豹时，应抱起幼童，保持冷静，以低沉的声音说话，并尽量让自己显得高大。与大多数捕食者不同，与黑豹保持对视是必要的威慑手段。若无法确定它的位置，应缓慢后退，留意林间明亮的黄色眼睛。接近时，它通常会发出短促、低沉的呼噜声；声音一旦消失，就可能已经到了危险距离。距离极近时，对视反而可能刺激它扑击。因此，建议随身备有防熊喷雾等非致命防身用品。若攻击已经发生，旁观者应保持距离，并立即为伤者寻求救助；攻击通常不会持续太久。\n\n",
+                        "target":  "黑豹\n\n学名：Felis arborum\n\n黑豹是 Saeptivus 科的大型哺乳动物，站立时通常高约 5 英尺。在该科物种中，它的外形最接近猫科祖先，但突出的骨质背部和修长颈部又明显不同。尾巴的长度约为其他同科物种的两倍，通常认为这有助于它在受威胁时攀爬逃离。黑豹是近期发现的物种，仅分布于“绿色女巫”一带，即瓦奥、玛尔契和阿达曼斯。\n\n它们胆小，却充满好奇。旅行者和露营者有时能看见它们低伏在密丛之中，但它们很少构成威胁，即使发动攻击，也鲜有致命后果。目前没有确认由黑豹造成的死亡记录。徒步者和探险者常将它与旧日都市传说联系起来，声称许多失踪事件，尤其是瓦奥上的失踪案，都与它有关；这些传闻却缺乏依据。黑豹是当地生态系统的重要调节者，只是对进入领地的陌生访客感到好奇。如果你正打算前往偏远而风景秀美的瓦奥，不妨先了解与这位邻居相处时的注意事项。\n\n首先，不要独自徒步。同伴可以照看身后，而成群的人也能使黑豹退缩。不要将食物露天放置，以免同时引来猎物和捕食者；食物应装在密封容器中。另有近期研究提示，橙色和醒目标记可能使黑豹烦躁，但这一结论尚未得到充分证实。\n\n遭遇黑豹时，应抱起幼童，保持冷静，以低沉的声音说话，并尽量让自己显得高大。与大多数捕食者不同，与黑豹保持对视是必要的威慑手段。若无法确定它的位置，应缓慢后退，留意林间明亮的黄色眼睛。接近时，它通常会发出短促、低沉的呼噜声；声音一旦消失，就可能已经到了危险距离。距离极近时，对视反而可能刺激它扑击。因此，建议随身备有防熊喷雾等非致命防身用品。若攻击已经发生，旁观者应保持距离，并立即为伤者寻求救助；攻击通常不会持续太久。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=long-bestiary-narrative; status=draft-self-authored"
                     },
@@ -9598,7 +9598,7 @@
                     },
                     {
                         "source":  "date : October 1st, 1968\nwere out of snacks and lemonade packets again. desmond thinks stun grenades are \"more benefficial and economic\" well if he puts off ordering my stuff for another day, im going to take a crap on the control lever and ask him what he thinks about his stun grenades then. desmond dont read this\n\ni know im not the wizard but I guess im the computer guy again today. every time i go outside on vow they say i get pale like im dead, so they put me on screen duty. they think i got soft or something. whatever, Mr. Doofus Lucas is the scared one. good luck keeping him from losing his freaking mind. I could stroll out at night like its my back yard!! Its just that i saw Rich on a hill. he was over on the orther side of the river. but that was three days ago. Im not scared, its just getting cold outside. i think they jus twant me to have screen duty every day now, and they all got an excuse\n\ni miss dad. i hope he isnt staying on titan. people are saying its not going to look the same in two years. jess told us they a re about to go to war and everyone is just waiting for it. every time we go to sell, the company building is shaking like theres a loud furnace inside. we can barely sleep to meet the quota, and it gets worse every time. God, i feel like im being squeezed through a needle. i wish we could go back. it was better working for Dad even when i got nothing, just daily alowance. i liked when he would drive us out of town to see the waterfall and we walked up those old wooden stairs. I just wanted a real job\n\n",
-                        "target":  "日期：1968 年 10 月 1 日\n零食和柠檬饮料粉又吃光了。德斯蒙德觉得眩晕手雷“更实用，也更划算”。行，他要是再拖一天不给我订东西，我就往操纵杆上拉屎，到时候再问问他的眩晕手雷有什么用。德斯蒙德，不许看这段。\n\n我知道自己不是那个巫师，不过今天又轮到我管电脑了。每次我走出誓言卫星上的飞船，他们都说我脸白得像死人，然后让我留下盯监视器。他们觉得我胆小了还是怎么着。随便吧，卢卡斯那个蠢货才是真害怕，看他们怎么哄着他别吓疯。我晚上出去都能跟逛自家后院一样！只是……我在山坡上看见了理查德，就在河对岸。可那都是三天前的事了。我不是怕，只是外面越来越冷。我看他们就是想让我天天盯监视器，人人都找好了借口。\n\n我想爸爸了，希望他已经离开泰坦。大家都说，再过两年那地方就要变样了。杰丝说快打仗了，所有人都在等着那一天。每次去卖东西，公司大楼都在震，像里面烧着一座轰鸣的熔炉。为了凑齐配额，我们连觉都睡不了，而且一次比一次糟。天啊，我觉得自己像被硬挤进针眼里。真想回去。以前给爸爸干活，哪怕只有每天那点零花钱，也比现在强。我喜欢他开车带我们出城看瀑布，喜欢跟着他走上那些旧木台阶。我只是想找份正经工作。\n\n",
+                        "target":  "日期：1968 年 10 月 1 日\n零食和柠檬饮料粉又吃光了。德斯蒙德觉得眩晕手雷“更实用，也更划算”。行，他要是再拖一天不给我订东西，我就往操纵杆上拉屎，到时候再问问他的眩晕手雷有什么用。德斯蒙德，不许看这段。\n\n我知道自己不是那个巫师，不过今天又轮到我管电脑了。每次我走出瓦奥卫星上的飞船，他们都说我脸白得像死人，然后让我留下盯监视器。他们觉得我胆小了还是怎么着。随便吧，卢卡斯那个蠢货才是真害怕，看他们怎么哄着他别吓疯。我晚上出去都能跟逛自家后院一样！只是……我在山坡上看见了理查德，就在河对岸。可那都是三天前的事了。我不是怕，只是外面越来越冷。我看他们就是想让我天天盯监视器，人人都找好了借口。\n\n我想爸爸了，希望他已经离开泰坦。大家都说，再过两年那地方就要变样了。杰丝说快打仗了，所有人都在等着那一天。每次去卖东西，公司大楼都在震，像里面烧着一座轰鸣的熔炉。为了凑齐配额，我们连觉都睡不了，而且一次比一次糟。天啊，我觉得自己像被硬挤进针眼里。真想回去。以前给爸爸干活，哪怕只有每天那点零花钱，也比现在强。我喜欢他开车带我们出城看瀑布，喜欢跟着他走上那些旧木台阶。我只是想找份正经工作。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=sigurd-mid-logs; status=draft-self-authored"
                     },
@@ -9634,7 +9634,7 @@
                     },
                     {
                         "source":  "i know im not the wizard but I guess im the computer guy again today. every time i go outside on vow they say i get pale like im dead, so they put me on screen duty. they think i got soft or something. whatever, Mr. Doofus Lucas is the scared one. good luck keeping him from losing his freaking mind. I could stroll out at night like its my back yard!! Its just that i saw Rich on a hill. he was over on the orther side of the river. but that was three days ago. Im not scared, its just getting cold outside. i think they jus twant me to have screen duty every day now, and they all got an excuse",
-                        "target":  "我知道自己不是那个巫师，不过今天又轮到我管电脑了。每次我走出誓言卫星上的飞船，他们都说我脸白得像死人，然后让我留下盯监视器。他们觉得我胆小了还是怎么着。随便吧，卢卡斯那个蠢货才是真害怕，看他们怎么哄着他别吓疯。我晚上出去都能跟逛自家后院一样！只是……我在山坡上看见了理查德，就在河对岸。可那都是三天前的事了。我不是怕，只是外面越来越冷。我看他们就是想让我天天盯监视器，人人都找好了借口。",
+                        "target":  "我知道自己不是那个巫师，不过今天又轮到我管电脑了。每次我走出瓦奥卫星上的飞船，他们都说我脸白得像死人，然后让我留下盯监视器。他们觉得我胆小了还是怎么着。随便吧，卢卡斯那个蠢货才是真害怕，看他们怎么哄着他别吓疯。我晚上出去都能跟逛自家后院一样！只是……我在山坡上看见了理查德，就在河对岸。可那都是三天前的事了。我不是怕，只是外面越来越冷。我看他们就是想让我天天盯监视器，人人都找好了借口。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=sigurd-mid-logs; status=draft-self-authored"
                     },
@@ -9664,7 +9664,7 @@
                     },
                     {
                         "source":  "October 10th 1968\n\n\nI havent felt like writing. no time. but last night I swear i heard dad talking to me from the vent, the one under the charger. i dont feel crazy. Man, thats what they all say, yea yea i know! Well, im writing this log to keep myself sane, right? so ill write about it. he was asking where he was, breathing really deep like he couldnt breath, like he was getting pulled into the engine. he sounded scared. he said he was thirsty\n\n\ni never heard dad like that. maybe i just dont get enugh sleep. jeesh, how am i gona do it now. maybe i should just open the thing up and look.\n\n\nmaybe its cause Im feeling bad, cause we sold the baby bird we stole from that giant wingless one that\u0027s always stink-eyeing us on Vow. Man it could run thouggh, we had to leave on the spot, and Mr. Doofus Lucas has been chattering his teeth ever since. im not doing that again.\nThey made ME\u003c put the baby bird on the desk. I think I shouldn\u0027t have done it. i know why they made me do it now.... theyre even more guilty than i am. cowards. So i went and told it to desmond\u0027s face. Do your own dirty work.\n\nHe went all dumb and and said guilty what? For selling the baby bird egg!Then, i cant belive it, he said it\u0027s no different than the eggs you eat for breakfast. i said it BROKE OUT AND LOOKED AT US, and i wouldnt eat that! it was ALIVE. And then, what he said. \"could it carry scrap? could it get us to the quota? could it raise our efficiency and throughputt and enhance our team synergy, could it bla bla blablablablablblblabalblbalabalbla\nblasbdalsbdabdalbalbdalbdlaslbdaldbalbsdlbadlbalbsdlbadlbalbsdlbadlbalsbdabldbasbalsbalbblBSLABALBBALBALBALBASLBASBABBLABSLDBAKDSJAFBSfkjhbaglsdsjbkabdA BLA BLA BLA BL AB LABL A BLA BLA BB LLABDLAB BLAL Abldblbdbd\" His fat stupid lips kept flabbibng out like the voice in the company phone. Then he just heaved a big breath like he was satisfied and went back to work, like he won the argument. ill kill him!! desmond why don\u0027t i put you on the desk, like I KNOW you all did to Rich. that\u0027ll show you team synergy.\n\ni poured some grape juice in thtrough the vent. im so stupid, i dont know why. it wasnt much. i guess i just thought it wont hurt anything\n\n",
-                        "target":  "日期：1968 年 10 月 10 日\n最近不想写，也没时间。可我发誓，昨晚爸爸在跟我说话，声音就从充电器下面那个通风口传出来。我不觉得自己疯了。行，我知道疯子都这么说，知道了！可我写日志不就是为了让自己保持清醒吗？那就记下来。他问自己在哪儿，大口喘着气，好像快要窒息，又像正被拖进引擎里。他听起来很害怕，说自己口渴。\n\n我从来没听爸爸那样说过话。也许只是我没睡够。天啊，我现在该怎么办？要不把通风口打开看看。\n\n也许是因为我心里有愧。我们把偷来的雏鸟卖了，就是从誓言上那只总瞪着我们的巨型无翼鸟那里偷的。天啊，那家伙跑得真快，我们当场就得逃。卢卡斯那个蠢货从那以后牙齿就没停止打战。我再也不干这种事了。\n\n他们偏要让我把雏鸟放上柜台。我不该那么做的。现在我明白他们为什么推给我了……他们比我还心虚，一群懦夫。于是我当着德斯蒙德的面说：“自己的脏活，自己干。”\n\n他一脸蠢相地问：“心虚什么？”当然是卖掉那只雏鸟的事！接着，他居然说那跟早餐吃鸡蛋没什么两样。我说，它已经破壳了，还看着我们！那是活的，我才不会吃！然后他又开始：“它能搬废料吗？能帮我们凑齐配额吗？能提高效率和产出、增进团队协作吗？能不能……叭啦叭啦叭啦，\n\n叭啦叭啦叭啦叭啦，叭啦叭啦，叭啦叭啦……”他那张又肥又蠢的嘴翻个不停，简直跟公司电话里的声音一样。最后还满意地长出一口气，回去干活了，像是自己吵赢了似的。我要杀了他！德斯蒙德，我干脆把你也放上柜台怎么样？就像你们对理查德做的那样——我知道的。那才叫团队协作。\n\n我往通风口里倒了点葡萄汁。我真蠢，也不知道为什么要这么做。没倒多少，大概只是觉得，这样总不会害到谁吧。\n\n",
+                        "target":  "日期：1968 年 10 月 10 日\n最近不想写，也没时间。可我发誓，昨晚爸爸在跟我说话，声音就从充电器下面那个通风口传出来。我不觉得自己疯了。行，我知道疯子都这么说，知道了！可我写日志不就是为了让自己保持清醒吗？那就记下来。他问自己在哪儿，大口喘着气，好像快要窒息，又像正被拖进引擎里。他听起来很害怕，说自己口渴。\n\n我从来没听爸爸那样说过话。也许只是我没睡够。天啊，我现在该怎么办？要不把通风口打开看看。\n\n也许是因为我心里有愧。我们把偷来的雏鸟卖了，就是从瓦奥上那只总瞪着我们的巨型无翼鸟那里偷的。天啊，那家伙跑得真快，我们当场就得逃。卢卡斯那个蠢货从那以后牙齿就没停止打战。我再也不干这种事了。\n\n他们偏要让我把雏鸟放上柜台。我不该那么做的。现在我明白他们为什么推给我了……他们比我还心虚，一群懦夫。于是我当着德斯蒙德的面说：“自己的脏活，自己干。”\n\n他一脸蠢相地问：“心虚什么？”当然是卖掉那只雏鸟的事！接着，他居然说那跟早餐吃鸡蛋没什么两样。我说，它已经破壳了，还看着我们！那是活的，我才不会吃！然后他又开始：“它能搬废料吗？能帮我们凑齐配额吗？能提高效率和产出、增进团队协作吗？能不能……叭啦叭啦叭啦，\n\n叭啦叭啦叭啦叭啦，叭啦叭啦，叭啦叭啦……”他那张又肥又蠢的嘴翻个不停，简直跟公司电话里的声音一样。最后还满意地长出一口气，回去干活了，像是自己吵赢了似的。我要杀了他！德斯蒙德，我干脆把你也放上柜台怎么样？就像你们对理查德做的那样——我知道的。那才叫团队协作。\n\n我往通风口里倒了点葡萄汁。我真蠢，也不知道为什么要这么做。没倒多少，大概只是觉得，这样总不会害到谁吧。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=sigurd-late-logs; status=draft-self-authored"
                     },
@@ -9688,7 +9688,7 @@
                     },
                     {
                         "source":  "maybe its cause Im feeling bad, cause we sold the baby bird we stole from that giant wingless one that\u0027s always stink-eyeing us on Vow. Man it could run thouggh, we had to leave on the spot, and Mr. Doofus Lucas has been chattering his teeth ever since. im not doing that again.",
-                        "target":  "也许是因为我心里有愧。我们把偷来的雏鸟卖了，就是从誓言上那只总瞪着我们的巨型无翼鸟那里偷的。天啊，那家伙跑得真快，我们当场就得逃。卢卡斯那个蠢货从那以后牙齿就没停止打战。我再也不干这种事了。",
+                        "target":  "也许是因为我心里有愧。我们把偷来的雏鸟卖了，就是从瓦奥上那只总瞪着我们的巨型无翼鸟那里偷的。天啊，那家伙跑得真快，我们当场就得逃。卢卡斯那个蠢货从那以后牙齿就没停止打战。我再也不干这种事了。",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=sigurd-late-logs; status=draft-self-authored"
                     },
@@ -9766,7 +9766,7 @@
                     },
                     {
                         "source":  "V80 includes a full rework of March, 3 new creatures, and numerous misc. gameplay improvements and settings, as well as overhauls to increase performance.\nThe next update will include more creatures and scrap.\n\nOthers must update their game to play with you on this version.\n\n\nHave fun!",
-                        "target":  "V80 包含对 March 的完整重做、3 种新生物，以及许多杂项玩法改进和设置；同时还进行了多项提升性能的重构。\n下一次更新会加入更多生物和废料。\n\n其他玩家必须更新游戏，才能在这个版本与你同玩。\n\n\n祝你玩得开心！",
+                        "target":  "V80 包含对 玛尔契 的完整重做、3 种新生物，以及许多杂项玩法改进和设置；同时还进行了多项提升性能的重构。\n下一次更新会加入更多生物和废料。\n\n其他玩家必须更新游戏，才能在这个版本与你同玩。\n\n\n祝你玩得开心！",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=version-message; status=draft-self-authored"
                     },
@@ -9796,7 +9796,7 @@
                     },
                     {
                         "source":  "MAIN ENTRANCE",
-                        "target":  "正门入口",
+                        "target":  "正门",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=map-label; status=draft-self-authored"
                     },
@@ -9850,9 +9850,9 @@
                     },
                     {
                         "source":  "CONFIRM",
-                        "target":  "确认选择",
+                        "target":  "确认",
                         "mode":  "translate",
-                        "note":  "clean-runtime-overlay category=button; status=draft-self-authored"
+                        "note":  "clean-runtime-overlay category=button; status=user-approved-wording"
                     },
                     {
                         "source":  "DISPLAY",
@@ -10084,9 +10084,279 @@
                     },
                     {
                         "source":  "OLD BIRDS\n\n The Old Bird is an autonomous, offensive weapon of war with a humanoid design. Measured at 19 feet tall and 11 feet wide, its two most defining visual features are the spotlight positioned on its head, capable of emitting 100,000 lumens, and the long-range acoustic device on its chest, sometimes referred to as a sound cannon. There are additional speakers on its shoulders used to broadcast sound a long distance. The Old Bird\u0027s left arm is a claw, and its right arm is a nozzle capable of both launching rocket-propelled grenades and torching at close-range with a very hot flame. Old Birds are one of the first extra-orbital weapons to be used and mass-produced.\n The subject of who developed the Old Birds has been an intense debate since their first recorded appearance on December 18 of 2143, when a large number of Old Birds invaded the\n\nThe design of the Old Bird, down to the tempering of metals, appears intended to conceal its origin. It has been called the \"walking ransom letter.\" \n Old Birds\u0027 legs function as rockets, which allows them to travel long distances and find targets efficiently. But the most likely reason this feature exists is to help them enter and land from orbit. The material and fuel Old Birds rely on is similar to those of passenger space craft from around 2130.\nOld Birds land and stay at their target planet forever. Although they often have more than enough fuel for just one trip, no behavior has been found in their programming which suggests they could choose to \"migrate\". Still, there are unverified accounts of Old Birds travelling autonomously to a new planet after hundreds of years of dormancy. \nThe Old Bird was historically referred to as the \"Al\", based off the code name it was given by the English military, the \"A16-L31\". In 2384, however, the song \"Old Birds\" released as a cult hit by the post-punk project Under Remora; just three years later, in his most famous work of the same name, street artist Land Eyrie depicted the automotons flying and landing between planets in an arrangement similar to a flock of geese--this is generally considered one of the most iconic and influential images of modern culture and solidified the modern nickname.\n In 2356, 5-Embrion was classified as Condemned for the purposes of travel or settlement by the Boat; Old Birds were described by witness accounts as \"lining the horizon\". Though to this day they appear inoperative, there is a reasonable risk that many are still in sleep mode, so the planet will likely keep its status. The small moon was likely used as a testing ground for the Old Bird\u0027s flying and landing capabilities.",
-                        "target":  "旧型飞行兵器\n\n旧型飞行兵器是一种采用人形结构、能自主作战的进攻型战争武器，高约 19 英尺，宽约 11 英尺。最醒目的特征是头部亮度可达 100,000 流明的探照灯，以及胸前的远程声学装置，后者有时也被称作声炮。肩部另有扬声器，用于远距离广播。其左臂为机械爪，右臂为喷射装置，既能发射火箭推进榴弹，也能喷出高温火焰攻击近处目标。它是最早投入使用并实现量产的轨外兵器之一。\n\n关于它的开发者，争论从首次目击记录出现时便未曾停息。2143 年 12 月 18 日，大批旧型飞行兵器入侵了……\n\n从整体结构到金属的回火工艺，它的设计似乎都在刻意掩盖产地，因此被称为“行走的勒索信”。\n\n其腿部兼具火箭功能，可以长距离移动并迅速搜索目标。不过，这项设计更可能是为了让它从轨道进入目标星球并着陆。所用材料与燃料，和 2130 年前后的客运航天器相近。\n\n着陆后，它们会永久留在目标星球。尽管剩余燃料通常远多于单程所需，迄今仍未发现程序中存在主动“迁徙”的行为。不过，也有未经证实的目击报告称，部分个体在休眠数百年后，会自行前往另一颗星球。\n\n它在历史上曾被称为“Al”，源自英国军方代号“A16-L31”。2384 年，后朋克音乐企划 Under Remora 发行歌曲《Old Birds》，在小众群体中广为流传。三年后，街头艺术家 Land Eyrie 在其最著名的同名作品中，将这些自动兵器描绘为雁群般往返于星球之间、飞行着陆的形象。该作品被认为是现代文化中最具代表性和影响力的图像之一，也让“老鸟”这一绰号深入人心。\n\n2356 年，“船”（Boat）将 5-Embrion 列为禁止旅行和定居的区域。目击者形容，那里的旧型飞行兵器“沿地平线排成一线”。它们至今看似没有活动迹象，但相当一部分仍可能只是在休眠，因此禁令很可能继续维持。这颗小卫星或许曾是测试其飞行和着陆能力的场地。\n\n",
+                        "target":  "旧型飞行兵器\n\n旧型飞行兵器是一种采用人形结构、能自主作战的进攻型战争武器，高约 19 英尺，宽约 11 英尺。最醒目的特征是头部亮度可达 100,000 流明的探照灯，以及胸前的远程声学装置，后者有时也被称作声炮。肩部另有扬声器，用于远距离广播。其左臂为机械爪，右臂为喷射装置，既能发射火箭推进榴弹，也能喷出高温火焰攻击近处目标。它是最早投入使用并实现量产的轨外兵器之一。\n\n关于它的开发者，争论从首次目击记录出现时便未曾停息。2143 年 12 月 18 日，大批旧型飞行兵器入侵了……\n\n从整体结构到金属的回火工艺，它的设计似乎都在刻意掩盖产地，因此被称为“行走的勒索信”。\n\n其腿部兼具火箭功能，可以长距离移动并迅速搜索目标。不过，这项设计更可能是为了让它从轨道进入目标星球并着陆。所用材料与燃料，和 2130 年前后的客运航天器相近。\n\n着陆后，它们会永久留在目标星球。尽管剩余燃料通常远多于单程所需，迄今仍未发现程序中存在主动“迁徙”的行为。不过，也有未经证实的目击报告称，部分个体在休眠数百年后，会自行前往另一颗星球。\n\n它在历史上曾被称为“Al”，源自英国军方代号“A16-L31”。2384 年，后朋克音乐企划 Under Remora 发行歌曲《Old Birds》，在小众群体中广为流传。三年后，街头艺术家 Land Eyrie 在其最著名的同名作品中，将这些自动兵器描绘为雁群般往返于星球之间、飞行着陆的形象。该作品被认为是现代文化中最具代表性和影响力的图像之一，也让“老鸟”这一绰号深入人心。\n\n2356 年，“船”（Boat）将 5-恩布里昂 列为禁止旅行和定居的区域。目击者形容，那里的旧型飞行兵器“沿地平线排成一线”。它们至今看似没有活动迹象，但相当一部分仍可能只是在休眠，因此禁令很可能继续维持。这颗小卫星或许曾是测试其飞行和着陆能力的场地。\n\n",
                         "mode":  "translate",
                         "note":  "clean-runtime-overlay category=bestiary-name; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Most lazy employee",
+                        "target":  "最懒惰的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Most lazy employee.",
+                        "target":  "最懒惰的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* Most lazy employee.",
+                        "target":  "* 最懒惰的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "The laziest employee",
+                        "target":  "最懒惰的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "The laziest employee.",
+                        "target":  "最懒惰的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* The laziest employee",
+                        "target":  "* 最懒惰的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* The laziest employee.",
+                        "target":  "* 最懒惰的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Most paranoid employee",
+                        "target":  "最多疑的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Most paranoid employee.",
+                        "target":  "最多疑的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* Most paranoid employee.",
+                        "target":  "* 最多疑的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "The most paranoid employee",
+                        "target":  "最多疑的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "The most paranoid employee.",
+                        "target":  "最多疑的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* The most paranoid employee",
+                        "target":  "* 最多疑的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* The most paranoid employee.",
+                        "target":  "* 最多疑的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Most profitable",
+                        "target":  "最会赚钱的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Most profitable.",
+                        "target":  "最会赚钱的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* Most profitable",
+                        "target":  "* 最会赚钱的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* Most profitable.",
+                        "target":  "* 最会赚钱的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* Sustained the most injuries.",
+                        "target":  "* 受伤最多的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Sustained the most injurie",
+                        "target":  "受伤最多的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Sustained the most injurie.",
+                        "target":  "受伤最多的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* Sustained the most injurie.",
+                        "target":  "* 受伤最多的员工",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Dislikes smoke",
+                        "target":  "讨厌烟雾",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Dislikes smoke.",
+                        "target":  "讨厌烟雾",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* Dislikes smoke",
+                        "target":  "* 讨厌烟雾",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* Dislikes smoke.",
+                        "target":  "* 讨厌烟雾",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "The least likely to die next time",
+                        "target":  "下次最有可能生还",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "The least likely to die next time.",
+                        "target":  "下次最有可能生还",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* The least likely to die next time",
+                        "target":  "* 下次最有可能生还",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* The least likely to die next time.",
+                        "target":  "* 下次最有可能生还",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "I think this one\u0027s a serial killer",
+                        "target":  "我觉得这人像个连环杀手",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "I think this one\u0027s a serial killer.",
+                        "target":  "我觉得这人像个连环杀手",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* I think this one\u0027s a serial killer",
+                        "target":  "* 我觉得这人像个连环杀手",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* I think this one\u0027s a serial killer.",
+                        "target":  "* 我觉得这人像个连环杀手",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Go! Freaky on a Friday night",
+                        "target":  "周五夜晚尽情疯狂",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Go! Freaky on a Friday night.",
+                        "target":  "周五夜晚尽情疯狂",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* Go! Freaky on a Friday night",
+                        "target":  "* 周五夜晚尽情疯狂",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "* Go! Freaky on a Friday night.",
+                        "target":  "* 周五夜晚尽情疯狂",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-award; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Missing",
+                        "target":  "失踪",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-status; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Dead",
+                        "target":  "死亡",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-status; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "NO SURVIVORS",
+                        "target":  "没有幸存者",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-status; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "NOTES",
+                        "target":  "备注",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-status; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Grade",
+                        "target":  "评级",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-status; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Rating",
+                        "target":  "评级",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-status; status=reviewed-self-authored"
+                    },
+                    {
+                        "source":  "Collected",
+                        "target":  "已收集",
+                        "mode":  "translate",
+                        "note":  "clean-runtime-overlay category=endgame-status; status=reviewed-self-authored"
                     }
                 ]
 }

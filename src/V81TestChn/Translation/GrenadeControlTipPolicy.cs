@@ -11,7 +11,10 @@ internal static class GrenadeControlTipPolicy
         return text[0] is 'U' or 'u' or 'P' or 'p' or 'T' or 't' or '使' or '拔' or '拉' or '投' or '扔';
     }
 
-    public static bool TryTranslate(string? source, bool pinPulled, out string translated)
+    public static bool TryTranslate(string? source, bool pinPulled, out string translated) =>
+        TryTranslate(source, pinPulled, isHomemadeFlashbang: false, out translated);
+
+    public static bool TryTranslate(string? source, bool pinPulled, bool isHomemadeFlashbang, out string translated)
     {
         translated = source ?? string.Empty;
         if (!MayBeGrenadeControlTip(source)) return false;
@@ -28,7 +31,7 @@ internal static class GrenadeControlTipPolicy
         if (!suffix.IsEmpty && !suffix.Equals("(Hold)".AsSpan(), StringComparison.OrdinalIgnoreCase) &&
             !suffix.SequenceEqual("（长按）".AsSpan()) && !suffix.SequenceEqual("(长按)".AsSpan())) return false;
 
-        var action = pinPulled ? "投掷眩晕手雷" : "拔出拉环";
+        var action = pinPulled && !isHomemadeFlashbang ? "投掷眩晕手雷" : "拔出拉环";
         // Do not allocate or rewrite an already correct prompt on repeated writes.
         if (!text.Slice(0, colon).Trim().SequenceEqual(action.AsSpan()))
             translated = action + "：" + binding.ToString();
@@ -37,10 +40,13 @@ internal static class GrenadeControlTipPolicy
 
     private static bool IsGrenadeAction(ReadOnlySpan<char> action) =>
         action.Equals("Use grenade".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
+        action.Equals("Use DIY-Flashbang".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
         action.Equals("Pull pin".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
         action.Equals("Throw grenade".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
+        action.Equals("Throw DIY-Flashbang".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
         action.Equals("扔出 grenade".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
         action.SequenceEqual("使用眩晕手雷".AsSpan()) || action.SequenceEqual("投掷眩晕手雷".AsSpan()) ||
+        action.SequenceEqual("使用自制闪光弹".AsSpan()) || action.SequenceEqual("投掷自制闪光弹".AsSpan()) ||
         action.SequenceEqual("使用手雷".AsSpan()) || action.SequenceEqual("使用雷".AsSpan()) ||
         action.SequenceEqual("使用闪光弹".AsSpan()) || action.SequenceEqual("使用闪光震撼弹".AsSpan()) ||
         action.SequenceEqual("拔出拉环".AsSpan()) || action.SequenceEqual("拔出保险销".AsSpan()) ||

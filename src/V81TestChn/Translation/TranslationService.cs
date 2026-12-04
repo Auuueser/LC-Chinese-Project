@@ -219,6 +219,11 @@ internal static partial class TranslationService
     };
     private static readonly Dictionary<string, string> TerminalBodyEntries = new(StringComparer.Ordinal)
     {
+        ["A scan is required."] = "需要先完成扫描。",
+        ["Reset credits to 200."] = "余额已重置为 200。",
+        ["This is locked from the demo version!"] = "演示版中无法使用此功能！",
+        ["To order any item, use the word BUY."] = "输入 BUY 即可订购物品。",
+        ["This selection rotates per-quota. Be sure to check back next week!"] = "可选服装每个配额周期轮换一次。记得下周再来看看！",
         ["Welcome to the FORTUNE-9 OS"] = "\u6b22\u8fce\u4f7f\u7528 FORTUNE-9 OS",
         ["Courtesy of the Company"] = "\u7531\u516c\u53f8\u63d0\u4f9b",
         ["Type \"Help\" for a list of commands."] = "\u8f93\u5165 \"Help\" \u67e5\u770b\u547d\u4ee4\u5217\u8868\u3002",
@@ -320,6 +325,7 @@ internal static partial class TranslationService
         ["Open door"] = "\u5f00\u95e8",
         ["Open gift"] = "\u6253\u5f00\u793c\u7269",
         ["Open hatch"] = "\u6253\u5f00\u8231\u76d6",
+        ["Open trunk"] = "\u6253\u5f00\u540e\u8231",
         ["Open/shut hood"] = "\u5f00\u5173\u5f15\u64ce\u76d6",
         ["Park"] = "\u505c\u8f66",
         ["Ping"] = "\u53d1\u9001 ping",
@@ -957,6 +963,8 @@ internal static partial class TranslationService
             return false;
         }
 
+        if (EndGameDynamicTranslator.TranslatePlayerNotes(source!, out translated)) return true;
+
         if (TryTranslateHostModWarning(source, out translated))
         {
             return FinishKnownDynamicTranslation(source, ref translated, "HostModWarning");
@@ -1430,21 +1438,6 @@ internal static partial class TranslationService
         return EndGameDynamicTranslator.TranslateStatLine(source, out translated);
     }
 
-    private static bool TryTranslateStatusToken(string source, out string translated)
-    {
-        translated = source.Trim() switch
-        {
-            "(Dead)" => "\uff08\u6b7b\u4ea1\uff09",
-            "Dead" => "\uff08\u6b7b\u4ea1\uff09",
-            "Deceased" => "\uff08\u6b7b\u4ea1\uff09",
-            "(Deceased)" => "\uff08\u6b7b\u4ea1\uff09",
-            "Missing" => "\uff08\u5931\u8e2a\uff09",
-            "(Missing)" => "\uff08\u5931\u8e2a\uff09",
-            _ => string.Empty
-        };
-        return translated.Length > 0;
-    }
-
     private static bool TryTranslateShortLabelText(string source, out string translated)
     {
         translated = source;
@@ -1494,26 +1487,28 @@ internal static partial class TranslationService
         return PlanetInfoDynamicTranslator.TranslateKnownValue(value);
     }
 
+    private static readonly Dictionary<string, string> PlanetNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Experimentation"] = "埃克斯佩里门提昂",
+        ["Assurance"] = "阿舒兰斯",
+        ["Vow"] = "瓦奥",
+        ["March"] = "玛尔契",
+        ["Offense"] = "奥芬斯",
+        ["Adamance"] = "阿达曼斯",
+        ["Rend"] = "伦德",
+        ["Dine"] = "戴因",
+        ["Titan"] = "泰坦",
+        ["Artifice"] = "阿尔提菲斯",
+        ["Embrion"] = "恩布里昂",
+        ["Gordion"] = "戈尔迪昂",
+        ["Company building"] = "\u516c\u53f8\u5927\u697c",
+        ["The Company building"] = "\u516c\u53f8\u5927\u697c",
+    };
+
     private static bool TryTranslateKnownPlanetName(string value, out string translated)
     {
         translated = value;
-        foreach (var (english, chinese) in new[]
-                 {
-                     ("Experimentation", "\u5b9e\u9a8c"),
-                     ("Assurance", "\u4fdd\u969c"),
-                     ("Vow", "\u8a93\u7ea6"),
-                     ("March", "\u4e09\u6708"),
-                     ("Offense", "\u8fdb\u653b"),
-                     ("Adamance", "\u575a\u5b9a"),
-                     ("Rend", "\u6495\u88c2"),
-                     ("Dine", "\u9910\u5bb4"),
-                     ("Titan", "\u6cf0\u5766"),
-                     ("Artifice", "\u9020\u7269"),
-                     ("Embrion", "\u80da\u80ce"),
-                     ("Gordion", "\u6208\u8fea\u5b89"),
-                     ("Company building", "\u516c\u53f8\u5927\u697c"),
-                     ("The Company building", "\u516c\u53f8\u5927\u697c")
-                 })
+        foreach (var (english, chinese) in PlanetNames)
         {
             translated = SafeRegexReplace(
                 translated,
@@ -2125,7 +2120,7 @@ internal static partial class TranslationService
 
             var value = trimmed[englishLabel.Length..].Trim();
             var localizedValue = !translateValue
-                ? value
+                ? FormatDestination(value, bilingual: false)
                 : IsMapScreenWeatherLabel(englishLabel)
                 ? LocalizeMapScreenWeather(value)
                 : TranslateMapScreenDescriptionValue(value);
@@ -2461,13 +2456,20 @@ internal static partial class TranslationService
         // it here would overwrite the real quantity and localized item again.
         if (!name.Success || char.IsDigit(name.Groups["item"].Value[0]) ||
             name.Groups["item"].Value.StartsWith("[variableAmount]", StringComparison.Ordinal)) return text;
-        var item = BuildChineseFirstBilingual(NormalizeTerminalArticleItem(name.Groups["item"].Value));
+        var item = BuildChineseFirstBilingual(ToSingularTerminalItem(name.Groups["item"].Value));
         return SafeRegexReplace(text, @"^(?<lead>\s*)(?:(?:已订购|已购买)\s*[^。！!\r\n]+|[^。！!\r\n]+已下单)[。！!]",
             m => m.Groups["lead"].Value + "已订购 " + item + "。", RegexOptions.CultureInvariant);
     }
 
     private static string CorrectTerminalDisplayDetails(string text)
     {
+        // These are display labels. Keep the registered English name visible for typing.
+        if (text.Contains("环境：", StringComparison.Ordinal) && text.Contains("历史：", StringComparison.Ordinal))
+            text = SafeRegexReplace(text, @"(?m)^(?<moon>[0-9]+-[\p{L}]+)(?: <color=#A0A0A0>（[\p{L}]+）</color>)?(?=\r?\n-{4,})",
+                m => FormatTerminalDestination(m.Groups["moon"].Value), RegexOptions.CultureInvariant);
+        if (text.Contains("导航费用", StringComparison.Ordinal) || text.Contains("自动驾驶", StringComparison.Ordinal))
+            text = SafeRegexReplace(text, @"(?<lead>前往 |目的地：[ ]*|自动驾驶(?:航线设为|导航至)[ ]*)(?<moon>[0-9]+-[\p{L}]+|公司大楼)(?= 的导航费用|[。？])",
+                m => m.Groups["lead"].Value + FormatTerminalDestination(m.Groups["moon"].Value), RegexOptions.CultureInvariant);
         text = text.Replace("\"transmit\" 命令", "发送 <color=#A0A0A0>（transmit）</color> 命令", StringComparison.OrdinalIgnoreCase);
         text = text.Replace("\"SWITCH\" 命令", "切换 <color=#A0A0A0>（SWITCH）</color> 命令", StringComparison.OrdinalIgnoreCase);
         text = text.Replace("\"PING\" 命令", "鸣笛 <color=#A0A0A0>（PING）</color> 命令", StringComparison.OrdinalIgnoreCase);
@@ -3071,6 +3073,28 @@ internal static partial class TranslationService
         return changed ? string.Join("\n", lines) : source;
     }
 
+    internal static string FormatTerminalDestination(string name) => FormatDestination(name, bilingual: true);
+
+    private static string FormatDestination(string name, bool bilingual)
+    {
+        int split = 0;
+        while (split < name.Length && char.IsDigit(name[split])) split++;
+        var numbered = split > 0 && split < name.Length && (name[split] == '-' || name[split] == ' ');
+        var prefix = numbered ? name.Substring(0, split + 1) : string.Empty;
+        var label = numbered ? name.Substring(split + 1) : name;
+        if (label.Equals("Company", StringComparison.OrdinalIgnoreCase) ||
+            label.Equals("Company building", StringComparison.OrdinalIgnoreCase) ||
+            label.Equals("The Company building", StringComparison.OrdinalIgnoreCase) || label == "公司大楼")
+            return prefix + (bilingual ? TerminalNameWithAlias("公司大楼", "Company") : "公司大楼");
+        foreach (var planet in PlanetNames)
+            if (label.Equals(planet.Key, StringComparison.OrdinalIgnoreCase) || label == planet.Value)
+                return prefix + (bilingual ? TerminalNameWithAlias(planet.Value, planet.Key) : planet.Value);
+        return name;
+    }
+
+    internal static string TerminalNameWithAlias(string chinese, string english)
+        => $"{chinese} <color=#A0A0A0>（{english}）</color>";
+
     private static string RewriteTerminalMoonLine(string line)
     {
         if (string.IsNullOrWhiteSpace(line))
@@ -3078,13 +3102,13 @@ internal static partial class TranslationService
             return line;
         }
 
-        var companyMatch = SafeRegexMatch(line, @"^\* The Company building\s*//\s*Buying at\s+(.+)$");
+        var companyMatch = SafeRegexMatch(line, @"^\* The Company building\s*//\s*(?:Buying at\s+|当前收购价[：:]\s*)([\d.]+%)[.。]?\s*$");
         if (companyMatch.Success)
         {
-            return $"* \u516c\u53f8\u5927\u697c   //   <color=#F2C14E>\u6536\u8d2d\u4ef7 {companyMatch.Groups[1].Value}</color>";
+            return $"* {FormatTerminalDestination("Company")}   //   <color=#F2C14E>\u6536\u8d2d\u4ef7 {companyMatch.Groups[1].Value}</color>";
         }
 
-        var moonMatch = SafeRegexMatch(line, @"^\* (?<name>.+?) \((?<weather>Stormy|Foggy|Eclipsed|Flooded|Rainy)\)\s*$", RegexOptions.IgnoreCase);
+        var moonMatch = SafeRegexMatch(line, @"^\* (?<name>[^()<>（）]+?)(?: \((?<weather>Stormy|Foggy|Eclipsed|Flooded|Rainy|DustClouds|Locked)\))?\s*$", RegexOptions.IgnoreCase);
         if (!moonMatch.Success)
         {
             return line;
@@ -3092,17 +3116,11 @@ internal static partial class TranslationService
 
         var moonName = moonMatch.Groups["name"].Value;
         var weather = moonMatch.Groups["weather"].Value;
-        var formattedWeather = weather.ToLowerInvariant() switch
-        {
-            "stormy" => "<color=#D6A23C>\u66b4\u98ce</color>",
-            "foggy" => "<color=#9FB7C4>\u6d53\u96fe</color>",
-            "eclipsed" => "<color=#C74B50>\u65e5\u98df</color>",
-            "flooded" => "<color=#4DA3FF>\u6d2a\u6c34</color>",
-            "rainy" => "<color=#6BC5FF>\u964d\u96e8</color>",
-            _ => weather
-        };
-
-        return $"* {moonName} \uff08{formattedWeather}\uff09";
+        var localizedName = FormatTerminalDestination(moonName);
+        if (weather.Length == 0) return localizedName != moonName ? "* " + localizedName : line;
+        var formattedWeather = weather.Equals("Locked", StringComparison.OrdinalIgnoreCase)
+            ? "已锁定" : LocalizeTerminalRouteWeather(weather);
+        return $"* {localizedName} \uff08{formattedWeather}\uff09";
     }
 
     private static string StandardizeTerminalMoonInfoPages(string source)
@@ -3521,7 +3539,7 @@ internal static partial class TranslationService
             return $"\u8be5\u536b\u661f\u5f53\u524d\u5929\u6c14\u4e3a {weather}\u3002";
         }
 
-        var localizedWeatherMatch = SafeRegexMatch(line.Trim(), @"^(?<prefix>.*\u8be5\u536b\u661f\u5f53\u524d\u5929\u6c14\u4e3a\s*)(?<weather>mild weather|stormy|foggy|eclipsed|flooded|rainy)(?<suffix>[\u3002\.]?)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        var localizedWeatherMatch = SafeRegexMatch(line.Trim(), @"^(?<prefix>.*\u8be5\u536b\u661f\u5f53\u524d\u5929\u6c14\u4e3a\s*)(?<weather>mild weather|stormy|foggy|eclipsed|flooded|rainy|dustclouds)(?<suffix>[\u3002\.]?)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (localizedWeatherMatch.Success)
         {
             var weather = LocalizeTerminalRouteWeather(localizedWeatherMatch.Groups["weather"].Value.Trim());
@@ -3581,6 +3599,7 @@ internal static partial class TranslationService
 
         var (plain, color) = normalized switch
         {
+            "dustclouds" or "尘云" => ("尘云", "#C9AB83"),
             "mild" => ("\u6e29\u548c", "#A8E6A1"),
             "\u6e29\u548c" => ("\u6e29\u548c", "#A8E6A1"),
             "stormy" => ("\u66b4\u98ce", "#D6A23C"),
@@ -3781,7 +3800,7 @@ internal static partial class TranslationService
             @"^Ordered (?:the )?(?<item>.+?)[.!] Your new balance is (?<credits>.+?)\.(?<rest>[\s\S]*)$",
             m =>
             {
-                var item = BuildChineseFirstBilingual(NormalizeTerminalArticleItem(m.Groups["item"].Value.Trim()));
+                var item = BuildChineseFirstBilingual(ToSingularTerminalItem(m.Groups["item"].Value.Trim()));
                 var credits = m.Groups["credits"].Value;
                 var rest = m.Groups["rest"].Value.Trim();
                 if (rest.Length == 0)
@@ -3799,7 +3818,7 @@ internal static partial class TranslationService
             @"^You have requested to order (?<item>.+?)\.\s*\nTotal cost of item: (?<cost>.+?)\.\s*\n\s*\nPlease CONFIRM or DENY\.\s*$",
             m =>
             {
-                var item = BuildChineseFirstBilingual(NormalizeTerminalArticleItem(m.Groups["item"].Value.Trim()));
+                var item = BuildChineseFirstBilingual(ToSingularTerminalItem(m.Groups["item"].Value.Trim()));
                 var cost = NormalizeTerminalTransactionCost(m.Groups["cost"].Value);
                 return $"\n\n\u4f60\u8bf7\u6c42\u8ba2\u8d2d {item}\u3002\n\u5355\u4ef6\u603b\u4ef7\uff1a{cost}\u3002\n\n\u8bf7\u8f93\u5165 CONFIRM \u6216 DENY\u3002\n\n";
             },
@@ -3897,7 +3916,13 @@ internal static partial class TranslationService
             "shovels" => "Shovel",
             "extension ladders" => "Extension ladder",
             "flashlights" => "Flashlight",
-            "jetpack" => "Jetpack",
+            "boom boxes" => "Boombox",
+            "bee suits" => "Bee suit",
+            "bunny suits" => "Bunny suit",
+            "green suits" => "Green suit",
+            "hazard suits" => "Hazard suit",
+            "pajama suits" => "Pajama suit",
+            "jetpacks" or "jetpack" => "Jetpack",
             "lock-pickers" => "Lock-picker",
             "mapper tools" => "Mapper tool",
             "pro flashlights" => "Pro flashlight",
@@ -3968,7 +3993,7 @@ internal static partial class TranslationService
         }
 
         return dimEnglishSuffix
-            ? $"{localized} <color=#A0A0A0>\uff08{sourceName}\uff09</color>"
+            ? TerminalNameWithAlias(localized, sourceName)
             : $"{localized}\uff08{sourceName}\uff09";
     }
 

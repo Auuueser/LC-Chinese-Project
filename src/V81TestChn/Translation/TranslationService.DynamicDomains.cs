@@ -13,6 +13,8 @@ internal static partial class TranslationService
             return false;
         }
 
+        if (EndGameDynamicTranslator.TranslatePlayerNotes(source!, out translated)) return true;
+
         if (LooksLikeHostModWarningTextCheap(source) &&
             TryTranslateHostModWarning(source, out translated))
         {
@@ -887,7 +889,7 @@ internal static partial class TranslationService
             var value = trimmed[label.Length..].Trim();
             rewritten = value.Length == 0
                 ? leading + localizedLabel
-                : leading + localizedLabel + " " + (translateValue ? TranslateKnownPlanetInfoValueFast(value) : value);
+                : leading + localizedLabel + " " + (translateValue ? TranslateKnownPlanetInfoValueFast(value) : FormatDestination(value, bilingual: false));
             return true;
         }
     }

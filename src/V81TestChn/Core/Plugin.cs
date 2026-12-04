@@ -10,6 +10,7 @@ using UnityEngine;
 namespace V81TestChn;
 
 [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+[BepInDependency("TerminalFormatter", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("com.rune580.LethalCompanyInputUtils", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("ChuxiaFixes", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("gafoneo.quicksell", BepInDependency.DependencyFlags.SoftDependency)]
@@ -25,7 +26,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string PluginGuid = "Aueser.LCChineseProject";
     public const string PluginName = "V81 TEST CHN";
-    public const string PluginVersion = "3.3.2";
+    public const string PluginVersion = "3.3.3";
 
     internal static ManualLogSource Log = null!;
 
@@ -64,6 +65,8 @@ public sealed class Plugin : BaseUnityPlugin
 
         var pluginDir = Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? Paths.PluginPath;
         TryInitialize("StartupSplashLocalizationService", () => { StartupSplashLocalizationService.Initialize(this, pluginDir, runtimeConfig); });
+        TryInitialize("ItemTextureSettings", () => ItemTextureSettings.Initialize(pluginDir, runtimeConfig));
+        TryInitialize("TerminalFormatter", TerminalFormatterCompatibility.Initialize);
         RuntimePerformanceSettings.Initialize(runtimeConfig);
         TranslationGuard.Initialize(runtimeConfig);
         TextPatches.Initialize(runtimeConfig);
@@ -82,8 +85,6 @@ public sealed class Plugin : BaseUnityPlugin
 
         TryInitialize("AutomaticTranslationService", () => { AutomaticTranslationService.Initialize(pluginDir, runtimeConfig); });
         TryInitialize("RuntimeTextCollector", () => { RuntimeTextCollector.Initialize(pluginDir, runtimeConfig); });
-        TryInitialize("ClipboardManualLocalizationService", () => { ClipboardManualLocalizationService.Initialize(pluginDir); });
-        TryInitialize("StickyNoteLocalizationService", () => { StickyNoteLocalizationService.Initialize(pluginDir); });
         TryInitialize("EnvironmentTextureLocalizationService", () => { EnvironmentTextureLocalizationService.Initialize(pluginDir); });
         TryInitialize("ChatEmojiSpriteService", () => { ChatEmojiSpriteService.Initialize(pluginDir, runtimeConfig); });
         TryInitialize("CompanySubtitleService", () => { CompanySubtitleService.Initialize(runtimeConfig); });
@@ -198,8 +199,7 @@ public sealed class Plugin : BaseUnityPlugin
         TryCleanup("FontSelectionService.Shutdown", () => { FontSelectionService.Shutdown(); });
         TryCleanup("InputUtils.ReleasePreparedTemplates", InputUtilsKeybindLocalizationService.ReleasePreparedTemplates);
         TryCleanup("FontFallbackService.Shutdown", () => { FontFallbackService.Shutdown(); });
-        TryCleanup("ClipboardManualLocalizationService.Shutdown", () => { ClipboardManualLocalizationService.Shutdown(); });
-        TryCleanup("StickyNoteLocalizationService.Shutdown", () => { StickyNoteLocalizationService.Shutdown(); });
+        TryCleanup("ItemTextureSettings.Shutdown", ItemTextureSettings.Shutdown);
         TryCleanup("StartupSplashLocalizationService.Shutdown", () => { StartupSplashLocalizationService.Shutdown(); });
         TryCleanup("EnvironmentTextureLocalizationService.Shutdown", () => { EnvironmentTextureLocalizationService.Shutdown(); });
         TryCleanup("SpiderSafeModeLocalizationService.Shutdown", () => { SpiderSafeModeLocalizationService.Shutdown(); });

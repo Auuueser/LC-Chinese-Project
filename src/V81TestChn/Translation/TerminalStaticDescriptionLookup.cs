@@ -8,9 +8,13 @@ namespace V81TestChn;
 // punctuation must match. Never used to resolve commands or change their arguments.
 internal sealed class TerminalStaticDescriptionLookup
 {
-    // Only the audited vanilla INFO descriptions opt into whitespace normalization.
+    // Only audited terminal pages opt into whitespace normalization.
     private static readonly string[] DescriptionPrefixes =
     {
+        "No data has been collected on this creature.",
+        "Routing autopilot to the Company building.",
+        "The delivery pod is busy transporting your Company Cruiser.",
+        "For the safety of your crew, the Company only allows one Cruiser",
         "The inverse teleporter is a modified teleporter which",
         "Used to communicate with any crew member from",
         "Use the \"transmit\" command to broadcast a text",
@@ -41,19 +45,45 @@ internal sealed class TerminalStaticDescriptionLookup
         foreach (var pair in entries)
         {
             if (pair.Key.Length < 40 || pair.Key.Length > 4096 || pair.Key.Contains('<') || !HasChinese(pair.Value)) continue;
-            // Dynamic fields must first be expanded by the game. Single-key
-            // control hints such as [Q] are literal text and may remain.
-            var dynamicField = false;
-            for (var i = 0; i < pair.Key.Length; i++)
-                if (pair.Key[i] == '[' && (i + 2 >= pair.Key.Length || pair.Key[i + 2] != ']')) { dynamicField = true; break; }
-            if (dynamicField) continue;
             var key = Normalize(pair.Key);
-            var description = false;
-            foreach (var prefix in DescriptionPrefixes)
-                if (key.StartsWith(prefix, StringComparison.Ordinal)) { description = true; break; }
-            if (!description) continue;
+            // These two templates are translated before vanilla expands the values.
+            // Require the same ordered fields on both sides; never drop or duplicate an argument.
+            if (key.StartsWith("You have requested to order the survival kit:", StringComparison.Ordinal) ||
+                key.StartsWith("The Company is buying your goods at [companyBuyingPercent].", StringComparison.Ordinal))
+            {
+                if (SameFields(pair.Key, pair.Value)) _entries[key] = pair.Value.Trim();
+                continue;
+            }
+            // Single-key control hints such as [Q] are literal text.
+            if (HasDynamicField(pair.Key)) continue;
+            bool moonInfo = key.Contains(" CONDITIONS: ") && key.Contains(" HISTORY: ") && key.Contains(" FAUNA: ");
+            if (!moonInfo && !Array.Exists(DescriptionPrefixes, prefix => key.StartsWith(prefix, StringComparison.Ordinal))) continue;
             // Later entries follow the loader precedence; explicit terminal wording is supplied last.
             _entries[key] = pair.Value.Trim();
+        }
+    }
+
+    private static bool HasDynamicField(string text)
+    {
+        for (int i = 0; i < text.Length; i++)
+            if (text[i] == '[' && (i + 2 >= text.Length || text[i + 2] != ']')) return true;
+        return false;
+    }
+
+    private static bool SameFields(string source, string target)
+    {
+        int left = 0, right = 0;
+        while (true)
+        {
+            left = source.IndexOf('[', left);
+            right = target.IndexOf('[', right);
+            if (left < 0 || right < 0) return left == right;
+            int end = source.IndexOf(']', left);
+            int otherEnd = target.IndexOf(']', right);
+            if (end < 0 || otherEnd < 0 || end - left != otherEnd - right ||
+                string.CompareOrdinal(source, left, target, right, end - left + 1) != 0) return false;
+            left = end + 1;
+            right = otherEnd + 1;
         }
     }
 

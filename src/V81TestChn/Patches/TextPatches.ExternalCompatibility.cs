@@ -31,6 +31,30 @@ internal static partial class TextPatches
     private static readonly List<TMP_Text> AdvancedFeaturesTmpBuffer = new(64);
     private static readonly HashSet<int> AdvancedFeaturesGradeTextIds = new();
 
+    private static void LethalConfigListPrefix(object __0) => LethalConfigPresentation.PrepareList(__0);
+
+    private static void LethalConfigInfoPrefix(ref string __0) => __0 = LethalConfigPresentation.LocalizeInfo(__0);
+
+    private static void LethalConfigTooltipPrefix(ref string __0) => __0 = LethalConfigPresentation.LocalizeTooltip(__0);
+
+    private static void LethalConfigModInfoPostfix(ref string __result) =>
+        __result = __result.Replace("\n*This mod entry was automatically generated as it does not use LethalConfig directly.",
+            "\n此模组的配置由 LethalConfig 自动生成。");
+
+    private static void LethalConfigPickerPostfix(Component __instance) =>
+        ExternalEnglishCompatibilityUiService.TranslateRoot(__instance.gameObject, true, "LethalConfig.ColorPicker.Open");
+
+    private static IEnumerable<HarmonyLib.CodeInstruction> LethalConfigFoldLabels(IEnumerable<HarmonyLib.CodeInstruction> instructions)
+    {
+        foreach (var instruction in instructions)
+        {
+            if (instruction.opcode == System.Reflection.Emit.OpCodes.Ldstr && instruction.operand is string label &&
+                (label == "Show" || label == "Hide"))
+                instruction.operand = LethalConfigPresentation.FrameworkLabel(label);
+            yield return instruction;
+        }
+    }
+
     private static void LethalConfigConfigMenuOpenPostfix(object __instance)
     {
         FontSelectionService.RefreshChoices();

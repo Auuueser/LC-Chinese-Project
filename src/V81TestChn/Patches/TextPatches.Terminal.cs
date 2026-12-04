@@ -66,6 +66,27 @@ internal static partial class TextPatches
         TerminalScreenLocalizationService.ApplyScreenFallback(__instance, "Terminal.LoadNewNode");
     }
 
+    private static bool TerminalOnSubmitImePrefix(Terminal __instance)
+    {
+        if (Plugin.IsRuntimeShuttingDown)
+        {
+            return true;
+        }
+
+        if (!ChatImeService.ShouldBlockTerminalSubmit(__instance))
+        {
+            return true;
+        }
+
+        if (__instance?.screenText != null && !__instance.screenText.isFocused)
+        {
+            __instance.screenText.ActivateInputField();
+            __instance.screenText.Select();
+        }
+
+        return false;
+    }
+
     [HarmonyPatch(typeof(Terminal), "OnSubmit")]
     [HarmonyPostfix]
     private static void TerminalOnSubmitPostfix(Terminal __instance)
@@ -122,9 +143,21 @@ internal static partial class TextPatches
         // for terminal nodes appended by another mod after Terminal.Start.
         TerminalCatalogueLocalizationService.Apply(__instance);
         TerminalCommandLocalizationService.Register(__instance);
+        ChatImeService.OnTerminalOpened(__instance);
         ChatEmojiPasteService.RegisterTerminalInput(__instance);
         ChatEmojiSpriteService.ApplyToText(__instance?.screenText?.textComponent);
         TerminalScreenLocalizationService.ApplyFontFallback(__instance);
+    }
+
+    private static void TerminalQuitTerminalPostfix(Terminal __instance)
+    {
+        if (Plugin.IsRuntimeShuttingDown)
+        {
+            return;
+        }
+
+        ChatImeService.OnTerminalClosed(__instance);
+        TerminalCommandLocalizationService.ClearSessionState(__instance);
     }
 
     private static System.Collections.Generic.IEnumerable<CodeInstruction> TerminalStaticDescriptionTranspiler(System.Collections.Generic.IEnumerable<CodeInstruction> instructions)

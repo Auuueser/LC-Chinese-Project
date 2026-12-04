@@ -4,7 +4,7 @@
     文本、字体、字幕与烘焙贴图统一维护
   </p>
   <p align="center">
-    <a href="https://github.com/Auuueser/LC-Chinese-Project/releases"><img alt="模组版本 3.3.2" src="https://img.shields.io/badge/%E6%A8%A1%E7%BB%84%E7%89%88%E6%9C%AC-3.3.2-E35B18?style=flat-square"></a>
+    <a href="https://github.com/Auuueser/LC-Chinese-Project/releases"><img alt="模组版本 3.3.3" src="https://img.shields.io/badge/%E6%A8%A1%E7%BB%84%E7%89%88%E6%9C%AC-3.3.3-E35B18?style=flat-square"></a>
     <a href="https://store.steampowered.com/app/1966720/Lethal_Company/"><img alt="支持游戏版本 V81" src="https://img.shields.io/badge/%E6%B8%B8%E6%88%8F%E7%89%88%E6%9C%AC-V81-E35B18?style=flat-square"></a>
     <a href="https://bepinex.org/"><img alt="运行环境 BepInEx 5" src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E7%8E%AF%E5%A2%83-BepInEx%205-526D82?style=flat-square"></a>
     <a href="https://github.com/Auuueser/LC-Chinese-Project/blob/main/LICENSE"><img alt="MIT 许可证" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-MIT-E35B18?style=flat-square"></a>
@@ -16,27 +16,27 @@
 
 ## 汉化不止是替换文字
 
-<table>
+<table width="100%">
 <tbody>
 <tr>
-<td align="center"><strong>原版内容</strong></td>
-<td align="center"><strong>视觉本地化</strong></td>
-<td align="center"><strong>字幕与显示</strong></td>
+<td width="33.3333%" align="center"><strong>原版内容</strong></td>
+<td width="33.3333%" align="center"><strong>视觉本地化</strong></td>
+<td width="33.3333%" align="center"><strong>字幕与显示</strong></td>
 </tr>
 <tr>
-<td>菜单、HUD、终端、扫描、商店、星球信息、设置与结算</td>
-<td>船内设施、载具、手册、工具与废料包装</td>
-<td>中文字体、公司音频字幕与 3943 个受支持 Emoji</td>
+<td>汉化菜单、HUD、终端、扫描提示、商店、星球信息、设置和结算界面</td>
+<td>汉化飞船设施、载具、手册、工具和废料包装上的文字</td>
+<td>提供中文字体、公司广播字幕，支持 3943 个 Emoji</td>
 </tr>
 <tr>
-<td align="center"><strong>模组兼容</strong></td>
-<td align="center"><strong>中文命令</strong></td>
-<td align="center"><strong>语音转文字</strong></td>
+<td width="33.3333%" align="center"><strong>模组兼容</strong></td>
+<td width="33.3333%" align="center"><strong>中文命令</strong></td>
+<td width="33.3333%" align="center"><strong>语音转文字</strong></td>
 </tr>
 <tr>
-<td>保护玩家输入与内部标识，补全常见动态界面</td>
-<td>中文、完整拼音与首字母输入，快捷购买及分类中文帮助</td>
-<td>目前仅支持普通话和英语的离线识别，将语音转为聊天文字</td>
+<td>补全常见模组界面的中文显示，保留玩家输入的原文</td>
+<td>支持中文、全拼和首字母输入，可快速购买、查询帮助</td>
+<td>离线识别普通话和英语，转为聊天文字</td>
 </tr>
 </tbody>
 </table>
@@ -195,11 +195,11 @@
 <details>
 <summary><strong>语音转文字</strong></summary>
 
-使用轻量的 Paraformer-small INT8 模型，目前仅支持**普通话和英语**。
+使用 Paraformer-small INT8 模型，支持**普通话和英语**。
 
 按小键盘 `+` 键，或同时按住 `Shift` 和 `=` 键，可开始或结束录入；自动结束自动静音 1.5 秒；语音转文字录音时可正常操作游戏。 &#x20;
 
-可在 LethalConfig 的 “06 输入 - 语音转文字” 调整键盘热键、静音结束时间、原声传送和状态提示。
+可在 LethalConfig 的 “03 语音转文字” 调整键盘热键、静音结束时间、原声传送和状态提示。
 
 </details>
 

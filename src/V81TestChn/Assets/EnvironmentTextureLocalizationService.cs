@@ -20,7 +20,8 @@ internal static class EnvironmentTextureLocalizationService
             bool precompressedBc1 = false,
             bool precompressedBc3 = false,
             bool precompressedBc7 = false,
-            bool mipChain = true)
+            bool mipChain = true,
+            bool item = false)
         {
             OriginalName = originalName;
             FileName = fileName;
@@ -30,6 +31,7 @@ internal static class EnvironmentTextureLocalizationService
             PrecompressedBc3 = precompressedBc3;
             PrecompressedBc7 = precompressedBc7;
             MipChain = mipChain;
+            IsItem = item;
         }
 
         public string OriginalName { get; }
@@ -40,6 +42,7 @@ internal static class EnvironmentTextureLocalizationService
         public bool PrecompressedBc3 { get; }
         public bool PrecompressedBc7 { get; }
         public bool MipChain { get; }
+        public bool IsItem { get; }
     }
 
     private sealed class RendererState
@@ -102,25 +105,25 @@ internal static class EnvironmentTextureLocalizationService
     {
         ["posters"] = new TextureSpec("posters", "ShipPostersLocalized.png", 1024, 1024),
         ["TipsPoster2"] = new TextureSpec("TipsPoster2", "ShipTipsPosterLocalized.png", 796, 1024),
-        ["ToiletPaperTex"] = new TextureSpec("ToiletPaperTex", "ToiletPaperTexLocalized.png", 1024, 1024),
-        ["CashRegisterTex"] = new TextureSpec("CashRegisterTex", "CashRegisterTexLocalized.png", 1024, 1024),
+        ["ToiletPaperTex"] = new TextureSpec("ToiletPaperTex", "ToiletPaperTexLocalized.png", 1024, 1024, item: true),
+        ["CashRegisterTex"] = new TextureSpec("CashRegisterTex", "CashRegisterTexLocalized.png", 1024, 1024, item: true),
         ["FlashbangBottleTexture"] = new TextureSpec(
             "FlashbangBottleTexture",
             "FlashbangBottleTextureLocalized.png",
             1024,
-            1024),
+            1024, item: true),
         ["WelcomeMatTex"] = new TextureSpec("WelcomeMatTex", "WelcomeMatTexLocalized.png", 1024, 1024),
-        ["AirhornTex"] = new TextureSpec("AirhornTex", "AirhornTexLocalized.png", 512, 512),
-        ["TetraChemicalTex"] = new TextureSpec("TetraChemicalTex", "TetraChemicalTexLocalized.png", 2048, 2048),
-        ["SprayCanTex"] = new TextureSpec("SprayCanTex", "SprayCanTexLocalized.png", 1024, 1024),
-        ["StopSignTex"] = new TextureSpec("StopSignTex", "StopSignTexLocalized.png", 1024, 1024),
-        ["YieldSignTex"] = new TextureSpec("YieldSignTex", "YieldSignTexLocalized.png", 512, 512),
-        ["SodaCanTex1"] = new TextureSpec("SodaCanTex1", "SodaCanTex1Localized.png", 1024, 1024),
-        ["ToothpasteTex"] = new TextureSpec("ToothpasteTex", "ToothpasteTexLocalized.png", 1024, 1024),
-        ["WeedKillerBottleTex"] = new TextureSpec("WeedKillerBottleTex", "WeedKillerBottleTexLocalized.png", 1024, 1024),
-        ["WhoopieCushionTex"] = new TextureSpec("WhoopieCushionTex", "WhoopieCushionTexLocalized.png", 1024, 1024),
+        ["AirhornTex"] = new TextureSpec("AirhornTex", "AirhornTexLocalized.png", 512, 512, item: true),
+        ["TetraChemicalTex"] = new TextureSpec("TetraChemicalTex", "TetraChemicalTexLocalized.png", 2048, 2048, item: true),
+        ["SprayCanTex"] = new TextureSpec("SprayCanTex", "SprayCanTexLocalized.png", 1024, 1024, item: true),
+        ["StopSignTex"] = new TextureSpec("StopSignTex", "StopSignTexLocalized.png", 1024, 1024, item: true),
+        ["YieldSignTex"] = new TextureSpec("YieldSignTex", "YieldSignTexLocalized.png", 512, 512, item: true),
+        ["SodaCanTex1"] = new TextureSpec("SodaCanTex1", "SodaCanTex1Localized.png", 1024, 1024, item: true),
+        ["ToothpasteTex"] = new TextureSpec("ToothpasteTex", "ToothpasteTexLocalized.png", 1024, 1024, item: true),
+        ["WeedKillerBottleTex"] = new TextureSpec("WeedKillerBottleTex", "WeedKillerBottleTexLocalized.png", 1024, 1024, item: true),
+        ["WhoopieCushionTex"] = new TextureSpec("WhoopieCushionTex", "WhoopieCushionTexLocalized.png", 1024, 1024, item: true),
         ["YellowMineDoorTex"] = new TextureSpec("YellowMineDoorTex", "YellowMineDoorTexLocalized.png", 1024, 1024),
-        ["ChemicalBottle1"] = new TextureSpec("ChemicalBottle1", "ChemicalBottle1Localized.png", 1024, 1024),
+        ["ChemicalBottle1"] = new TextureSpec("ChemicalBottle1", "ChemicalBottle1Localized.png", 1024, 1024, item: true),
         ["powerBoxTextures"] = new TextureSpec("powerBoxTextures", "powerBoxTexturesLocalized.png", 1024, 820),
         ["PlayerLevelStickers"] = new TextureSpec(
             "PlayerLevelStickers",
@@ -301,7 +304,7 @@ internal static class EnvironmentTextureLocalizationService
 
     public static void ApplyGrabbableObject(GrabbableObject? grabbableObject)
     {
-        if (!CanApply() || grabbableObject == null || !IsLocalizedScrap(grabbableObject.gameObject.name))
+        if (!ItemTextureSettings.Enabled || !CanApply() || grabbableObject == null || !IsLocalizedScrap(grabbableObject.gameObject.name))
         {
             return;
         }
@@ -786,6 +789,7 @@ internal static class EnvironmentTextureLocalizationService
 
     private static Texture2D? EnsureTextureLoaded(TextureSpec spec, Texture? originalTexture)
     {
+        if (spec.IsItem && !ItemTextureSettings.Enabled) return null;
         if (LocalizedTextures.TryGetValue(spec.OriginalName, out var existing))
         {
             return existing;
@@ -907,6 +911,31 @@ internal static class EnvironmentTextureLocalizationService
         {
             DestroyUnityObject(texture);
             return null;
+        }
+    }
+
+    // Persistent renderers can retain a material clone across rooms. Only touch its item
+    // texture slots, and respect any texture another mod has assigned since localization.
+    internal static void RefreshItemTextures()
+    {
+        UnchangedMaterialIdsThisPass.Clear();
+        foreach (var state in MaterialStates.Values)
+        {
+            if (state.Localized == null || !state.Original.TryGetTarget(out var original) || original == null) continue;
+            foreach (var property in TexturePropertyNames)
+            {
+                if (!original.HasProperty(property)) continue;
+                var native = original.GetTexture(property);
+                if (!TryResolveSpec(native, out var spec) || !spec.IsItem) continue;
+                var current = state.Localized.GetTexture(property);
+                if (ItemTextureSettings.Enabled && current == native)
+                {
+                    var translated = EnsureTextureLoaded(spec, native);
+                    if (translated != null) state.Localized.SetTexture(property, translated);
+                }
+                else if (!ItemTextureSettings.Enabled && LocalizedTextures.TryGetValue(spec.OriginalName, out var previous) && current == previous)
+                    state.Localized.SetTexture(property, native);
+            }
         }
     }
 

@@ -1,4 +1,9 @@
 * text=auto
+# Translation manifests hash file bytes across checkouts and Windows PowerShell exports.
+translations-source/**/*.json text eol=lf
+translations-source/**/*.cfg text eol=lf
+translations-clean/**/*.json text eol=lf
+translations-clean/**/*.cfg text eol=lf
 src/V81SpeechWorker/third_party/sherpa-onnx/c-api.h text eol=lf
 *.png binary
 *.dll binary

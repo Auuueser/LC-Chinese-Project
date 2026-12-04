@@ -113,7 +113,7 @@ internal static partial class TranslationService
                 var value = trimmed[englishLabel.Length..].Trim();
                 translated = value.Length == 0
                     ? chineseLabel
-                    : $"{chineseLabel}{(translateValue ? TranslateKnownValue(value) : value)}";
+                    : $"{chineseLabel}{(translateValue ? TranslateKnownValue(value) : FormatDestination(value, bilingual: false))}";
                 return true;
             }
 
@@ -220,7 +220,7 @@ internal static partial class TranslationService
                 var value = trimmed[label.Length..].Trim();
                 rewritten = value.Length == 0
                     ? leading + localizedLabel
-                    : leading + localizedLabel + (translateValue ? TranslateKnownValueFast(value) : value);
+                    : leading + localizedLabel + (translateValue ? TranslateKnownValueFast(value) : FormatDestination(value, bilingual: false));
                 return true;
             }
         }
@@ -339,14 +339,14 @@ internal static partial class TranslationService
                 "Rumored active machinery left behind." => "\u4f20\u95fb\u6709\u6d3b\u8dc3\u673a\u68b0\u9057\u7559\u3002",
                 "Dangerous entities have been rumored to take residence in the vast network of tunnels." => "\u636e\u4f20\u5371\u9669\u5b9e\u4f53\u6816\u606f\u5728\u5e9e\u5927\u7684\u96a7\u9053\u7f51\u7edc\u4e2d\u3002",
                 "A competitive ecosystem supports aggressive lifeforms." => "\u7ade\u4e89\u6fc0\u70c8\u7684\u751f\u6001\u7cfb\u7edf\u652f\u6301\u653b\u51fb\u6027\u751f\u547d\u5f62\u6001\u5b58\u7eed\u3002",
-                "A competitive and toughened ecosystem supports aggressive lifeforms. Travellers to 21-Offense should know it's not for the faint of heart." => "\u7ade\u4e89\u6fc0\u70c8\u4e14\u987d\u5f3a\u7684\u751f\u6001\u7cfb\u7edf\u5b55\u80b2\u4e86\u653b\u51fb\u6027\u751f\u547d\u3002\u524d\u5f80 21-Offense \u7684\u65c5\u884c\u8005\u5e94\u77e5\u9053\uff0c\u8fd9\u91cc\u5e76\u4e0d\u9002\u5408\u80c6\u5c0f\u8005\u3002",
+                "A competitive and toughened ecosystem supports aggressive lifeforms. Travellers to 21-Offense should know it's not for the faint of heart." => "\u7ade\u4e89\u6fc0\u70c8\u4e14\u987d\u5f3a\u7684\u751f\u6001\u7cfb\u7edf\u5b55\u80b2\u4e86\u653b\u51fb\u6027\u751f\u547d\u3002\u524d\u5f80 21-奥芬斯 \u7684\u65c5\u884c\u8005\u5e94\u77e5\u9053\uff0c\u8fd9\u91cc\u5e76\u4e0d\u9002\u5408\u80c6\u5c0f\u8005\u3002",
                 "It's highly unlikely for complex life to exist here." => "\u8fd9\u91cc\u6781\u4e0d\u53ef\u80fd\u5b58\u5728\u590d\u6742\u751f\u547d\u3002",
                 "Unlikely for complex life to exist" => "\u4e0d\u592a\u53ef\u80fd\u5b58\u5728\u590d\u6742\u751f\u547d",
                 "A landscape of deep valleys and mountains." => "\u7531\u6df1\u8c37\u4e0e\u7fa4\u5c71\u6784\u6210\u7684\u5730\u8c8c\u3002",
                 "Home to a lively, diverse ecosystem of smaller-sized omnivores." => "\u62e5\u6709\u6d3b\u8dc3\u800c\u591a\u6837\u7684\u5c0f\u578b\u6742\u98df\u52a8\u7269\u751f\u6001\u7cfb\u7edf\u3002",
                 "Previously mined for its rich industrial resources, Liquidation is now largely an ocean moon." => "Liquidation \u66fe\u56e0\u4e30\u5bcc\u7684\u5de5\u4e1a\u8d44\u6e90\u800c\u88ab\u5f00\u91c7\uff0c\u5982\u4eca\u5927\u591a\u88ab\u6d77\u6d0b\u8986\u76d6\u3002",
                 "Desolate, made of amethyst." => "\u8352\u51c9\uff0c\u7531\u7d2b\u6c34\u6676\u6784\u6210\u3002",
-                "Embrion is devoid of biological life." => "Embrion \u6ca1\u6709\u751f\u7269\u751f\u547d\u3002",
+                "Embrion is devoid of biological life." => "恩布里昂 \u6ca1\u6709\u751f\u7269\u751f\u547d\u3002",
                 "Dominated by a few species." => "\u7531\u5c11\u6570\u7269\u79cd\u4e3b\u5bfc\u3002",
                 "Jagged and weathered terrain." => "\u5d0e\u5c96\u4e14\u98ce\u5316\u7684\u5730\u5f62\u3002",
                 "Ecosystem supports territorial behaviour." => "\u751f\u6001\u7cfb\u7edf\u652f\u6301\u9886\u5730\u884c\u4e3a\u3002",
