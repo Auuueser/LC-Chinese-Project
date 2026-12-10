@@ -27,21 +27,43 @@ internal static class RadiationWarningPlaybackService
     private static readonly Dictionary<Texture, Texture2D?> NativeTextureCache = new();
     private static ConfigEntry<bool>? _enabled;
     private static Image? _panelImage;
+    private static string _pluginDir = string.Empty;
     private static bool _ready;
 
     public static void Initialize(string pluginDir, ConfigFile config)
     {
         Shutdown();
+        _pluginDir = pluginDir;
         _enabled = config.Bind(ConfigSections.RadiationWarning, "Enabled", true,
             "汉化核心装置拔出后的辐射警告贴图，沿用原版动画、闪烁、透明度和位置。");
+        LoadAllFrames(pluginDir);
+        LocaleService.LocaleChanged -= OnLocaleChanged;
+        LocaleService.LocaleChanged += OnLocaleChanged;
+    }
+
+    private static void LoadAllFrames(string pluginDir)
+    {
         foreach (var entry in FrameFiles)
         {
-            var texture = LoadTexture(Path.Combine(pluginDir, "textures", entry.Value));
+            var texture = LoadTexture(LocaleService.ResolveTexturePath(pluginDir, entry.Value));
             if (texture != null) LocalizedTextures.Add(entry.Key, texture);
         }
         _ready = LocalizedTextures.Count == FrameFiles.Count;
         if (!_ready)
             Plugin.Log.LogWarning("Radiation warning textures are incomplete; preserving native rendering.");
+    }
+
+    private static void OnLocaleChanged(LocalizationLocale _)
+    {
+        if (string.IsNullOrWhiteSpace(_pluginDir)) return;
+        NativeTextureCache.Clear();
+        // Unity releases these at the end of the frame, after the live Image
+        // has been marked dirty and can pick up its new frame from the getter.
+        foreach (var texture in LocalizedTextures.Values)
+            if (texture != null) UnityEngine.Object.Destroy(texture);
+        LocalizedTextures.Clear();
+        LoadAllFrames(_pluginDir);
+        if (_panelImage != null) _panelImage.SetMaterialDirty();
     }
 
     public static void ResetForHudLifecycle(HUDManager hudManager, string stage)
@@ -85,8 +107,10 @@ internal static class RadiationWarningPlaybackService
 
     public static void Shutdown()
     {
+        LocaleService.LocaleChanged -= OnLocaleChanged;
         var panel = _panelImage;
         _panelImage = null;
+        _pluginDir = string.Empty;
         _ready = false;
         _enabled = null;
         NativeTextureCache.Clear();

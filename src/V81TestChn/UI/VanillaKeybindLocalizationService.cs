@@ -13,7 +13,7 @@ internal static class VanillaKeybindLocalizationService
         ["REMAP CONTROLS"] = "修改按键绑定", ["REBIND CONTROLLERS"] = "手柄按键绑定",
         ["Push to talk"] = "按键发言", ["Walk forward"] = "向前移动",
         ["Walk back"] = "向后移动", ["Walk left"] = "向左移动", ["Walk right"] = "向右移动",
-        ["Jump"] = "跳跃", ["Sprint"] = "冲刺", ["Crouch"] = "蹲下", ["Interact"] = "交互",
+        ["Jump"] = "跳跃", ["Sprint"] = "冲刺", ["Crouch"] = "下蹲", ["Interact"] = "交互",
         ["Ping scan"] = "扫描", ["Item primary use"] = "物品主要操作",
         ["Item secondary use"] = "物品次要操作", ["Item tertiary use"] = "物品第三操作",
         ["Item drop"] = "丢弃物品", ["Item switch left"] = "切换至左侧物品",
@@ -31,7 +31,7 @@ internal static class VanillaKeybindLocalizationService
         var key = source.Trim();
         var colon = key.EndsWith(":", StringComparison.Ordinal);
         if (!Labels.TryGetValue(colon ? key[..^1].TrimEnd() : key, out var label)) return false;
-        translated = label + (colon ? "：" : "");
+        translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(label + (colon ? "：" : ""));
         return true;
     }
 
@@ -44,9 +44,13 @@ internal static class VanillaKeybindLocalizationService
 
     internal static void ApplyText(TMP_Text text)
     {
-        if (text == null || !TryTranslate(text.text, out var translated) ||
+        if (text == null) return;
+        var source = text.text;
+        if (!TryTranslate(source, out var translated) ||
             IsBindingValue(text) || MenuFirstFrameLocalizationService.IsProtectedText(text)) return;
+        LiveLocaleRefreshService.CaptureOriginalText(text, source);
         text.text = translated;
+        LiveLocaleRefreshService.RecordTranslatedText(text, translated);
         FontFallbackService.ApplyFallback(text, translated);
     }
 

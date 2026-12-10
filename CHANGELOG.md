@@ -1,5 +1,22 @@
 # 更新日志
 
+<details open>
+<summary><strong>3.4.0 · 繁体中文支持与语音包按需下载</strong></summary>
+
+- 新增中国香港、中国澳门、中国台湾繁体中文词库、字体与全套贴图支持。
+- 主菜单右上角新增语言地区切换按钮，支持大厅实时切换。
+- 离线语音包改为按需下载，大幅减小主包体积，支持安装、重装与卸载。
+- 修复导航电脑标题偶发空白，以及飞船广播、公司柜台字幕偶发不显示的问题。
+- 新增飞船监控屏英文星球名开关，修复多处文本与模组兼容。
+- 巡航车改用差分贴图减小体积，更新 README 为四地区折叠展示。
+
+</details>
+
+## 历史版本
+
+<details>
+<summary><strong>3.3.x</strong></summary>
+
 <details>
 <summary><strong>3.3.3 · 终端输入、设置界面与贴图精修</strong></summary>
 
@@ -34,6 +51,11 @@
 - 更新 README。
 
 </details>
+
+</details>
+
+<details>
+<summary><strong>3.2.x</strong></summary>
 
 <details>
 <summary><strong>3.2.9 · 中文终端与自定义字体</strong></summary>
@@ -140,6 +162,11 @@
 
 </details>
 
+</details>
+
+<details>
+<summary><strong>3.1.x</strong></summary>
+
 <details>
 <summary><strong>3.1.3 · 文本覆盖与兼容性更新</strong></summary>
 
@@ -182,6 +209,11 @@
 
 </details>
 
+</details>
+
+<details>
+<summary><strong>3.0.x</strong></summary>
+
 <details>
 <summary><strong>3.0.0 · 独立运行时本地化更新</strong></summary>
 
@@ -193,6 +225,11 @@
 - 统一多处用户可见译名和交互提示。
 
 </details>
+
+</details>
+
+<details>
+<summary><strong>0.2.x</strong></summary>
 
 <details>
 <summary><strong>0.2.3 · 修复必要运行时文件缺失</strong></summary>
@@ -237,6 +274,11 @@
 
 </details>
 
+</details>
+
+<details>
+<summary><strong>0.1.x</strong></summary>
+
 <details>
 <summary><strong>0.1.7 · Signal Translator HUD 更新</strong></summary>
 
@@ -244,5 +286,7 @@
 - 放大“正在接收信号”提示，同时保留后续信号文本字号。
 - 补全 Cruiser、飞船磁铁、信号翻译器和订单状态相关终端文本。
 - 刷新 Thunderstore 包体和 GitHub 发布元数据。
+
+</details>
 
 </details>

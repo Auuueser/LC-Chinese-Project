@@ -26,7 +26,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string PluginGuid = "Aueser.LCChineseProject";
     public const string PluginName = "V81 TEST CHN";
-    public const string PluginVersion = "3.3.3";
+    public const string PluginVersion = "3.4.0";
 
     internal static ManualLogSource Log = null!;
 
@@ -64,13 +64,14 @@ public sealed class Plugin : BaseUnityPlugin
         Application.quitting += OnUnityQuitting;
 
         var pluginDir = Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? Paths.PluginPath;
+        TryInitialize(nameof(LocaleService), () => { LocaleService.Initialize(runtimeConfig); });
         TryInitialize("StartupSplashLocalizationService", () => { StartupSplashLocalizationService.Initialize(this, pluginDir, runtimeConfig); });
         TryInitialize("ItemTextureSettings", () => ItemTextureSettings.Initialize(pluginDir, runtimeConfig));
         TryInitialize("TerminalFormatter", TerminalFormatterCompatibility.Initialize);
-        RuntimePerformanceSettings.Initialize(runtimeConfig);
-        TranslationGuard.Initialize(runtimeConfig);
-        TextPatches.Initialize(runtimeConfig);
-        MenuRuntimeHost.Initialize();
+        TryInitialize(nameof(RuntimePerformanceSettings), () => { RuntimePerformanceSettings.Initialize(runtimeConfig); });
+        TryInitialize(nameof(TranslationGuard), () => { TranslationGuard.Initialize(runtimeConfig); });
+        TryInitialize(nameof(TextPatches), () => { TextPatches.Initialize(runtimeConfig); });
+        TryInitialize(nameof(MenuRuntimeHost), () => { MenuRuntimeHost.Initialize(); });
         TryInitialize("CustomLocalizationExtensionService", () => { CustomLocalizationExtensionService.Initialize(pluginDir, runtimeConfig); });
         TryInitialize("ItemIdentityCompatibilityService", () => { ItemIdentityCompatibilityService.Initialize(); });
         try
@@ -89,6 +90,7 @@ public sealed class Plugin : BaseUnityPlugin
         TryInitialize("ChatEmojiSpriteService", () => { ChatEmojiSpriteService.Initialize(pluginDir, runtimeConfig); });
         TryInitialize("CompanySubtitleService", () => { CompanySubtitleService.Initialize(runtimeConfig); });
         TryInitialize("HandsFullLayoutService", () => { HandsFullLayoutService.Initialize(runtimeConfig); });
+        TryInitialize("MapScreenLocalizationService", () => { MapScreenLocalizationService.Initialize(runtimeConfig); });
 
         var existingPatchCount = CountOwnHarmonyPatches();
         var manualPatchCount = 0;
@@ -109,6 +111,7 @@ public sealed class Plugin : BaseUnityPlugin
         // Diagnostics share our Harmony owner: install only after the main
         // duplicate-install guard has checked and installed localization hooks.
         TryInitialize("QuickMenuTimingService", () => QuickMenuTimingService.Initialize(runtimeConfig, _harmony));
+        TryInitialize("SpeechPackManagerService", () => SpeechPackManagerService.Initialize(pluginDir, runtimeConfig));
         TryInitialize("SpeechInputService", () => SpeechInputService.Initialize(pluginDir, runtimeConfig, _harmony));
         TryInitialize("TerminalCommandLocalizationService", () => { TerminalCommandLocalizationService.Initialize(runtimeConfig); });
         TryInitialize("FontSelectionService", () => { FontSelectionService.Initialize(pluginDir, runtimeConfig); });
@@ -163,12 +166,6 @@ public sealed class Plugin : BaseUnityPlugin
         CleanupPlugin();
     }
 
-    private void Update()
-    {
-        FontSelectionService.ApplyPendingSelection();
-        SteamPlayerNameService.ApplyPending();
-    }
-
     private void CleanupPlugin()
     {
         if (_cleanupCompleted)
@@ -180,6 +177,9 @@ public sealed class Plugin : BaseUnityPlugin
         Application.quitting -= OnUnityQuitting;
         _cleanupInProgress = true;
         _runtimeShutDown = true;
+        TryCleanup("SpeechPackPromptUiService.Shutdown", SpeechPackPromptUiService.Shutdown);
+        TryCleanup("MainMenuLocaleSwitcherUiService.Shutdown", MainMenuLocaleSwitcherUiService.Shutdown);
+        TryCleanup("SpeechPackManagerService.Shutdown", SpeechPackManagerService.Shutdown);
         TryCleanup("SpeechInputService.Shutdown", SpeechInputService.Shutdown);
         TryCleanup("ChatImeService.Clear", ChatImeService.Clear);
         TryCleanup("MenuRuntimeHost.Shutdown", MenuRuntimeHost.Shutdown);
@@ -193,6 +193,7 @@ public sealed class Plugin : BaseUnityPlugin
         TryCleanup("CustomLocalizationExtensionService.Shutdown", () => { CustomLocalizationExtensionService.Shutdown(); });
         TryCleanup("CompanySubtitleService.Shutdown", () => { CompanySubtitleService.Shutdown(); });
         TryCleanup("HandsFullLayoutService.Shutdown", HandsFullLayoutService.Shutdown);
+        TryCleanup("MapScreenLocalizationService.Shutdown", MapScreenLocalizationService.Shutdown);
         TryCleanup("ChatEmojiSpriteService.Shutdown", () => { ChatEmojiSpriteService.Shutdown(); });
         TryCleanup("FontFallbackAuditService.Shutdown", () => { FontFallbackAuditService.Shutdown(); });
         TryCleanup("TerminalCommandLocalizationService.Shutdown", () => { TerminalCommandLocalizationService.Shutdown(); });
@@ -209,6 +210,7 @@ public sealed class Plugin : BaseUnityPlugin
         TryCleanup("EndGameLocalizationService.Shutdown", () => { EndGameLocalizationService.Shutdown(); });
         TryCleanup("RuntimeTextCollector.Shutdown", () => { RuntimeTextCollector.Shutdown(); });
         TryCleanup("AutomaticTranslationService.Shutdown", () => { AutomaticTranslationService.Shutdown(); });
+        TryCleanup(nameof(LocaleService), LocaleService.Shutdown);
         _cleanupInProgress = false;
     }
 
@@ -224,7 +226,7 @@ public sealed class Plugin : BaseUnityPlugin
         }
     }
 
-    private static void TryCleanup(string name, Action cleanup)
+    internal static void TryCleanup(string name, Action cleanup)
     {
         try
         {
@@ -232,7 +234,7 @@ public sealed class Plugin : BaseUnityPlugin
         }
         catch (Exception ex)
         {
-            Log.LogWarning($"{name} failed during plugin cleanup: {ex.GetType().Name}: {ex.Message}");
+            Log.LogWarning($"{name} cleanup failed: {ex.GetType().Name}: {ex.Message}");
         }
     }
 

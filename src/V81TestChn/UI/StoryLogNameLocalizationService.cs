@@ -19,6 +19,10 @@ internal static class StoryLogNameLocalizationService
     // Called only on story-log display text, never player names or chat input.
     internal static string Normalize(string text) => Names.Replace(text, m => m.Value.ToLowerInvariant() switch
     {
-        "sigurd" => "西格德", "richard" or "rich" => "理查德", "desmond" => "德斯蒙德", "jess" => "杰丝", _ => m.Value
+        "sigurd" => "西格德",
+        "richard" or "rich" => "理查德",
+        "desmond" => "德斯蒙德",
+        "jess" => TraditionalChineseOutputAdapter.ConvertForActiveLocale("杰丝"),
+        _ => m.Value
     }).Replace("里奇", "理查德");
 }

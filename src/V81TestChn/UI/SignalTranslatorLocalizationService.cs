@@ -20,7 +20,7 @@ internal static class SignalTranslatorLocalizationService
     private static int _lastLocalizationBeginFrame = -1;
     private static int _signalTranslatorTextCacheRootId;
     private static TMP_Text[] SignalTranslatorTextCache = Array.Empty<TMP_Text>();
-    private static readonly Dictionary<int, float> SignalTranslatorReceivingSignalOriginalFontSizes = new();
+    private static readonly Dictionary<TMP_Text, float> SignalTranslatorReceivingSignalOriginalFontSizes = new();
 
     public static void Clear()
     {
@@ -28,6 +28,12 @@ internal static class SignalTranslatorLocalizationService
         _nextSignalTranslatorLocalizationTime = 0f;
         _signalTranslatorLocalizationRetryInterval = 0f;
         _lastLocalizationBeginFrame = -1;
+        foreach (var pair in SignalTranslatorReceivingSignalOriginalFontSizes)
+        {
+            if (pair.Key != null && pair.Key.fontSize == pair.Value * SignalTranslatorReceivingSignalFontScale)
+                pair.Key.fontSize = pair.Value;
+        }
+        SignalTranslatorReceivingSignalOriginalFontSizes.Clear();
         ClearCaches();
     }
 
@@ -35,7 +41,13 @@ internal static class SignalTranslatorLocalizationService
     {
         _signalTranslatorTextCacheRootId = 0;
         SignalTranslatorTextCache = Array.Empty<TMP_Text>();
-        SignalTranslatorReceivingSignalOriginalFontSizes.Clear();
+        // The ship HUD survives an additive moon unload. Its displayed size is
+        // still ours, so keep its original size until that label goes away.
+        List<TMP_Text>? dead = null;
+        foreach (var label in SignalTranslatorReceivingSignalOriginalFontSizes.Keys)
+            if (label == null) (dead ??= new List<TMP_Text>()).Add(label!);
+        if (dead != null)
+            foreach (var label in dead) SignalTranslatorReceivingSignalOriginalFontSizes.Remove(label);
     }
 
     public static void BeginLocalizationWindow(HUDManager? hud, string reason, bool applyImmediately = true)
@@ -193,13 +205,12 @@ internal static class SignalTranslatorLocalizationService
 
     private static void ApplySignalTranslatorReceivingSignalFontSize(TMP_Text text, string value, bool isReceivingSignal)
     {
-        var id = text.GetInstanceID();
         if (isReceivingSignal || IsSignalTranslatorReceivingSignalText(value))
         {
-            if (!SignalTranslatorReceivingSignalOriginalFontSizes.TryGetValue(id, out var originalSize))
+            if (!SignalTranslatorReceivingSignalOriginalFontSizes.TryGetValue(text, out var originalSize))
             {
                 originalSize = text.fontSize;
-                SignalTranslatorReceivingSignalOriginalFontSizes[id] = originalSize;
+                SignalTranslatorReceivingSignalOriginalFontSizes[text] = originalSize;
             }
 
             var targetSize = originalSize * SignalTranslatorReceivingSignalFontScale;
@@ -211,10 +222,11 @@ internal static class SignalTranslatorLocalizationService
             return;
         }
 
-        if (SignalTranslatorReceivingSignalOriginalFontSizes.TryGetValue(id, out var storedSize))
+        if (SignalTranslatorReceivingSignalOriginalFontSizes.TryGetValue(text, out var storedSize))
         {
-            text.fontSize = storedSize;
-            SignalTranslatorReceivingSignalOriginalFontSizes.Remove(id);
+            if (text.fontSize == storedSize * SignalTranslatorReceivingSignalFontScale)
+                text.fontSize = storedSize;
+            SignalTranslatorReceivingSignalOriginalFontSizes.Remove(text);
         }
     }
 
@@ -226,7 +238,9 @@ internal static class SignalTranslatorLocalizationService
         }
 
         return EqualsNormalizedWhitespace(value, SignalTranslatorReceivingSignalEnglish, ignoreCase: true) ||
-               EqualsNormalizedWhitespace(value, SignalTranslatorReceivingSignalChinese, ignoreCase: false);
+               EqualsNormalizedWhitespace(value, SignalTranslatorReceivingSignalChinese, ignoreCase: false) ||
+               EqualsNormalizedWhitespace(value, "正在接收訊號", ignoreCase: false) ||
+               EqualsNormalizedWhitespace(value, "正在接收信號", ignoreCase: false);
     }
 
     private static bool EqualsNormalizedWhitespace(string value, string expected, bool ignoreCase)

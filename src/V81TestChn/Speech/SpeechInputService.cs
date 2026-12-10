@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using BepInEx.Configuration;
 using Dissonance;
@@ -36,10 +37,12 @@ internal static class SpeechInputService
     private static ConfigEntry<SpeechMouseHotkey>? _mouseHotkey;
     private static ConfigEntry<float>? _silence;
     private static bool _isEnabled, _show, _installed, _transportFailed, _audioSubscribed, _vadSubscribed;
-    private static volatile bool _suppressVoice, _recording, _settingsPending, _tailPending;
+    private static volatile bool _suppressVoice, _recording, _settingsPending, _tailPending, _payloadAvailable, _cancelPending;
+    private static int _mainThreadId;
     private static Key _key;
     private static SpeechMouseHotkey _mouseKey;
     private static double _silenceSeconds, _idleSince, _noticeUntil, _nextSend;
+    private static string _pluginDirectory = "";
     private static string _directory = "";
     private static Task<AudioListener>? _preparation;
     private static AudioListener? _audio;
@@ -65,14 +68,12 @@ internal static class SpeechInputService
 
     internal static void Initialize(string pluginDirectory, ConfigFile config, Harmony harmony)
     {
+        _mainThreadId = Thread.CurrentThread.ManagedThreadId;
+        _pluginDirectory = pluginDirectory;
         // Native speech libraries have no CLR entry and are skipped by BepInEx.
         // Resolve beside the plugin for both manager and manual installations.
-        _directory = Path.Combine(pluginDirectory, "speech");
-        // Retain the previous layout as an upgrade fallback.
-        if (!File.Exists(Path.Combine(_directory, "V81SpeechWorker.exe")))
-            _directory = Path.Combine(BepInEx.Paths.BepInExRootPath, "monomod", "Aueser-LC_Chinese_Project", "V81SpeechWorker");
-        if (!File.Exists(Path.Combine(_directory, "V81SpeechWorker.exe")))
-            _directory = Path.Combine(BepInEx.Paths.BepInExRootPath, "monomod", "V81SpeechWorker");
+        _directory = ResolveSpeechDirectory(pluginDirectory);
+        _payloadAvailable = IsPayloadInstalled();
         _enabled = config.Bind(ConfigSections.SpeechInput, "Enabled", true, "启用离线语音转文字。模型仅在使用时加载；关闭会取消录入并恢复原声。");
         _hotkey = config.Bind(ConfigSections.SpeechInput, "Hotkey", Key.NumpadPlus, "按一次开始语音录入，再按一次结束并发送文字；不打开聊天框。默认小键盘 +，同时支持主键盘 Shift+=。None 关闭键盘热键，鼠标侧键独立设置。");
         _mouseHotkey = config.Bind(ConfigSections.SpeechInput, "MouseHotkey", SpeechMouseHotkey.None,
@@ -115,8 +116,76 @@ internal static class SpeechInputService
         _suppressVoice = _suppress?.Value == true; _show = _showStatus?.Value == true;
         if (!_suppressVoice && _tailPending) ReleaseVoiceTail();
         if (!_isEnabled) { Cancel(); _audio = null; }
-        else if (_audio == null && _preparation == null) _preparation = Task.Run(() => new AudioListener());
+        else if (_payloadAvailable && _audio == null && _preparation == null) _preparation = Task.Run(() => new AudioListener());
         if (_status != null) _status.enabled = _show && (_recording || _result != null || Now < _noticeUntil);
+    }
+
+    internal static bool IsPayloadInstalled()
+    {
+        if (HasRequiredPayloadFiles(_directory)) return true;
+        if (!string.IsNullOrEmpty(_pluginDirectory))
+        {
+            var primary = Path.Combine(_pluginDirectory, "speech");
+            if (!string.Equals(primary, _directory, StringComparison.OrdinalIgnoreCase) && HasRequiredPayloadFiles(primary))
+                return true;
+        }
+        return false;
+    }
+
+    private static int _refreshInstalledPayload;
+
+    internal static void QueueInstalledPayloadRefresh() => Interlocked.Exchange(ref _refreshInstalledPayload, 1);
+
+    internal static void ShutdownWorkerForUninstall()
+    {
+        _payloadAvailable = false;
+        var worker = Interlocked.Exchange(ref _worker, null);
+        if (worker != null)
+        {
+            try { worker.Dispose(); } catch (Exception) { }
+        }
+
+        if (_mainThreadId != 0 && Thread.CurrentThread.ManagedThreadId == _mainThreadId)
+        {
+            Cancel();
+            return;
+        }
+
+        _audio?.Buffer.Cancel();
+        _audio?.Tail.Cancel();
+        _recording = false;
+        _tailPending = false;
+        _cancelPending = true;
+    }
+
+    private static string ResolveSpeechDirectory(string pluginDirectory)
+    {
+        var primary = Path.Combine(pluginDirectory, "speech");
+        if (HasRequiredPayloadFiles(primary)) return primary;
+        // Retain the previous layout as an upgrade fallback.
+        try
+        {
+            var root = BepInEx.Paths.BepInExRootPath;
+            if (!string.IsNullOrEmpty(root))
+            {
+                var legacyScoped = Path.Combine(root, "monomod", "Aueser-LC_Chinese_Project", "V81SpeechWorker");
+                if (HasRequiredPayloadFiles(legacyScoped)) return legacyScoped;
+                var legacyDirect = Path.Combine(root, "monomod", "V81SpeechWorker");
+                if (HasRequiredPayloadFiles(legacyDirect)) return legacyDirect;
+            }
+        }
+        catch (Exception) { }
+        return primary;
+    }
+
+    private static bool HasRequiredPayloadFiles(string? directory)
+    {
+        if (string.IsNullOrWhiteSpace(directory)) return false;
+        return File.Exists(Path.Combine(directory, "V81SpeechWorker.exe"))
+            && File.Exists(Path.Combine(directory, "onnxruntime.dll"))
+            && File.Exists(Path.Combine(directory, "sherpa-onnx-c-api.dll"))
+            && File.Exists(Path.Combine(directory, "models", "model.int8.onnx"))
+            && File.Exists(Path.Combine(directory, "models", "tokens.txt"));
     }
 
     private static void VoiceTransmissionPrefix(object __instance, ref bool muted)
@@ -187,6 +256,13 @@ internal static class SpeechInputService
 
     private static void PumpCore()
     {
+        if (_cancelPending) { _cancelPending = false; Cancel(); }
+        if (Interlocked.Exchange(ref _refreshInstalledPayload, 0) != 0 && !string.IsNullOrEmpty(_pluginDirectory))
+        {
+            _directory = ResolveSpeechDirectory(_pluginDirectory);
+            _payloadAvailable = IsPayloadInstalled();
+            _settingsPending = true;
+        }
         // Config reloads can originate outside Unity's main thread.
         // Apply all cancellation, subscriptions and HUD changes here.
         if (_settingsPending) { _settingsPending = false; ApplySettings(); }
@@ -198,14 +274,14 @@ internal static class SpeechInputService
         }
         if (!_isEnabled) return;
         var now = Now;
-        if (_hud != null && now >= _nextTransportCheck)
+        if (_payloadAvailable && _hud != null && now >= _nextTransportCheck)
         {
             _nextTransportCheck = now + 1;
             PrepareTransport();
         }
         if (_status != null && _status.enabled && !_recording && _result == null && now >= _noticeUntil) _status.enabled = false;
         if (_worker != null && !_recording && _result == null && _messages == null && now - _idleSince >= 300)
-        { _worker.Dispose(); _worker = null; }
+        { Interlocked.Exchange(ref _worker, null)?.Dispose(); }
         if (_recording || _tailPending || _result != null || _messages != null)
         {
             if (!CanUse(out var player) || !ReferenceEquals(player, _owner) || !ReferenceEquals(NetworkManager.Singleton, _network)
@@ -239,11 +315,13 @@ internal static class SpeechInputService
             if (_recording) Finish(manual: true);
             else if (_result != null || _messages != null) Notify("正在识别或发送，请稍候");
             else if (CanUse(out var player, out var reason)) Begin(player!);
-            else RefuseStart(reason);
+            else if (_payloadAvailable) RefuseStart(reason);
         }
         if (_recording)
         {
-            if (_worker!.Ready.IsFaulted || _worker.Ready.IsCanceled) { Cancel(); Notify("语音模型加载失败"); return; }
+            var worker = _worker;
+            if (worker == null) { Cancel(); return; }
+            if (worker.Ready.IsFaulted || worker.Ready.IsCanceled) { Cancel(); Notify("语音模型加载失败"); return; }
             var stop = _audio!.Buffer.Poll(now, _silenceSeconds);
             if (stop == SpeechStopReason.NoSpeech) { Cancel(); Notify("未检测到说话"); }
             else if (stop != SpeechStopReason.None) Finish();
@@ -259,7 +337,7 @@ internal static class SpeechInputService
             {
                 var length = Math.Min(24, text.Length);
                 if (length < text.Length && char.IsHighSurrogate(text[length - 1])) length--;
-                Notify("指令请手动输入：" + text.Substring(0, length) + (length < text.Length ? "…" : ""), 7);
+                Notify("指令请手动输入：", 7, text.Substring(0, length) + (length < text.Length ? "…" : ""));
                 return;
             }
             if (text.Length == 0) { Notify("未识别到文字"); return; }
@@ -301,10 +379,14 @@ internal static class SpeechInputService
 
     private static void Begin(PlayerControllerB player)
     {
+        if (SpeechPackManagerService.IsBusy)
+        { Notify("离线语音包正在安装或卸载，请稍候", 3); return; }
+        if (SpeechPackManagerService.PendingRestartAfterInstall)
+        { Notify("离线语音包已安装，请重启游戏后使用", 4); return; }
+        if (!IsPayloadInstalled())
+        { _payloadAvailable = false; Notify("未安装离线语音包（可在主菜单或配置中安装）", 4); return; }
         if (_audio == null) { RefuseStart("正在准备语音输入，请稍候"); return; }
         if (!PrepareTransport()) { RefuseStart("游戏语音尚未就绪，请稍候"); return; }
-        if (!File.Exists(Path.Combine(_directory, "V81SpeechWorker.exe")) || !File.Exists(Path.Combine(_directory, "models", "model.int8.onnx")))
-        { RefuseStart("语音组件缺失，请安装完整汉化包"); return; }
         _owner = player; _network = NetworkManager.Singleton; _comms = StartOfRound.Instance!.voiceChatModule;
         _pipeline = _pipelineField!.GetValue(_comms);
         _microphone = _comms.MicrophoneCapture;
@@ -334,7 +416,9 @@ internal static class SpeechInputService
         StopListening(keepVoiceTail: true, manual: manual);
         _idleSince = Now;
         if (!spoken || count == 0) { Notify("未检测到说话"); return; }
-        _result = _worker!.RecognizeAsync(_resultId, _audio.Buffer.Samples, count);
+        var worker = _worker;
+        if (worker == null) { Cancel(); return; }
+        _result = worker.RecognizeAsync(_resultId, _audio.Buffer.Samples, count);
         SetStatus("正在识别…");
     }
 
@@ -384,14 +468,14 @@ internal static class SpeechInputService
         try { StopListening(); } finally { _recording = _tailPending = false; }
         if (_result != null) SpeechWorkerClient.Forget(_result);
         _result = null; _messages = null;
-        if (wasActive && _worker != null) { _worker.Dispose(); _worker = null; }
+        if (wasActive) Interlocked.Exchange(ref _worker, null)?.Dispose();
         _pipeline = null; _microphone = null; _owner = null; _network = null;
         _noticeUntil = 0;
         if (_status != null) _status.enabled = false;
     }
 
-    private static void Notify(string text, double duration = 3)
-    { SetStatus(text); _noticeUntil = Now + duration; }
+    private static void Notify(string text, double duration = 3, string literalSuffix = "")
+    { SetStatus(text, literalSuffix); _noticeUntil = Now + duration; }
 
     private static void RefuseStart(string reason)
     {
@@ -402,7 +486,7 @@ internal static class SpeechInputService
         Plugin.Log.LogWarning("Speech input could not start: " + reason);
     }
 
-    private static void SetStatus(string text)
+    private static void SetStatus(string text, string literalSuffix = "")
     {
         if (_status == null && _hud != null && _hud.typingIndicator != null)
         {
@@ -419,15 +503,18 @@ internal static class SpeechInputService
             _status.fontSize = original.fontSize; _status.color = original.color;
             _status.alignment = TextAlignmentOptions.Center; _status.raycastTarget = false;
             _status.richText = false; _status.enableWordWrapping = false;
+            UiTextRoleRegistry.Preserve(_status);
             HandsFullLayoutService.AttachSpeech(_status);
         }
         if (_status == null) return;
-        _status.text = text; _status.enabled = _show;
+        _status.text = TraditionalChineseOutputAdapter.ConvertForActiveLocale(text) + literalSuffix;
+        _status.enabled = _show;
     }
 
     internal static void Shutdown()
     {
-        Cancel(); _worker?.Dispose(); _worker = null;
+        Cancel(); Interlocked.Exchange(ref _worker, null)?.Dispose();
+        _cancelPending = false; _payloadAvailable = false;
         if (_enabled != null) _enabled.SettingChanged -= SettingsChanged;
         if (_hotkey != null) _hotkey.SettingChanged -= SettingsChanged;
         if (_mouseHotkey != null) _mouseHotkey.SettingChanged -= SettingsChanged;

@@ -19,13 +19,18 @@ internal static class SettingsLocalizationService
 
         if (string.Equals(setToText, NoDeviceFoundSource, StringComparison.Ordinal))
         {
-            setToText = NoDeviceFoundLocalized;
+            setToText = TraditionalChineseOutputAdapter.ConvertForActiveLocale(NoDeviceFoundLocalized);
             return;
         }
 
         if (setToText.StartsWith(CurrentDevicePrefix, StringComparison.Ordinal))
         {
             setToText = CurrentDeviceLocalizedPrefix + setToText.Substring(CurrentDevicePrefix.Length);
+            if (LocaleService.IsTraditionalChinese)
+            {
+                setToText = TraditionalChineseOutputAdapter.ConvertForActiveLocale(CurrentDeviceLocalizedPrefix) +
+                            setToText.Substring(CurrentDeviceLocalizedPrefix.Length);
+            }
         }
     }
 

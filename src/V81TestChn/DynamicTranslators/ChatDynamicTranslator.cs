@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 
 namespace V81TestChn;
 
@@ -23,9 +24,14 @@ internal static partial class TranslationService
             (" was baned for ", "\u88ab\u5c01\u7981")
         };
 
+        // HUDManager distinguishes player chat from system messages with separate name and quoted body colors.
+        internal static bool IsPlayerMessage(string value)
+            => value.StartsWith("<color=#FF0000>", StringComparison.OrdinalIgnoreCase) &&
+               value.IndexOf("</color>: <color=#FFFF00>'", StringComparison.OrdinalIgnoreCase) >= 0;
+
         public static bool CanHandleCheap(string? source)
         {
-            if (string.IsNullOrWhiteSpace(source))
+            if (string.IsNullOrWhiteSpace(source) || IsPlayerMessage(source))
             {
                 return false;
             }
@@ -52,7 +58,7 @@ internal static partial class TranslationService
         public static bool Translate(string? source, out string translated)
         {
             translated = source ?? string.Empty;
-            if (string.IsNullOrWhiteSpace(source))
+            if (string.IsNullOrWhiteSpace(source) || IsPlayerMessage(source))
             {
                 return false;
             }
@@ -70,7 +76,11 @@ internal static partial class TranslationService
                     continue;
                 }
 
-                translated = source[..suffixStart] + replacement + source[suffixEnd..];
+                var localized = TraditionalChineseOutputAdapter.ConvertForActiveLocale(replacement);
+                var rewritten = BuildSuffixReplacement(source, suffixStart, suffixEnd, localized);
+                translated = ReferenceEquals(rewritten, localized)
+                    ? source[..suffixStart] + localized + source[suffixEnd..]
+                    : source[..suffixStart] + rewritten + source[suffixEnd..];
                 return true;
             }
 
@@ -103,7 +113,7 @@ internal static partial class TranslationService
                              " \u56e0 " +
                              reason +
                              " " +
-                             replacement +
+                             TraditionalChineseOutputAdapter.ConvertForActiveLocale(replacement) +
                              source[contentEnd..];
                 return true;
             }
@@ -172,6 +182,54 @@ internal static partial class TranslationService
 
             suffixStart = sourceIndex + 1;
             return true;
+        }
+
+        private static string BuildSuffixReplacement(string source, int suffixStart, int suffixEnd, string replacement)
+        {
+            var firstTag = source.IndexOf('<', suffixStart, suffixEnd - suffixStart);
+            if (firstTag < 0)
+            {
+                return replacement;
+            }
+
+            var leadingTags = new StringBuilder();
+            var bodyTags = new StringBuilder();
+            var seenBodyChar = false;
+            var index = suffixStart;
+            while (index < suffixEnd)
+            {
+                var ch = source[index];
+                if (ch == '<')
+                {
+                    var closeIndex = source.IndexOf('>', index + 1, suffixEnd - index - 1);
+                    if (closeIndex > index)
+                    {
+                        var target = seenBodyChar ? bodyTags : leadingTags;
+                        target.Append(source, index, closeIndex - index + 1);
+                        index = closeIndex + 1;
+                        continue;
+                    }
+                }
+
+                if (!char.IsWhiteSpace(ch))
+                {
+                    seenBodyChar = true;
+                }
+
+                index++;
+            }
+
+            if (leadingTags.Length == 0 && bodyTags.Length == 0)
+            {
+                return replacement;
+            }
+
+            if (leadingTags.Length > 0 && replacement.Length > 0 && replacement[0] == ' ')
+            {
+                return " " + leadingTags + replacement[1..] + bodyTags;
+            }
+
+            return leadingTags.ToString() + replacement + bodyTags;
         }
 
         private static bool HasRenderedTextBefore(string source, int endExclusive)

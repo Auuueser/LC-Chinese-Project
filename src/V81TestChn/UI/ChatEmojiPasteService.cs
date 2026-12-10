@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Reflection;
 using System.Text;
 using HarmonyLib;
@@ -30,6 +31,7 @@ internal static class ChatEmojiPasteService
         var isTerminalInput = IsTerminalInput(inputField);
         if (Plugin.IsRuntimeShuttingDown ||
             inputField == null ||
+            inputField.readOnly ||
             !IsSupportedInputField(inputField) ||
             string.IsNullOrEmpty(input) ||
             (!isTerminalInput && HasCharacterValidation(inputField)) ||
@@ -51,7 +53,7 @@ internal static class ChatEmojiPasteService
         if (!isTerminalInput && inputField.characterLimit > 0)
         {
             var available = Math.Max(0, inputField.characterLimit - withoutSelection.Length);
-            paste = TruncateWithoutSplittingSurrogatePair(paste, available);
+            paste = TruncateAtTextElementBoundary(paste, available);
         }
 
         var updated = withoutSelection.Insert(selectionStart, paste);
@@ -653,7 +655,7 @@ internal static class ChatEmojiPasteService
         return filtered.ToString();
     }
 
-    internal static string TruncateWithoutSplittingSurrogatePair(string value, int maximumLength)
+    internal static string TruncateAtTextElementBoundary(string value, int maximumLength)
     {
         if (maximumLength <= 0)
         {
@@ -665,12 +667,45 @@ internal static class ChatEmojiPasteService
             return value;
         }
 
-        var length = maximumLength;
-        if (char.IsHighSurrogate(value[length - 1]))
+        // Unity's Mono can expose separate text elements for emoji modifiers,
+        // regional indicators and ZWJ sequences. Keep both the .NET text
+        // element boundary and the complete emoji boundary.
+        var elements = StringInfo.GetTextElementEnumerator(value);
+        var emojiEnd = 0;
+        var boundary = 0;
+        while (elements.MoveNext() && elements.ElementIndex <= maximumLength)
         {
-            length--;
+            var i = elements.ElementIndex;
+            if (i < emojiEnd) continue;
+            boundary = i;
+            emojiEnd = GetEmojiSequenceEnd(value, i);
         }
 
-        return value.Substring(0, length);
+        return value.Substring(0, boundary);
+    }
+
+    private static int GetEmojiSequenceEnd(string value, int start)
+    {
+        var end = start + ChatEmojiCatalog.ReadCodePoint(value, start, out var first);
+        if (ChatEmojiCatalog.TryMatchLongest(value, start, out var matched, out _))
+            end = start + matched;
+        else if (first is >= 0x1F1E6 and <= 0x1F1FF && end < value.Length)
+        {
+            var count = ChatEmojiCatalog.ReadCodePoint(value, end, out var second);
+            if (second is >= 0x1F1E6 and <= 0x1F1FF) end += count;
+        }
+        while (end < value.Length)
+        {
+            var size = ChatEmojiCatalog.ReadCodePoint(value, end, out var next);
+            if (next is 0xFE0E or 0xFE0F or >= 0x1F3FB and <= 0x1F3FF or >= 0xE0020 and <= 0xE007F)
+                end += size;
+            else if (next == 0x200D)
+            {
+                end += size;
+                if (end < value.Length) end += ChatEmojiCatalog.ReadCodePoint(value, end, out _);
+            }
+            else break;
+        }
+        return end;
     }
 }

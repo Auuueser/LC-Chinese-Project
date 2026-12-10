@@ -18,6 +18,7 @@ internal static class EnvironmentTextureLocalizationService
             int width,
             int height,
             bool precompressedBc1 = false,
+            bool precompressedBc1Patch = false,
             bool precompressedBc3 = false,
             bool precompressedBc7 = false,
             bool mipChain = true,
@@ -28,6 +29,7 @@ internal static class EnvironmentTextureLocalizationService
             Width = width;
             Height = height;
             PrecompressedBc1 = precompressedBc1;
+            PrecompressedBc1Patch = precompressedBc1Patch;
             PrecompressedBc3 = precompressedBc3;
             PrecompressedBc7 = precompressedBc7;
             MipChain = mipChain;
@@ -39,6 +41,7 @@ internal static class EnvironmentTextureLocalizationService
         public int Width { get; }
         public int Height { get; }
         public bool PrecompressedBc1 { get; }
+        public bool PrecompressedBc1Patch { get; }
         public bool PrecompressedBc3 { get; }
         public bool PrecompressedBc7 { get; }
         public bool MipChain { get; }
@@ -61,14 +64,16 @@ internal static class EnvironmentTextureLocalizationService
 
     private sealed class MaterialState
     {
-        public MaterialState(Material original, Material localized)
+        public MaterialState(Material original, Material localized, bool usesMainTexture)
         {
             Original = new WeakReference<Material>(original);
             Localized = localized;
+            UsesMainTexture = usesMainTexture;
         }
 
         public WeakReference<Material> Original { get; }
         public Material Localized { get; }
+        public bool UsesMainTexture { get; }
 
         public bool HasOriginal(Material material)
         {
@@ -137,16 +142,16 @@ internal static class EnvironmentTextureLocalizationService
             128),
         ["CompanyCruiserCombined4Diffuse 1"] = new TextureSpec(
             "CompanyCruiserCombined4Diffuse 1",
-            "CompanyCruiserDestroyedDiffuseLocalized.dxt1",
+            "CompanyCruiserDestroyedDiffuseLocalized.dxt1patch",
             4096,
             4096,
-            precompressedBc1: true),
+            precompressedBc1Patch: true),
         ["CompanyCruiserCombined4DiffuseDirtyV2"] = new TextureSpec(
             "CompanyCruiserCombined4DiffuseDirtyV2",
-            "CompanyCruiserIntactDiffuseLocalized.bc7",
+            "CompanyCruiserIntactDiffuseLocalized.dxt1patch",
             4096,
             4096,
-            precompressedBc7: true)
+            precompressedBc1Patch: true)
     };
 
     private static readonly Dictionary<string, Texture2D> LocalizedTextures = new(StringComparer.OrdinalIgnoreCase);
@@ -160,6 +165,7 @@ internal static class EnvironmentTextureLocalizationService
     private static Material? _fireExitHiddenMaterial;
     private static Mesh? _fireExitOverlayMesh;
     private static string _textureDirectory = string.Empty;
+    private static LocalizationLocale _cachedTextureLocale = LocalizationLocale.ZhCN;
     private static bool _initialized;
     private static EnvironmentLevelScan? _levelScan;
     private static RoundManager? _levelScanOwner;
@@ -170,8 +176,52 @@ internal static class EnvironmentTextureLocalizationService
     {
         CancelLevelScan();
         _textureDirectory = Path.Combine(pluginDir, "textures");
+        _cachedTextureLocale = LocaleService.CurrentLocale;
+        LocaleService.LocaleChanged -= OnLocaleChanged;
+        LocaleService.LocaleChanged += OnLocaleChanged;
         ObjectCleanupGate.Reset();
         _initialized = true;
+    }
+
+    private static void OnLocaleChanged(LocalizationLocale locale)
+    {
+        if (_cachedTextureLocale == locale)
+        {
+            return;
+        }
+
+        _cachedTextureLocale = locale;
+        var previous = new Dictionary<string, Texture2D>(LocalizedTextures, StringComparer.OrdinalIgnoreCase);
+        LocalizedTextures.Clear();
+        FailedTextures.Clear();
+        UnchangedMaterialIdsThisPass.Clear();
+        PruneDestroyedRendererStates();
+        PruneUnusedMaterialStates();
+        RefreshMaterialTextures(previous);
+        foreach (var texture in previous.Values) DestroyUnityObject(texture);
+
+        // Live fire-exit overlays share one material. Rebind its texture before
+        // releasing the previous one; an empty scene can load both lazily.
+        PruneDestroyedFireExitStates();
+        var oldLabel = _fireExitLabelTexture;
+        _fireExitLabelTexture = null;
+        if (FireExitStates.Count == 0)
+        {
+            DestroyUnityObject(_fireExitLabelMaterial);
+            _fireExitLabelMaterial = null;
+        }
+        else if (oldLabel != null && _fireExitLabelMaterial != null && _fireExitLabelMaterial.mainTexture == oldLabel)
+        {
+            var replacement = EnsureFireExitLabelTexture();
+            if (replacement != null) _fireExitLabelMaterial.mainTexture = replacement;
+            else
+            {
+                ReleaseFireExitOverlays();
+                DestroyUnityObject(_fireExitLabelMaterial);
+                _fireExitLabelMaterial = null;
+            }
+        }
+        DestroyUnityObject(oldLabel);
     }
 
     public static void ApplyShipEnvironment(StartOfRound? startOfRound)
@@ -357,6 +407,7 @@ internal static class EnvironmentTextureLocalizationService
 
     public static void Shutdown()
     {
+        LocaleService.LocaleChanged -= OnLocaleChanged;
         CancelLevelScan();
         foreach (var state in RendererStates.Values)
         {
@@ -364,7 +415,17 @@ internal static class EnvironmentTextureLocalizationService
             {
                 if (state.Renderer != null)
                 {
-                    state.Renderer.sharedMaterials = state.OriginalMaterials;
+                    var materials = state.Renderer.sharedMaterials;
+                    bool changed = false;
+                    for (var i = 0; i < Math.Min(materials.Length, state.OriginalMaterials.Length); i++)
+                    {
+                        var original = state.OriginalMaterials[i];
+                        if (original == null || !MaterialStates.TryGetValue(original.GetInstanceID(), out var owned) ||
+                            materials[i] != owned.Localized) continue;
+                        materials[i] = original;
+                        changed = true;
+                    }
+                    if (changed) state.Renderer.sharedMaterials = materials;
                 }
             }
             catch
@@ -374,24 +435,7 @@ internal static class EnvironmentTextureLocalizationService
         }
 
         RendererStates.Clear();
-        foreach (var state in FireExitStates.Values)
-        {
-            try
-            {
-                if (state.Renderer != null)
-                {
-                    state.Renderer.sharedMaterials = state.OriginalMaterials;
-                }
-            }
-            catch
-            {
-                // Unity objects may already be tearing down; restoration is best-effort.
-            }
-
-            DestroyUnityObject(state.Overlay);
-        }
-
-        FireExitStates.Clear();
+        ReleaseFireExitOverlays();
         foreach (var state in MaterialStates.Values)
         {
             DestroyUnityObject(state.Localized);
@@ -419,6 +463,24 @@ internal static class EnvironmentTextureLocalizationService
         _textureDirectory = string.Empty;
         ObjectCleanupGate.Reset();
         _initialized = false;
+    }
+
+    private static void ReleaseFireExitOverlays()
+    {
+        foreach (var state in FireExitStates.Values)
+        {
+            if (state.Renderer != null)
+            {
+                var materials = state.Renderer.sharedMaterials;
+                if (materials.Length > 2 && materials[2] == _fireExitHiddenMaterial)
+                {
+                    materials[2] = state.OriginalMaterials[2];
+                    state.Renderer.sharedMaterials = materials;
+                }
+            }
+            DestroyUnityObject(state.Overlay);
+        }
+        FireExitStates.Clear();
     }
 
     public static void OnSceneUnloaded()
@@ -527,12 +589,17 @@ internal static class EnvironmentTextureLocalizationService
 
     private static Texture2D? EnsureFireExitLabelTexture()
     {
+        if (_cachedTextureLocale != LocaleService.CurrentLocale)
+        {
+            OnLocaleChanged(LocaleService.CurrentLocale);
+        }
+
         if (_fireExitLabelTexture != null)
         {
             return _fireExitLabelTexture;
         }
 
-        var path = Path.Combine(_textureDirectory, FireExitLabelFileName);
+        var path = LocaleService.ResolveTexturePathInDirectory(_textureDirectory, FireExitLabelFileName);
         try
         {
             var file = new FileInfo(path);
@@ -750,6 +817,7 @@ internal static class EnvironmentTextureLocalizationService
             changed = true;
         }
 
+        bool usesMainTexture = false;
         if (!changed &&
             original.HasProperty("_MainTex") &&
             TryResolveSpec(original.mainTexture, out var mainSpec))
@@ -762,6 +830,7 @@ internal static class EnvironmentTextureLocalizationService
                     mainTexture = texture
                 };
                 changed = true;
+                usesMainTexture = true;
             }
         }
 
@@ -783,13 +852,17 @@ internal static class EnvironmentTextureLocalizationService
             DestroyUnityObject(stale.Localized);
         }
 
-        MaterialStates[materialId] = new MaterialState(original, localized);
+        MaterialStates[materialId] = new MaterialState(original, localized, usesMainTexture);
         return localized;
     }
 
     private static Texture2D? EnsureTextureLoaded(TextureSpec spec, Texture? originalTexture)
     {
         if (spec.IsItem && !ItemTextureSettings.Enabled) return null;
+        if (_cachedTextureLocale != LocaleService.CurrentLocale)
+        {
+            OnLocaleChanged(LocaleService.CurrentLocale);
+        }
         if (LocalizedTextures.TryGetValue(spec.OriginalName, out var existing))
         {
             return existing;
@@ -800,7 +873,7 @@ internal static class EnvironmentTextureLocalizationService
             return null;
         }
 
-        var path = Path.Combine(_textureDirectory, spec.FileName);
+        var path = LocaleService.ResolveTexturePathInDirectory(_textureDirectory, spec.FileName);
         Texture2D? texture = null;
         try
         {
@@ -811,13 +884,26 @@ internal static class EnvironmentTextureLocalizationService
             }
 
             if (file.Length <= 0 ||
-                (!spec.PrecompressedBc1 && !spec.PrecompressedBc3 && !spec.PrecompressedBc7 &&
+                (!spec.PrecompressedBc1 && !spec.PrecompressedBc1Patch && !spec.PrecompressedBc3 && !spec.PrecompressedBc7 &&
                  file.Length > MaxTextureFileBytes))
             {
                 throw new InvalidDataException($"invalid file size ({file.Length} bytes)");
             }
 
-            if (spec.PrecompressedBc1)
+            if (spec.PrecompressedBc1Patch)
+            {
+                texture = PrecompressedTextureLoader.LoadBc1Patch(
+                    path,
+                    originalTexture as Texture2D,
+                    spec.Width,
+                    spec.Height,
+                    out var error);
+                if (texture == null)
+                {
+                    throw new InvalidDataException(error ?? "precompressed BC1 GPU patch load failed");
+                }
+            }
+            else if (spec.PrecompressedBc1)
             {
                 texture = PrecompressedTextureLoader.LoadBc1(
                     path,
@@ -919,24 +1005,41 @@ internal static class EnvironmentTextureLocalizationService
     internal static void RefreshItemTextures()
     {
         UnchangedMaterialIdsThisPass.Clear();
+        RefreshMaterialTextures(null);
+    }
+
+    // A locale change replaces every owned texture. An item toggle only
+    // claims native item slots on enable or relinquishes owned slots on disable.
+    private static void RefreshMaterialTextures(Dictionary<string, Texture2D>? previousLocale)
+    {
         foreach (var state in MaterialStates.Values)
         {
             if (state.Localized == null || !state.Original.TryGetTarget(out var original) || original == null) continue;
+            if (state.UsesMainTexture)
+                RefreshTextureSlot(original, state.Localized, null, previousLocale);
             foreach (var property in TexturePropertyNames)
-            {
-                if (!original.HasProperty(property)) continue;
-                var native = original.GetTexture(property);
-                if (!TryResolveSpec(native, out var spec) || !spec.IsItem) continue;
-                var current = state.Localized.GetTexture(property);
-                if (ItemTextureSettings.Enabled && current == native)
-                {
-                    var translated = EnsureTextureLoaded(spec, native);
-                    if (translated != null) state.Localized.SetTexture(property, translated);
-                }
-                else if (!ItemTextureSettings.Enabled && LocalizedTextures.TryGetValue(spec.OriginalName, out var previous) && current == previous)
-                    state.Localized.SetTexture(property, native);
-            }
+                if (original.HasProperty(property))
+                    RefreshTextureSlot(original, state.Localized, property, previousLocale);
         }
+    }
+
+    private static void RefreshTextureSlot(Material original, Material localized, string? property,
+        Dictionary<string, Texture2D>? previousLocale)
+    {
+        var native = property == null ? original.mainTexture : original.GetTexture(property);
+        if (!TryResolveSpec(native, out var spec) || (previousLocale == null && !spec.IsItem)) return;
+        var current = property == null ? localized.mainTexture : localized.GetTexture(property);
+        var enablingItem = previousLocale == null && ItemTextureSettings.Enabled;
+        if (enablingItem)
+        {
+            if (current != native) return;
+        }
+        else if (!(previousLocale ?? LocalizedTextures).TryGetValue(spec.OriginalName, out var owned) || current != owned)
+            return;
+
+        var next = EnsureTextureLoaded(spec, native) ?? native;
+        if (property == null) localized.mainTexture = next;
+        else localized.SetTexture(property, next);
     }
 
     private static bool TryResolveSpec(Texture? texture, out TextureSpec spec)

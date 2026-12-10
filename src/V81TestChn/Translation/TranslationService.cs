@@ -71,6 +71,9 @@ internal static partial class TranslationService
 
     private static readonly Dictionary<string, string> ExactMap = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> ExactMapIgnoreCase = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, Dictionary<string, string>> ContextualExactMap = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, Dictionary<string, string>> ContextualExactMapIgnoreCase = new(StringComparer.OrdinalIgnoreCase);
+    private static int _contextualEntryCount;
     private static readonly List<KeyValuePair<string, string>> CompositeEntries = new();
     private static readonly List<RegexEntry> RegexEntries = new();
     private static readonly HashSet<string> RegexPatternSet = new(StringComparer.Ordinal);
@@ -86,6 +89,7 @@ internal static partial class TranslationService
     private static ConfigEntry<string>? _temperatureUnit;
     private static ConfigEntry<bool>? _logKnownDynamicHits;
     private static int _knownDynamicHitLogCount;
+    private static string? _lastPluginDir;
     [ThreadStatic]
     private static bool _suppressKnownDynamicHitLog;
     private static readonly Regex ControlTipItemNameRegex = new(
@@ -93,7 +97,7 @@ internal static partial class TranslationService
         RegexOptions.IgnoreCase | RegexOptions.Compiled,
         RegexTimeout);
     private static readonly Regex HighFeverFahrenheitRegex = new(
-        @"^(?<prefix>\s*)HIGH\s+FEVER\s+DETECTED!\s+REACHING\s+(?<fahrenheit>-?\d+)°F(?<suffix>\s*)$",
+        @"^(?<prefix>\s*)HIGH\s+FEVER\s+DETECTED!+\s+REACHING\s+(?<fahrenheit>-?\d+(?:\.\d+)?)\s*°\s*F(?<suffix>\s*)$",
         RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled | RegexOptions.CultureInvariant,
         RegexTimeout);
     private static readonly Regex AirFilterHealthRiskRegex = new(
@@ -157,10 +161,10 @@ internal static partial class TranslationService
         "1      36   Jos912      H515\n" +
         "0\n";
     private const string BootSplashLocalizedText =
-        "<line-height=90%>      BG IG, \u7cfb\u7edf\u6cd5\u6848\u76df\u53cb\n" +
+        "<line-height=90%>      BG IG\uff0cSystem-Act \u76df\u53cb\n" +
         "      \u7248\u6743\u6240\u6709 (C) 2084-2108, Halden Electronics Inc.\n" +
         "\n" +
-        "CPU \u7c7b\u578b     :     BORSON 300 CPU at 2500 MHz\n" +
+        "CPU \u7c7b\u578b     :     BORSON 300 CPU\uff0c2500 MHz\n" +
         "\u5185\u5b58\u6d4b\u8bd5     :     4521586K OK\n" +
         "\n" +
         "\u542f\u52a8 Distributioner \u5e94\u7528 v0.04\n" +
@@ -212,8 +216,8 @@ internal static partial class TranslationService
         ["> STORE"] = "> \u5546\u5e97 \u3008Store\u3009",
         [">BESTIARY"] = ">\u56fe\u9274 \u3008Bestiary\u3009",
         ["BESTIARY"] = ">\u56fe\u9274 \u3008Bestiary\u3009",
-        [">STORAGE"] = ">\u50a8\u5b58 \u3008Storage\u3009",
-        ["> STORAGE"] = "> \u50a8\u5b58 \u3008Storage\u3009",
+        [">STORAGE"] = ">\u4ed3\u5e93 \u3008Storage\u3009",
+        ["> STORAGE"] = "> \u4ed3\u5e93 \u3008Storage\u3009",
         [">OTHER"] = ">\u5176\u4ed6 \u3008Other\u3009",
         ["> OTHER"] = "> \u5176\u4ed6 \u3008Other\u3009"
     };
@@ -225,68 +229,44 @@ internal static partial class TranslationService
         ["To order any item, use the word BUY."] = "输入 BUY 即可订购物品。",
         ["This selection rotates per-quota. Be sure to check back next week!"] = "可选服装每个配额周期轮换一次。记得下周再来看看！",
         ["Welcome to the FORTUNE-9 OS"] = "\u6b22\u8fce\u4f7f\u7528 FORTUNE-9 OS",
-        ["Courtesy of the Company"] = "\u7531\u516c\u53f8\u63d0\u4f9b",
         ["Type \"Help\" for a list of commands."] = "\u8f93\u5165 \"Help\" \u67e5\u770b\u547d\u4ee4\u5217\u8868\u3002",
         ["Welcome to the Company store"] = "\u6b22\u8fce\u6765\u5230\u516c\u53f8\u5546\u5e97\u3002",
-        ["Welcome to the Company store."] = "\u6b22\u8fce\u6765\u5230\u516c\u53f8\u5546\u5e97\u3002",
-        ["Good luck."] = "\u795d\u4f60\u597d\u8fd0\u3002",
-        ["Use words BUY and INFO on any item."] = "\u53ef\u5bf9\u4efb\u610f\u5546\u54c1\u4f7f\u7528 BUY \u548c INFO \u547d\u4ee4\u3002",
-        ["Order tools in bulk by typing a number."] = "\u8f93\u5165\u6570\u91cf\u5373\u53ef\u6279\u91cf\u8d2d\u4e70\u5de5\u5177\u3002",
-        ["The selection of ship decor rotates per-quota. Be"] = "\u98de\u8239\u88c5\u9970\u7684\u5546\u54c1\u4f1a\u6309\u914d\u989d\u5468\u671f\u8f6e\u6362\u3002",
-        ["sure to check back next week:"] = "\u8bb0\u5f97\u4e0b\u5468\u518d\u6765\u67e5\u770b\uff1a",
-        ["To see the company store's selection of useful items."] = "\u8f93\u5165\u4ee5\u67e5\u770b\u516c\u53f8\u5546\u5e97\u7684\u5b9e\u7528\u7269\u54c1\u5217\u8868\u3002",
-        ["To see the company store's selection of useful items"] = "\u8f93\u5165\u4ee5\u67e5\u770b\u516c\u53f8\u5546\u5e97\u7684\u5b9e\u7528\u7269\u54c1\u5217\u8868\u3002",
-        ["To see the list of moons the autopilot can route to."] = "\u8f93\u5165\u4ee5\u67e5\u770b\u81ea\u52a8\u9a7e\u9a76\u7cfb\u7edf\u53ef\u5230\u8fbe\u7684\u536b\u661f\u5217\u8868\u3002",
-        ["To see the list of moons the autopilot can route to"] = "\u8f93\u5165\u4ee5\u67e5\u770b\u81ea\u52a8\u9a7e\u9a76\u7cfb\u7edf\u53ef\u5230\u8fbe\u7684\u536b\u661f\u5217\u8868\u3002",
-        ["To access objects placed into storage."] = "\u8f93\u5165\u4ee5\u8bbf\u95ee\u5df2\u653e\u5165\u50a8\u5b58\u533a\u7684\u7269\u54c1\u3002",
-        ["To access objects placed into storage"] = "\u8f93\u5165\u4ee5\u8bbf\u95ee\u5df2\u653e\u5165\u50a8\u5b58\u533a\u7684\u7269\u54c1\u3002",
-        ["To see the list of other commands."] = "\u8f93\u5165\u4ee5\u67e5\u770b\u5176\u4ed6\u547d\u4ee4\u5217\u8868\u3002",
-        ["To see the list of other commands"] = "\u8f93\u5165\u4ee5\u67e5\u770b\u5176\u4ed6\u547d\u4ee4\u5217\u8868\u3002",
-        ["To see the list of wildlife on record."] = "\u8f93\u5165\u4ee5\u67e5\u770b\u5df2\u8bb0\u5f55\u7684\u751f\u7269\u5217\u8868\u3002",
-        ["To see the list of wildlife on record"] = "\u8f93\u5165\u4ee5\u67e5\u770b\u5df2\u8bb0\u5f55\u7684\u751f\u7269\u5217\u8868\u3002",
-        ["To read a log, use keyword \"VIEW\" before its name."] = "\u8981\u9605\u8bfb\u65e5\u5fd7\uff0c\u8bf7\u5728\u540d\u79f0\u524d\u8f93\u5165\u5173\u952e\u5b57 \"VIEW\"\u3002",
-        ["Welcome to the exomoons catalogue."] = "\u6b22\u8fce\u67e5\u9605\u5916\u536b\u661f\u76ee\u5f55\u3002",
-        ["Welcome to the exomoons catalogue"] = "\u6b22\u8fce\u67e5\u9605\u5916\u536b\u661f\u76ee\u5f55\u3002",
-        ["To route the autopilot to a moon, use the word ROUTE."] = "\u8981\u5c06\u81ea\u52a8\u9a7e\u9a76\u5bfc\u822a\u81f3\u67d0\u4e2a\u536b\u661f\uff0c\u8bf7\u4f7f\u7528 ROUTE \u6307\u4ee4\u3002",
-        ["To route the autopilot to a moon, use the word ROUTE"] = "\u8981\u5c06\u81ea\u52a8\u9a7e\u9a76\u5bfc\u822a\u81f3\u67d0\u4e2a\u536b\u661f\uff0c\u8bf7\u4f7f\u7528 ROUTE \u6307\u4ee4\u3002",
-        ["To route the autopilot to a moon, use the word"] = "\u8981\u5c06\u81ea\u52a8\u9a7e\u9a76\u5bfc\u822a\u81f3\u67d0\u4e2a\u536b\u661f\uff0c\u8bf7\u4f7f\u7528\u6307\u4ee4",
+        ["The selection of ship decor rotates per-quota. Be"] = "飞船装饰每轮配额周期轮换一次。",
+        ["sure to check back next week:"] = "下周记得再来看看：",
+        ["To see the company store's selection of useful items"] = "查看公司商店的实用物品列表。",
+        ["To see the list of moons the autopilot can route to"] = "查看自动驾驶可前往的星球列表。",
+        ["To access objects placed into storage"] = "查看已存入仓库的物品。",
+        ["To see the list of other commands."] = "查看其他命令列表。",
+        ["To see the list of other commands"] = "查看其他命令列表。",
+        ["To see the list of wildlife on record"] = "查看已记录的生物列表。",
+        ["To read a log, use keyword \"VIEW\" before its name."] = "要阅读日志，请在名称前输入关键字 \"VIEW\"。",
+        ["Welcome to the exomoons catalogue"] = "欢迎查阅星球目录。",
+        ["To route the autopilot to a moon, use the word ROUTE."] = "\u8981\u5c06\u81ea\u52a8\u9a7e\u9a76\u5bfc\u822a\u81f3\u67d0\u4e2a\u661f\u7403\uff0c\u8bf7\u4f7f\u7528 ROUTE \u6307\u4ee4\u3002",
+        ["To route the autopilot to a moon, use the word ROUTE"] = "\u8981\u5c06\u81ea\u52a8\u9a7e\u9a76\u5bfc\u822a\u81f3\u67d0\u4e2a\u661f\u7403\uff0c\u8bf7\u4f7f\u7528 ROUTE \u6307\u4ee4\u3002",
+        ["To route the autopilot to a moon, use the word"] = "\u8981\u5c06\u81ea\u52a8\u9a7e\u9a76\u5bfc\u822a\u81f3\u67d0\u4e2a\u661f\u7403\uff0c\u8bf7\u4f7f\u7528\u6307\u4ee4",
         ["ROUTE."] = "ROUTE\u3002",
         ["INFO."] = "INFO\u3002",
-        ["To learn about any moon, use the word INFO."] = "\u8981\u4e86\u89e3\u4efb\u610f\u536b\u661f\uff0c\u8bf7\u4f7f\u7528 INFO \u6307\u4ee4\u3002",
-        ["To learn about any moon, use the word INFO"] = "\u8981\u4e86\u89e3\u4efb\u610f\u536b\u661f\uff0c\u8bf7\u4f7f\u7528 INFO \u6307\u4ee4\u3002",
-        ["To learn about any moon, use INFO."] = "\u8981\u4e86\u89e3\u4efb\u610f\u536b\u661f\uff0c\u8bf7\u4f7f\u7528 INFO \u6307\u4ee4\u3002",
-        ["To learn about any moon, use INFO"] = "\u8981\u4e86\u89e3\u4efb\u610f\u536b\u661f\uff0c\u8bf7\u4f7f\u7528 INFO \u6307\u4ee4\u3002",
-        ["Do you want to route the autopilot to the Company building?"] = "\u662f\u5426\u5c06\u81ea\u52a8\u9a7e\u9a76\u5bfc\u822a\u81f3\u516c\u53f8\u5927\u697c\uff1f",
+        ["To learn about any moon, use the word INFO."] = "\u8981\u4e86\u89e3\u4efb\u610f\u661f\u7403\uff0c\u8bf7\u4f7f\u7528 INFO \u6307\u4ee4\u3002",
+        ["To learn about any moon, use the word INFO"] = "\u8981\u4e86\u89e3\u4efb\u610f\u661f\u7403\uff0c\u8bf7\u4f7f\u7528 INFO \u6307\u4ee4\u3002",
+        ["To learn about any moon, use INFO."] = "\u8981\u4e86\u89e3\u4efb\u610f\u661f\u7403\uff0c\u8bf7\u4f7f\u7528 INFO \u6307\u4ee4\u3002",
+        ["To learn about any moon, use INFO"] = "\u8981\u4e86\u89e3\u4efb\u610f\u661f\u7403\uff0c\u8bf7\u4f7f\u7528 INFO \u6307\u4ee4\u3002",
         ["Do you want to route the autopilot to the Company"] = "\u662f\u5426\u5c06\u81ea\u52a8\u9a7e\u9a76\u5bfc\u822a\u81f3\u516c\u53f8",
         ["building?"] = "\u5927\u697c\uff1f",
-        ["Happy [currentDay]."] = "\u4eca\u5929\u662f [currentDay]\u3002",
-        ["Sent transmission."] = "\u5df2\u53d1\u9001\u4f20\u8f93\u3002",
+        ["Happy [currentDay]."] = "\u795d\u4f60 [currentDay] \u6109\u5feb\u3002",
         ["Entered broadcast code."] = "\u5df2\u8f93\u5165\u5e7f\u64ad\u4ee3\u7801\u3002",
         ["Switched radar to player."] = "\u5df2\u5c06\u96f7\u8fbe\u5207\u6362\u5230\u73a9\u5bb6\u3002",
-        ["Switching radar cam view."] = "\u6b63\u5728\u5207\u6362\u96f7\u8fbe\u6444\u50cf\u5934\u89c6\u89d2\u3002",
         ["Toggling radar cam"] = "\u6b63\u5728\u5207\u6362\u96f7\u8fbe\u6444\u50cf\u5934\u3002",
-        ["Cancelled ejection sequence."] = "\u5df2\u53d6\u6d88\u5f39\u5c04\u5e8f\u5217\u3002",
-        ["Cancelled order."] = "\u5df2\u53d6\u6d88\u8ba2\u5355\u3002",
-        ["Cannot return from storage while the ship is landing or leaving."] = "\u98de\u8239\u6b63\u5728\u964d\u843d\u6216\u79bb\u5f00\u65f6\uff0c\u65e0\u6cd5\u4ece\u4ed3\u50a8\u53d6\u56de\u7269\u54c1\u3002",
+        ["Cannot return from storage while the ship is landing or leaving."] = "\u98de\u8239\u6b63\u5728\u964d\u843d\u6216\u79bb\u5f00\u65f6\uff0c\u65e0\u6cd5\u4ece\u4ed3\u5e93\u53d6\u56de\u7269\u54c1\u3002",
         ["Our contractors enjoy fast, free shipping while on the job! Any purchased items will arrive hourly at your approximate location."] = "\u6211\u4eec\u7684\u627f\u5305\u5546\u5728\u5de5\u4f5c\u671f\u95f4\u4eab\u6709\u5feb\u901f\u514d\u8d39\u914d\u9001\u670d\u52a1\uff0c\u5df2\u8d2d\u7269\u54c1\u4f1a\u6309\u5c0f\u65f6\u9001\u8fbe\u4f60\u5927\u81f4\u6240\u5728\u4f4d\u7f6e\u3002",
         ["There was no action supplied with the word."] = "\u8be5\u5355\u8bcd\u672a\u63d0\u4f9b\u5bf9\u5e94\u52a8\u4f5c\u3002",
         ["There was no object supplied with the action, or your word was typed incorrectly or does not exist."] = "\u672a\u4e3a\u8be5\u52a8\u4f5c\u63d0\u4f9b\u5bf9\u8c61\uff0c\u6216\u4f60\u8f93\u5165\u7684\u5355\u8bcd\u6709\u8bef\u6216\u4e0d\u5b58\u5728\u3002",
         ["This action was not compatible with this object."] = "\u8be5\u52a8\u4f5c\u4e0e\u5f53\u524d\u5bf9\u8c61\u4e0d\u517c\u5bb9\u3002",
         ["An error occured! Try again."] = "\u53d1\u751f\u9519\u8bef\uff0c\u8bf7\u91cd\u8bd5\u3002",
-        ["The autopilot ship is already orbiting this moon!"] = "\u81ea\u52a8\u9a7e\u9a76\u98de\u8239\u5df2\u7ecf\u5728\u8fd9\u9897\u536b\u661f\u7684\u8f68\u9053\u4e0a\uff01",
+        ["The autopilot ship is already orbiting this moon!"] = "\u81ea\u52a8\u9a7e\u9a76\u98de\u8239\u5df2\u7ecf\u5728\u8fd9\u9897\u661f\u7403\u7684\u8f68\u9053\u4e0a\uff01",
         ["To purchase decorations, the ship cannot be landed."] = "\u8d2d\u4e70\u88c5\u9970\u65f6\uff0c\u98de\u8239\u4e0d\u80fd\u5904\u4e8e\u7740\u9646\u72b6\u6001\u3002",
-        ["You have cancelled the order."] = "\u4f60\u5df2\u53d6\u6d88\u8ba2\u5355\u3002",
-        ["You selected the Challenge Moon save file. You can't route to another moon during the challenge."] = "\u4f60\u9009\u62e9\u4e86\u6311\u6218\u536b\u661f\u5b58\u6863\u3002\u5728\u6311\u6218\u671f\u95f4\u65e0\u6cd5\u5207\u6362\u822a\u7ebf\u5230\u5176\u4ed6\u536b\u661f\u3002",
-        ["Press [B] to rearrange objects in your ship and [V] to confirm."] = "\u6309 [B] \u5728\u98de\u8239\u5185\u6574\u7406\u7269\u54c1\uff0c\u6309 [V] \u786e\u8ba4\u3002",
-        ["Press [B] to rearrange fish in your ship and [V] to confirm."] = "\u6309 [B] \u5728\u98de\u8239\u5185\u6574\u7406\u91d1\u9c7c\uff0c\u6309 [V] \u786e\u8ba4\u3002",
-        ["Press the button to activate the teleporter. It will teleport whoever is currently being monitored on the ship's radar. You will not be able to keep any of your held items through the teleport. It takes about 10 seconds to recharge."] = "\u6309\u4e0b\u6309\u94ae\u5373\u53ef\u542f\u52a8\u4f20\u9001\u5668\u3002\u5b83\u4f1a\u4f20\u9001\u5f53\u524d\u5728\u98de\u8239\u96f7\u8fbe\u76d1\u89c6\u4e2d\u7684\u76ee\u6807\u3002\u4f20\u9001\u8fc7\u7a0b\u4e2d\u5c06\u65e0\u6cd5\u4fdd\u7559\u624b\u6301\u7269\u54c1\u3002\u51b7\u5374\u65f6\u95f4\u7ea6 10 \u79d2\u3002",
-        ["Use the light switch to enable cozy lights."] = "\u4f7f\u7528\u706f\u5149\u5f00\u5173\u542f\u7528\u6e29\u99a8\u706f\u4e32\u3002",
-        ["Use the light switch to enable the disco."] = "\u4f7f\u7528\u706f\u5149\u5f00\u5173\u542f\u7528\u8fea\u65af\u79d1\u7403\u3002",
-        ["Your electric chair can be activated by any powerful source of voltage!"] = "\u7535\u6905\u53ef\u7531\u4efb\u4f55\u5f3a\u5927\u7535\u538b\u6e90\u6fc0\u6d3b\uff01",
-        ["Hold the cord to activate the loud horn."] = "\u62c9\u4f4f\u7ef3\u7d22\u5373\u53ef\u542f\u52a8\u626c\u58f0\u5587\u53ed\u3002",
-        ["The signal transmitter can be activated with the \"transmit\" command followed by any message under 10 letters."] = "\u4fe1\u53f7\u53d1\u9001\u5668\u53ef\u901a\u8fc7 \"transmit\" \u547d\u4ee4\u6fc0\u6d3b\uff0c\u540e\u63a5\u4e0d\u8d85\u8fc7 10 \u4e2a\u5b57\u7b26\u7684\u6d88\u606f\u3002",
-        ["Press the button and step onto the inverse teleporter while it activates."] = "\u542f\u52a8\u65f6\u6309\u4e0b\u6309\u94ae\u5e76\u8e0f\u4e0a\u9006\u5411\u4f20\u9001\u5668\u3002",
-        ["The most advanced map device, using light-detection and ranging to give you an overhead view of your surroundings."] = "\u6700\u5148\u8fdb\u7684\u5730\u56fe\u8bbe\u5907\uff0c\u5229\u7528\u5149\u63a2\u6d4b\u4e0e\u6d4b\u8ddd\u6280\u672f\u4ece\u4e0a\u65b9\u663e\u793a\u5468\u56f4\u73af\u5883\u3002",
+        ["You selected the Challenge Moon save file. You can't route to another moon during the challenge."] = "\u4f60\u9009\u62e9\u4e86\u6311\u6218\u661f\u7403\u5b58\u6863\u3002\u5728\u6311\u6218\u671f\u95f4\u65e0\u6cd5\u5207\u6362\u822a\u7ebf\u5230\u5176\u4ed6\u661f\u7403\u3002",
+        ["Press the button to activate the teleporter. It will teleport whoever is currently being monitored on the ship's radar. You will not be able to keep any of your held items through the teleport. It takes about 10 seconds to recharge."] = "按下按钮即可启动传送器。它会传送当前在飞船雷达监视中的目标。传送过程中将无法保留手持物品。冷却时间约 10 秒。",
+        ["The signal transmitter can be activated with the \"transmit\" command followed by any message under 10 letters."] = "信号翻译器可通过 \"transmit\" 命令激活，后接不超过 10 个字符的消息。",
         ["To scan for the number of items left on the current planet"] = "\u626b\u63cf\u5f53\u524d\u661f\u7403\u4e0a\u5269\u4f59\u7269\u54c1\u7684\u6570\u91cf\u3002"
     };
     private static readonly Dictionary<string, string> ControlTipActionEntries = new(StringComparer.OrdinalIgnoreCase)
@@ -295,12 +275,13 @@ internal static partial class TranslationService
         ["Beam up"] = "\u4f20\u9001\u56de\u6765",
         ["Beam out"] = "\u4f20\u9001\u51fa\u53bb",
         ["Charge item"] = "\u7ed9\u7269\u54c1\u5145\u7535",
-        ["Check bag"] = "\u68c0\u67e5\u80cc\u5305",
+        ["Check bag"] = "\u67e5\u770b\u8170\u5305",
         ["Chop"] = "\u5288\u780d",
         ["Close door"] = "\u5173\u95e8",
         ["Confirm"] = "\u786e\u8ba4",
+        ["Cooling down"] = "\u51b7\u5374\u4e2d",
         ["Drive"] = "\u9a7e\u9a76",
-        ["Empty Bag"] = "\u6e05\u7a7a\u80cc\u5305",
+        ["Empty Bag"] = "\u6e05\u7a7a\u8170\u5305",
         ["Climb"] = "\u6500\u722c",
         ["CCW"] = "\u9006\u65f6\u9488",
         ["Disable speaker"] = "\u5173\u95ed\u626c\u58f0\u5668",
@@ -321,6 +302,7 @@ internal static partial class TranslationService
         ["Inspect"] = "\u67e5\u770b",
         ["Inspect map"] = "\u67e5\u770b\u5730\u56fe",
         ["Lift glass"] = "\u62ac\u8d77\u73bb\u7483\u7f69",
+        ["Locked"] = "\u5df2\u9501\u5b9a",
         ["Open"] = "\u6253\u5f00",
         ["Open door"] = "\u5f00\u95e8",
         ["Open gift"] = "\u6253\u5f00\u793c\u7269",
@@ -328,7 +310,7 @@ internal static partial class TranslationService
         ["Open trunk"] = "\u6253\u5f00\u540e\u8231",
         ["Open/shut hood"] = "\u5f00\u5173\u5f15\u64ce\u76d6",
         ["Park"] = "\u505c\u8f66",
-        ["Ping"] = "\u53d1\u9001 ping",
+        ["Ping"] = "\u53d1\u9001\u63d0\u793a\u97f3",
         ["Place item"] = "\u653e\u7f6e\u7269\u54c1",
         ["Place on door"] = "\u8d34\u5230\u95e8\u4e0a",
         ["Play record"] = "\u64ad\u653e\u5531\u7247",
@@ -347,7 +329,7 @@ internal static partial class TranslationService
         ["Reload / Check ammo"] = "\u88c5\u586b / \u68c0\u67e5\u5f39\u836f",
         ["Remove key"] = "\u53d6\u4e0b\u94a5\u5319",
         ["Reverse"] = "\u5012\u8f66",
-        ["Ring bell"] = "\u6309\u94c3",
+        ["Ring bell"] = "\u6447\u94c3",
         ["Rock"] = "\u6447\u52a8",
         ["Rotate"] = "\u65cb\u8f6c\u7269\u4f53",
         ["Scan for threat"] = "\u626b\u63cf\u5a01\u80c1",
@@ -364,15 +346,15 @@ internal static partial class TranslationService
         ["Sync emote"] = "\u540c\u6b65\u52a8\u4f5c",
         ["Switch light"] = "\u5207\u6362\u706f\u5149",
         ["Switch lights"] = "\u5207\u6362\u706f\u5149",
-        ["Switch TV"] = "\u5207\u6362\u7535\u89c6",
-        ["Switch water"] = "\u6253\u5f00\u6c34\u9f99\u5934",
-        ["Swing hammer"] = "\u6325\u52a8\u9524\u51fb",
+        ["Switch TV"] = "\u5f00\u5173\u7535\u89c6",
+        ["Switch water"] = "\u5f00\u5173\u6c34\u6d41",
+        ["Swing hammer"] = "\u6325\u52a8\u9524\u5b50",
         ["Swing shovel"] = "\u6325\u52a8\u94f2\u5b50",
         ["Swing sign"] = "\u6325\u52a8\u6807\u724c",
         ["Swing"] = "\u6325\u52a8",
         ["Take TZP"] = "\u5438\u5165 TZP",
         ["Tell autopilot ship to leave early"] = "\u547d\u4ee4\u81ea\u52a8\u9a7e\u9a76\u98de\u8239\u63d0\u524d\u79bb\u5f00",
-        ["The safety is off"] = "\u4fdd\u9669\u5df2\u5173\u95ed",
+        ["The safety is off"] = "\u4fdd\u9669\u5df2\u89e3\u9664",
         ["The safety is on"] = "\u4fdd\u9669\u5df2\u5f00\u542f",
         ["Throw"] = "\u629b\u51fa",
         ["Throw grenade"] = "投掷眩晕手雷",
@@ -381,19 +363,20 @@ internal static partial class TranslationService
         ["Toggle light"] = "\u5207\u6362\u706f\u5149",
         ["Toggle music"] = "\u5207\u6362\u97f3\u4e50",
         ["Toss egg"] = "\u63b7\u51fa\u86cb",
-        ["Turn on booster"] = "\u542f\u52a8\u52a9\u63a8\u5668",
+        ["Turn on booster"] = "\u5f00\u542f\u96f7\u8fbe\u4fe1\u6807",
         ["Turn on/off"] = "\u5f00\u5173",
-        ["Turn on"] = "\u5f00\u542f\u8bbe\u5907",
-        ["Turn safety off"] = "\u5173\u95ed\u4fdd\u9669",
+        ["Turn on"] = "\u5f00\u542f",
+        ["Turn safety off"] = "\u89e3\u9664\u4fdd\u9669",
+        ["Turn safety on"] = "\u5f00\u542f\u4fdd\u9669",
         ["Update map"] = "\u66f4\u65b0\u5730\u56fe",
         ["Use airhorn"] = "\u4f7f\u7528\u6c14\u5587\u53ed",
         ["Use binoculars"] = "\u4f7f\u7528\u671b\u8fdc\u955c",
         ["Use item"] = "\u4f7f\u7528\u7269\u54c1",
         ["Use bin"] = "\u4f7f\u7528\u5783\u573e\u7bb1",
-        ["Use cabinet"] = "\u4f7f\u7528\u67dc\u5b50",
+        ["Use cabinet"] = "\u4f7f\u7528\u67dc\u95e8",
         ["Use cash register"] = "\u4f7f\u7528\u6536\u94f6\u673a",
         ["Use DIY-Flashbang"] = "\u4f7f\u7528\u81ea\u5236\u95ea\u5149\u5f39",
-        ["Use drawer"] = "\u4f7f\u7528\u62bd\u5c49",
+        ["Use drawer"] = "\u4f7f\u7528\u67dc\u95e8",
         ["Use grenade"] = "使用眩晕手雷",
         ["Use hairdryer"] = "\u4f7f\u7528\u5439\u98ce\u673a",
         ["Use hood"] = "\u4f7f\u7528\u5f15\u64ce\u76d6",
@@ -408,21 +391,21 @@ internal static partial class TranslationService
         ["Pull up"] = "\u62c9\u8d77",
         ["Pull switch"] = "\u62c9\u52a8\u5f00\u5173",
         ["Squeeze"] = "\u6324\u538b",
-        ["Set strap"] = "\u8bbe\u7f6e\u6263\u5e26",
-        ["Set straps"] = "\u8bbe\u7f6e\u6263\u5e26",
+        ["Set strap"] = "\u7cfb\u7d27\u7ed1\u5e26",
+        ["Set straps"] = "\u7cfb\u7d27\u7ed1\u5e26",
         ["Use fridge"] = "\u4f7f\u7528\u51b0\u7bb1",
         ["Sit"] = "\u5750\u4e0b",
         ["Sit down"] = "\u5750\u4e0b",
         ["Ship in motion"] = "\u98de\u8239\u79fb\u52a8\u4e2d",
-        ["Switch headlight"] = "\u5207\u6362\u8f66\u706f",
-        ["Switch headlights"] = "\u5207\u6362\u8f66\u706f",
+        ["Switch headlight"] = "\u5f00\u5173\u8f66\u706f",
+        ["Switch headlights"] = "\u5f00\u5173\u8f66\u706f",
         ["Toggle cabin window"] = "\u5f00\u5173\u9a7e\u9a76\u5ba4\u8f66\u7a97",
-        ["Toggle wiper"] = "\u5207\u6362\u96e8\u5237",
-        ["Toggle wipers"] = "\u5207\u6362\u96e8\u5237",
+        ["Toggle wiper"] = "\u5f00\u5173\u96e8\u5237",
+        ["Toggle wipers"] = "\u5f00\u5173\u96e8\u5237",
         ["Honk"] = "\u9e23\u7b1b",
         ["Try ignition"] = "\u5c1d\u8bd5\u70b9\u706b",
         ["Eject"] = "\u5f39\u5c04",
-        ["Tune radio"] = "\u8c03\u8c10\u6536\u97f3\u673a",
+        ["Tune radio"] = "\u8c03\u53f0",
         ["Toggle radio"] = "\u5f00\u5173\u6536\u97f3\u673a",
         ["Gas pedal"] = "\u6cb9\u95e8",
         ["Brake pedal"] = "\u5239\u8f66",
@@ -440,21 +423,21 @@ internal static partial class TranslationService
         ["Extension ladder"] = "\u4f38\u7f29\u68af",
         ["Flashlight"] = "\u624b\u7535\u7b52",
         ["Items in storage"] = "\u5df2\u5165\u5e93\u7269\u54c1",
-        ["Jetpack"] = "\u55b7\u6c14\u98de\u884c\u80cc\u5305",
-        ["Lockpicker"] = "\u5f00\u9501\u5668",
-        ["Moons"] = "\u536b\u661f\u5217\u8868",
-        ["Note"] = "\u6ce8\u8bb0",
-        ["Pro flashlight"] = "\u4e13\u4e1a\u624b\u7535\u7b52",
-        ["Radar booster"] = "\u96f7\u8fbe\u589e\u5f3a\u5668",
-        ["Record player"] = "\u5531\u7247\u673a",
-        ["Scan distance"] = "\u626b\u63cf\u8ddd\u79bb",
-        ["Scrap"] = "\u5e9f\u6599",
-        ["Scrap value on hand"] = "\u624b\u4e2d\u5e9f\u6599\u4ef7\u503c",
-        ["Shovel"] = "\u94f2\u5b50",
-        ["Size"] = "\u5c3a\u5bf8",
-        ["Spray paint"] = "\u55b7\u6f06\u7f50",
+        ["Jetpack"] = "喷气背包",
+        ["Lockpicker"] = "开锁器",
+        ["Moons"] = "星球",
+        ["Note"] = "便签",
+        ["Pro flashlight"] = "专业手电筒",
+        ["Radar booster"] = "雷达信标",
+        ["Record player"] = "唱片机",
+        ["Scan distance"] = "扫描距离",
+        ["Scrap"] = "废料",
+        ["Scrap value on hand"] = "手中废料价值",
+        ["Shovel"] = "铲子",
+        ["Size"] = "尺寸",
+        ["Spray paint"] = "喷漆罐",
         ["Stun grenade"] = "\u7729\u6655\u624b\u96f7",
-        ["Total Scanned"] = "\u626b\u63cf\u603b\u6570",
+        ["Total Scanned"] = "\u626b\u63cf\u603b\u8ba1",
         ["TZP inhalant"] = "TZP \u5438\u5165\u5242",
         ["Walkie talkie"] = "\u5bf9\u8bb2\u673a",
         ["Weight"] = "\u91cd\u91cf"
@@ -463,130 +446,138 @@ internal static partial class TranslationService
     {
         ["Shovel"] = "\u94f2\u5b50",
         ["Clock"] = "\u65f6\u949f",
-        ["Bell"] = "\u949f",
-        ["Brass bell"] = "\u9ec4\u94dc\u949f",
-        ["Brush"] = "\u5237\u5b50",
-        ["Chemical jug"] = "\u5316\u5b66\u7f50",
-        ["Data chip"] = "\u6570\u636e\u82af\u7247",
-        ["Cookie pan"] = "\u997c\u5e72\u70e4\u76d8",
-        ["Cookie mold pan"] = "\u997c\u5e72\u6a21\u5177\u70e4\u76d8",
-        ["Box"] = "\u76d2\u5b50",
-        ["Safe Box"] = "\u4fdd\u9669\u7bb1",
-        ["Toolbox"] = "\u5de5\u5177\u7bb1",
-        ["Baboon hawk"] = "\u72d2\u72d2\u9e70",
-        ["Blob"] = "\u53f2\u83b1\u59c6",
-        ["Hygrodere"] = "\u53f2\u83b1\u59c6",
-        ["Bunker Spider"] = "\u5730\u5821\u8718\u86db",
-        ["Bush Wolf"] = "\u704c\u4e1b\u72fc",
-        ["Clay Surgeon"] = "\u526a\u53d1\u5e08",
-        ["Barber"] = "\u526a\u53d1\u5e08",
-        ["Crawler"] = "\u534a\u8eab\u9c7c",
-        ["Giant Sapsucker"] = "\u5de8\u578b\u51e0\u7ef4\u9e1f",
-        ["GiantKiwi"] = "\u5de8\u578b\u51e0\u7ef4\u9e1f",
-        ["Hoarding bug"] = "\u56e4\u79ef\u866b",
-        ["Hoarder Bug"] = "\u56e4\u79ef\u866b",
-        ["Kidnapper fox"] = "\u7ed1\u67b6\u72d0\u72f8",
-        ["MouthDog"] = "\u65e0\u773c\u730e\u72ac",
-        ["Eyeless Dog"] = "\u65e0\u773c\u730e\u72ac",
-        ["Nutcracker"] = "\u80e1\u6843\u5939\u5b50",
-        ["Feiopar"] = "\u9ed1\u8c79",
-        ["Cadaver Bloom"] = "\u5c38\u82b1",
-        ["Cadaver Blooms"] = "\u5c38\u82b1",
-        ["Cadaver Growth"] = "\u5c38\u4f53\u751f\u957f\u4f53",
-        ["Cadaver Growths"] = "\u5c38\u4f53\u751f\u957f\u4f53",
-        ["Cadavers"] = "\u5c38\u4f53\u751f\u957f\u4f53",
-        ["Stingray"] = "\u9b5f\u9c7c",
-        ["Backwater Gunkfish"] = "\u6b7b\u6c34\u81ed\u9c7c",
-        ["Gunkfish"] = "\u81ed\u9c7c",
-        ["CarStealer"] = "\u751f\u6210\u8f66\u8f86",
-        ["Flashlight"] = "\u624b\u7535\u7b52",
-        ["Pro flashlight"] = "\u4e13\u4e1a\u624b\u7535\u7b52",
-        ["Jetpack"] = "\u55b7\u6c14\u80cc\u5305",
-        ["Lock-picker"] = "\u5f00\u9501\u5668",
-        ["Lockpicker"] = "\u5f00\u9501\u5668",
-        ["Mapper tool"] = "\u6d4b\u7ed8\u5de5\u5177",
-        ["Company Cruiser"] = "\u516c\u53f8\u5de1\u822a\u8f66",
-        ["Cruiser"] = "\u8d27\u8f66",
-        ["Boombox"] = "\u97f3\u54cd",
-        ["Cupboard"] = "\u6a71\u67dc",
-        ["Extension ladder"] = "\u4f38\u7f29\u68af",
-        ["Radar-booster"] = "\u96f7\u8fbe\u589e\u5e45\u5668",
-        ["Spray paint"] = "\u55b7\u6f06",
-        ["Weed killer"] = "\u9664\u8349\u5242",
-        ["Belt bag"] = "\u8170\u5305",
-        ["Stun grenade"] = "\u7729\u6655\u624b\u96f7",
-        ["Survival kit"] = "\u751f\u5b58\u5957\u88c5",
-        ["TZP-Inhalant"] = "TZP \u5438\u5165\u5242",
-        ["Walkie-talkie"] = "\u5bf9\u8bb2\u673a",
-        ["Zap gun"] = "\u7535\u51fb\u67aa",
-        ["Loud horn"] = "\u626c\u58f0\u5587\u53ed",
-        ["Signal Translator"] = "\u4fe1\u53f7\u7ffb\u8bd1\u5668",
-        ["Teleporter"] = "\u4f20\u9001\u5668",
-        ["Inverse Teleporter"] = "\u9006\u5411\u4f20\u9001\u5668",
-        ["Record player"] = "\u5531\u7247\u673a",
-        ["Romantic table"] = "\u6d6a\u6f2b\u684c",
-        ["Toilet"] = "\u9a6c\u6876",
-        ["Cozy lights"] = "\u6e29\u99a8\u706f\u4e32",
-        ["Disco ball"] = "\u8fea\u65af\u79d1\u7403",
-        ["Sofa chair"] = "\u6c99\u53d1\u6905",
-        ["Table"] = "\u684c\u5b50",
-        ["Jack-o-Lantern"] = "\u5357\u74dc\u706f",
-        ["Goldfish"] = "\u91d1\u9c7c",
-        ["Classic painting"] = "\u7ecf\u5178\u6cb9\u753b",
-        ["Television"] = "\u7535\u89c6",
-        ["Electric chair"] = "\u7535\u6905",
-        ["Shower"] = "\u6dcb\u6d74\u5668",
-        ["Plushie pajama man"] = "\u6bdb\u7ed2\u7761\u8863\u516c\u4ed4",
-        ["Dog house"] = "\u72d7\u5c4b",
-        ["Fridge"] = "\u51b0\u7bb1",
-        ["Microwave"] = "\u5fae\u6ce2\u7089",
-        ["Coffee mug"] = "\u5496\u5561\u676f",
-        ["Fancy lamp"] = "\u7cbe\u81f4\u706f\u5177",
-        ["Plasma ball"] = "\u7b49\u79bb\u5b50\u7403",
-        ["Remote"] = "\u9065\u63a7\u5668",
-        ["Toy car"] = "\u73a9\u5177\u8f66",
-        ["Bunkbeds"] = "\u4e0a\u4e0b\u94fa",
-        ["File cabinet"] = "\u6587\u4ef6\u67dc",
-        ["Small rug"] = "\u5c0f\u5730\u6bef",
-        ["Welcome mat"] = "\u95e8\u53e3\u5730\u57ab",
-        ["Green suit"] = "\u7eff\u8272\u5957\u88c5",
-        ["Hazard suit"] = "\u9632\u5371\u5957\u88c5",
-        ["Pajama suit"] = "\u7761\u8863\u5957\u88c5",
-        ["Purple suit"] = "\u7d2b\u8272\u5957\u88c5",
-        ["Purple suits"] = "\u7d2b\u8272\u5957\u88c5",
-        ["Bunny suit"] = "\u5154\u5b50\u5957\u88c5",
-        ["Bee suit"] = "\u871c\u8702\u5957\u88c5",
-        ["VIEW MONITOR"] = "\u67e5\u770b\u76d1\u89c6\u5668",
-        ["SWITCH"] = "\u5207\u6362\u89c6\u89d2",
-        ["PING"] = "\u63d0\u793a",
-        ["TRANSMIT"] = "\u53d1\u9001",
-        ["SCAN"] = "\u626b\u63cf",
-        ["Player name"] = "\u73a9\u5bb6\u540d\u79f0",
-        ["Radar booster name"] = "\u96f7\u8fbe\u589e\u5e45\u5668\u540d\u79f0",
-        ["message"] = "\u6d88\u606f"
+        ["Bell"] = "铃铛",
+        ["Brass bell"] = "黄铜铃",
+        ["Brush"] = "刷子",
+        ["Chemical jug"] = "化学罐",
+        ["Data chip"] = "数据芯片",
+        ["Cookie pan"] = "饼干烤盘",
+        ["Cookie mold pan"] = "饼干模具烤盘",
+        ["Box"] = "盒子",
+        ["Safe Box"] = "保险箱",
+        ["Toolbox"] = "工具箱",
+        ["Baboon hawk"] = "狒狒鹰",
+        ["Blob"] = "史莱姆",
+        ["Hygrodere"] = "史莱姆",
+        ["Bunker Spider"] = "地堡蜘蛛",
+        ["Bush Wolf"] = "灌丛狼",
+        ["Clay Surgeon"] = "理发师",
+        ["Barber"] = "理发师",
+        ["Crawler"] = "半身鱼",
+        ["Giant Sapsucker"] = "巨型啄木鸟",
+        ["GiantKiwi"] = "巨型啄木鸟",
+        ["Hoarding bug"] = "囤积虫",
+        ["Hoarder Bug"] = "囤积虫",
+        ["Kidnapper fox"] = "绑架狐狸",
+        ["MouthDog"] = "无眼犬",
+        ["Eyeless Dog"] = "无眼犬",
+        ["Nutcracker"] = "胡桃夹子",
+        ["Feiopar"] = "黑豹",
+        ["Feiopars"] = "黑豹",
+        ["Cadaver Bloom"] = "尸生体",
+        ["Cadaver Blooms"] = "尸生体",
+        ["Cadaver Growth"] = "尸花",
+        ["Cadaver Growths"] = "尸花",
+        ["Cadavers"] = "尸花",
+        ["Stingray"] = "鳐鱼",
+        ["Backwater Gunkfish"] = "黏滑鱼",
+        ["Gunkfish"] = "黏滑鱼",
+        ["RadMech"] = "老鸟",
+        ["Puffer"] = "孢子蜥蜴",
+        ["Red Locust"] = "电路蜂",
+        ["Red Locust Bees"] = "电路蜂",
+        ["CarStealer"] = "生成车辆",
+        ["Flashlight"] = "手电筒",
+        ["Pro flashlight"] = "专业手电筒",
+        ["Jetpack"] = "喷气背包",
+        ["Lock-picker"] = "开锁器",
+        ["Lockpicker"] = "开锁器",
+        ["Mapper tool"] = "测绘工具",
+        ["Company Cruiser"] = "公司巡航车",
+        ["Cruiser"] = "巡航车",
+        ["Boombox"] = "音响",
+        ["Cupboard"] = "橱柜",
+        ["Extension ladder"] = "伸缩梯",
+        ["Radar-booster"] = "雷达信标",
+        ["Spray paint"] = "喷漆罐",
+        ["Weed killer"] = "除草剂",
+        ["Belt bag"] = "腰包",
+        ["Stun grenade"] = "眩晕手雷",
+        ["Survival kit"] = "生存套装",
+        ["TZP-Inhalant"] = "TZP 吸入剂",
+        ["Walkie-talkie"] = "对讲机",
+        ["Zap gun"] = "电击枪",
+        ["Loud horn"] = "扬声喇叭",
+        ["Signal Translator"] = "信号翻译器",
+        ["Teleporter"] = "传送器",
+        ["Inverse Teleporter"] = "反向传送器",
+        ["Record player"] = "唱片机",
+        ["Romantic table"] = "浪漫餐桌",
+        ["Toilet"] = "马桶",
+        ["Cozy lights"] = "暖光灯串",
+        ["Disco ball"] = "迪斯科球",
+        ["Sofa chair"] = "沙发椅",
+        ["Table"] = "桌子",
+        ["Jack-o-Lantern"] = "南瓜灯",
+        ["Goldfish"] = "金鱼",
+        ["Classic painting"] = "经典油画",
+        ["Television"] = "电视机",
+        ["Electric chair"] = "电椅",
+        ["Shower"] = "淋浴间",
+        ["Plushie pajama man"] = "睡衣人玩偶",
+        ["Dog house"] = "狗屋",
+        ["Fridge"] = "冰箱",
+        ["Microwave"] = "微波炉",
+        ["Coffee mug"] = "咖啡杯",
+        ["Fancy lamp"] = "华丽台灯",
+        ["Plasma ball"] = "等离子球",
+        ["Remote"] = "遥控器",
+        ["Toy car"] = "玩具车",
+        ["Bunkbeds"] = "双层床",
+        ["File cabinet"] = "文件柜",
+        ["Small rug"] = "小地毯",
+        ["Welcome mat"] = "欢迎地垫",
+        ["Green suit"] = "绿色套装",
+        ["Orange suit"] = "橙色套装",
+        ["Hazard suit"] = "防危套装",
+        ["Pajama suit"] = "睡衣套装",
+        ["Purple suit"] = "紫色套装",
+        ["Purple suits"] = "紫色套装",
+        ["Bunny suit"] = "兔子套装",
+        ["Bee suit"] = "蜜蜂套装",
+        ["VIEW MONITOR"] = "查看监控",
+        ["SWITCH"] = "切换",
+        ["PING"] = "提示音",
+        ["TRANSMIT"] = "发送",
+        ["SCAN"] = "扫描",
+        ["Player name"] = "玩家名称",
+        ["Radar booster name"] = "雷达信标名称",
+        ["message"] = "消息",
+        ["Work - Oct 15"] = "工作 - 10月15日",
+        ["Golden planet - Sep ??"] = "黄金星球 - 9月??日"
     };
     private static readonly Dictionary<string, string> TerminalMoonInfoLineEntries = new(StringComparer.Ordinal)
     {
-        ["CONDITIONS:"] = "\u73af\u5883\u6761\u4ef6\uff1a",
-        ["HISTORY:"] = "\u5386\u53f2\uff1a",
-        ["FAUNA:"] = "\u751f\u6001\u7fa4\u7cfb\uff1a",
-        ["Sigurd's danger level:"] = "Sigurd \u5371\u9669\u7b49\u7ea7\uff1a",
-        ["Scientific name:"] = "\u5b66\u540d\uff1a",
-        ["Population:"] = "\u4f30\u8ba1\u79cd\u7fa4\uff1a"
+        ["CONDITIONS:"] = "环境：",
+        ["HISTORY:"] = "历史：",
+        ["FAUNA:"] = "生态：",
+        ["Sigurd's danger level:"] = "西格德的危险等级：",
+        ["Scientific name:"] = "学名：",
+        ["Population:"] = "人口："
     };
     private static readonly Dictionary<string, string> TerminalOtherLineEntries = new(StringComparer.Ordinal)
     {
-        ["Other commands:"] = "\u5176\u4ed6\u547d\u4ee4\uff1a",
+        ["Other commands:"] = "其他命令：",
         [">VIEW MONITOR"] = ">查看监控 <color=#A0A0A0>（view monitor）</color>",
         [">SWITCH [Player name]"] = ">切换 [玩家名称] <color=#A0A0A0>（switch [Player name]）</color>",
-        [">PING [Radar booster name]"] = ">鸣笛 [雷达增幅器名称] <color=#A0A0A0>（ping [Radar booster name]）</color>",
+        [">PING [Radar booster name]"] = ">提示音 [雷达信标名称] <color=#A0A0A0>（ping [Radar booster name]）</color>",
         [">TRANSMIT [message]"] = ">发送 [消息] <color=#A0A0A0>（transmit [message]）</color>",
         [">SCAN"] = ">扫描 <color=#A0A0A0>（scan）</color>",
-        ["To toggle on AND off the main monitor's map cam"] = "\u5f00\u542f\u6216\u5173\u95ed\u4e3b\u76d1\u89c6\u5668\u7684\u5730\u56fe\u6444\u50cf\u3002",
-        ["To switch view to a player on the main monitor"] = "\u5c06\u4e3b\u76d1\u89c6\u5668\u7684\u89c6\u89d2\u5207\u6362\u5230\u6307\u5b9a\u73a9\u5bb6\u3002",
-        ["To make a radar booster play a noise."] = "\u8ba9\u96f7\u8fbe\u589e\u5e45\u5668\u64ad\u653e\u63d0\u793a\u97f3\u3002",
-        ["To transmit a message with the signal translator"] = "\u4f7f\u7528\u4fe1\u53f7\u7ffb\u8bd1\u5668\u53d1\u9001\u4e00\u6761\u6d88\u606f\u3002",
-        ["To scan for the number of items left on the current planet."] = "\u626b\u63cf\u5f53\u524d\u661f\u7403\u4e0a\u5269\u4f59\u7269\u54c1\u7684\u6570\u91cf\u3002"
+        ["To toggle on AND off the main monitor's map cam"] = "开启或关闭主监视器的地图摄像头。",
+        ["To switch view to a player on the main monitor"] = "将主监视器视角切换至指定玩家。",
+        ["To make a radar booster play a noise."] = "让雷达信标播放提示音。",
+        ["To transmit a message with the signal translator"] = "使用信号翻译器发送消息。",
+        ["To scan for the number of items left on the current planet."] = "扫描当前星球上剩余物品的数量。"
     };
 
     // These overrides are fixed for the lifetime of the plugin. Preserve the
@@ -611,111 +602,6 @@ internal static partial class TranslationService
         return canonicalNames;
     }
 
-    private static readonly KeyValuePair<string, string>[] ForcedPhraseEntries =
-    {
-        new("ENTERING THE ATMOSPHERE...", "\u6b63\u5728\u8fdb\u5165\u5927\u6c14\u5c42\u2026"),
-        new("Entering the atmosphere...", "\u6b63\u5728\u8fdb\u5165\u5927\u6c14\u5c42\u2026"),
-        new("Autosaving...", "\u81ea\u52a8\u4fdd\u5b58\u4e2d..."),
-        new("RECEIVING SIGNAL", "\u6b63\u5728\u63a5\u6536\u4fe1\u53f7"),
-        new("Light Switch", "\u7535\u706f\u5f00\u5173"),
-        new("Light switch", "\u7535\u706f\u5f00\u5173"),
-        new("Bunker spider", "\u5730\u5821\u8718\u86db"),
-        new("Homemade Flashbang", "\u81ea\u5236\u95ea\u5149\u5f39"),
-        new("Unnamed", "\u672a\u547d\u540d"),
-        new("Fire Entrance", "\u6d88\u9632\u5165\u53e3"),
-        new("Main Exit", "\u4e3b\u51fa\u53e3"),
-        new("Fire Exit", "\u6d88\u9632\u51fa\u53e3"),
-        new("Fire Exit?", "\u6d88\u9632\u51fa\u53e3\uff1f"),
-        new("Dropship", "\u8865\u7ed9\u8231"),
-        new("Radiant", "\u5bb9\u5149\u7115\u53d1"),
-        new("Healthy", "\u5065\u5eb7"),
-        new("Injured", "\u53d7\u4f24"),
-        new("Badly Injured", "\u91cd\u4f24"),
-        new("Near Death", "\u6fd2\u6b7b"),
-        new("BYE LOL", "\u62dc\u62dc\uff0c\u54c8\u54c8"),
-        new("Type command", "\u8f93\u5165\u547d\u4ee4"),
-        new("The most advanced map device, using light-detection and ranging to give you an overhead view of your surroundings.", "\u6700\u5148\u8fdb\u7684\u5730\u56fe\u8bbe\u5907\uff0c\u5229\u7528\u5149\u63a2\u6d4b\u4e0e\u6d4b\u8ddd\u6280\u672f\u4ece\u4e0a\u65b9\u663e\u793a\u5468\u56f4\u73af\u5883\u3002"),
-        new("Ship Magnet Activated", "\u98de\u8239\u78c1\u5438\u5df2\u542f\u7528"),
-        new("Ship Magnet Deactivated", "\u98de\u8239\u78c1\u5438\u5df2\u505c\u7528"),
-        new("Toggle Sprint", "\u5207\u6362\u51b2\u523a"),
-        new("Toggle \u51b2\u523a", "\u5207\u6362\u51b2\u523a"),
-        new("Head Bobbing", "\u955c\u5934\u6643\u52a8"),
-        new("\u5934\u90e8\u6653\u52a8", "\u955c\u5934\u6643\u52a8"),
-        new("Terrain / Grass Detail", "\u5730\u5f62 / \u8349\u4e1b\u7ec6\u8282"),
-        new("Motion Blur", "\u52a8\u6001\u6a21\u7cca"),
-        new("Pixel Resolution", "\u50cf\u7d20\u5206\u8fa8\u7387"),
-        new("Indirect lighting", "\u95f4\u63a5\u5149\u7167"),
-        new("Ultra performance", "\u6781\u81f4\u6027\u80fd"),
-        new("Performance", "\u6027\u80fd"),
-        new("Retro", "\u590d\u53e4"),
-        new("Moderate", "\u4e2d\u7b49"),
-        new("High (Default)", "\u9ad8\uff08\u9ed8\u8ba4\uff09"),
-        new("Subtle", "\u8f7b\u5fae"),
-        new("Ultra", "\u6781\u9ad8"),
-        new("High", "\u9ad8"),
-        new("Medium", "\u4e2d"),
-        new("Low", "\u4f4e"),
-        new("GRAPHICS", "\u56fe\u5f62"),
-        new("Graphics", "\u56fe\u5f62"),
-        new("SYSTEMS ONLINE", "\u7cfb\u7edf\u5728\u7ebf"),
-        new("HAZARD LEVEL:", "\u5371\u9669\u7b49\u7ea7\uff1a"),
-        new("HAZARD LEVEL", "\u5371\u9669\u7b49\u7ea7"),
-        new("HAZARD_LEVEL:", "\u5371\u9669\u7b49\u7ea7\uff1a"),
-        new("HAZARD_LEVEL", "\u5371\u9669\u7b49\u7ea7"),
-        new("Hazard Level:", "\u5371\u9669\u7b49\u7ea7\uff1a"),
-        new("Hazard Level", "\u5371\u9669\u7b49\u7ea7"),
-        new("Hazard level:", "\u5371\u9669\u7b49\u7ea7\uff1a"),
-        new("Hazard level", "\u5371\u9669\u7b49\u7ea7"),
-        new("DOOR HYDRAULICS:", "\u8231\u95e8\u6db2\u538b\uff1a"),
-        new("DOOR HYDRAULICS", "\u8231\u95e8\u6db2\u538b"),
-        new("With detected mods", "\u5305\u542b\u5df2\u68c0\u6d4b\u5230\u7684\u6a21\u7ec4"),
-        new("Press \"/\" to talk.", "\u6309 \"/\" \u6253\u5b57\u3002"),
-        new("DEBUG/TEST", "\u8c03\u8bd5/\u6d4b\u8bd5"),
-        new("> LethalConfig", ">\u0020\u6a21\u7ec4\u914d\u7f6e"),
-        new("Toggle test room", "\u5207\u6362\u6d4b\u8bd5\u623f\u95f4"),
-        new("Test Room", "\u6d4b\u8bd5\u623f\u95f4"),
-        new("God Mode", "\u65e0\u654c\u6a21\u5f0f"),
-        new("Test Room: Enabled", "\u6d4b\u8bd5\u623f\u95f4\uff1a\u5df2\u542f\u7528"),
-        new("Test Room: Disabled", "\u6d4b\u8bd5\u623f\u95f4\uff1a\u5df2\u7981\u7528"),
-        new("God Mode: Enabled", "\u65e0\u654c\u6a21\u5f0f\uff1a\u5df2\u542f\u7528"),
-        new("God Mode: Disabled", "\u65e0\u654c\u6a21\u5f0f\uff1a\u5df2\u7981\u7528"),
-        new("Discard", "\u53d6\u6d88"),
-        new("You cannot rejoin after being kicked.", "\u88ab\u8e22\u51fa\u540e\u65e0\u6cd5\u91cd\u65b0\u52a0\u5165"),
-        new("The server host disconnected", "\u623f\u4e3b\u65ad\u5f00\u8fde\u63a5"),
-        new("worldwide", "\u5168\u7403"),
-        new("near", "\u9644\u8fd1"),
-        new("far", "\u8fdc\u5904"),
-        new("\u6392\u5e8f:worldwide", "\u6392\u5e8f\uff1a\u5168\u7403"),
-        new("\u6392\u5e8f:near", "\u6392\u5e8f\uff1a\u9644\u8fd1"),
-        new("\u6392\u5e8f:far", "\u6392\u5e8f\uff1a\u8fdc\u5904"),
-        new("PUBLIC means your game will be visible on the server list for all to see.", "\u516c\u5f00\uff1a\u4f60\u7684\u6e38\u620f\u4f1a\u663e\u793a\u5728\u670d\u52a1\u5668\u5217\u8868\u4e2d\uff0c\u6240\u6709\u4eba\u90fd\u80fd\u770b\u5230\u3002"),
-        new("PUBLIC means your game will be visible on the lobby list by anyone on your network.", "\u516c\u5f00\uff1a\u540c\u4e00\u7f51\u7edc\u4e2d\u7684\u73a9\u5bb6\u53ef\u5728\u623f\u95f4\u5217\u8868\u770b\u5230\u4f60\u7684\u6e38\u620f\u3002"),
-        new("Typing...", "\u8f93\u5165\u4e2d..."),
-        new("Join", "\u52a0\u5165"),
-        new("Delete", "\u5220\u9664"),
-        new("Go back", "\u8fd4\u56de"),
-        new("Walk : [W/A/S/D]", "\u79fb\u52a8\uff1a[W/A/S/D]"),
-        new("Sprint: [Shift]", "\u51b2\u523a\uff1a[Shift]"),
-        new("Scan : [RMB]", "\u626b\u63cf\uff1a[\u53f3\u952e]"),
-        new("[Hands full]", "[\u53cc\u624b\u5df2\u6ee1]"),
-        new("HANDS FULL", "\u53cc\u624b\u5df2\u6ee1"),
-        new("TOTAL:", "\u603b\u4ef7\u503c\uff1a"),
-        new("TOTAL", "\u603b\u4ef7\u503c"),
-        new("Paycheck!", "\u85aa\u6c34\uff01"),
-        new("Paycheck", "\u85aa\u6c34"),
-        new("QUOTA REACHED!", "\u914d\u989d\u5df2\u8fbe\u6210\uff01"),
-        new("QUOTA REACHED", "\u914d\u989d\u5df2\u8fbe\u6210"),
-        new("NEW PROFIT QUOTA:", "\u65b0\u5229\u6da6\u914d\u989d\uff1a"),
-        new("NEW PROFIT QUOTA", "\u65b0\u5229\u6da6\u914d\u989d"),
-        new("Overtime bonus:", "\u52a0\u73ed\u5956\u91d1\uff1a"),
-        new("Overtime bonus", "\u52a0\u73ed\u5956\u91d1"),
-        new("Equip to belt : [E]", "\u88c5\u5907\u5230\u5de5\u5177\u69fd\u4f4d\uff1a[E]"),
-        new("Equipped to utility belt!", "\u5df2\u88c5\u5907\u5230\u5de5\u5177\u69fd\u4f4d\uff01"),
-        new("Press TAB to select the utility belt. This can only hold one-handed tools.", "\u6309 TAB \u9009\u62e9\u5de5\u5177\u69fd\u4f4d\u3002\u5de5\u5177\u69fd\u4f4d\u53ea\u80fd\u5b58\u653e\u5355\u624b\u5de5\u5177\u3002"),
-        new("(Dead)", "\uff08\u6b7b\u4ea1\uff09"),
-        new("Deceased", "\u6b7b\u4ea1")
-    };
-
     public static void Initialize(ConfigFile config)
     {
         _temperatureUnit = config.Bind(
@@ -731,19 +617,35 @@ internal static partial class TranslationService
     }
 
     public static int EntryCount => ExactMap.Count + RegexEntries.Count;
+    public static int ContextualEntryCount => _contextualEntryCount;
 
     public static void ClearCaches()
     {
         TranslationResultCache.Clear();
         CompositeTranslationResultCache.Clear();
         FastExactMissCache.Clear();
+        ExternalEnglishCompatibilityService.ClearRuntimeCaches();
+        TraditionalChineseOutputAdapter.ClearCache();
         _knownDynamicHitLogCount = 0;
+    }
+
+    internal static void ReloadForLocaleChange()
+    {
+        ClearCaches();
+        if (!string.IsNullOrEmpty(_lastPluginDir))
+        {
+            Load(_lastPluginDir);
+        }
     }
 
     public static void Load(string pluginDir)
     {
+        _lastPluginDir = pluginDir;
         ExactMap.Clear();
         ExactMapIgnoreCase.Clear();
+        ContextualExactMap.Clear();
+        ContextualExactMapIgnoreCase.Clear();
+        _contextualEntryCount = 0;
         CompositeEntries.Clear();
         RegexEntries.Clear();
         RegexPatternSet.Clear();
@@ -751,11 +653,15 @@ internal static partial class TranslationService
         TranslationResultCache.Clear();
         CompositeTranslationResultCache.Clear();
         FastExactMissCache.Clear();
+        ExternalEnglishCompatibilityService.ClearRuntimeCaches();
+        TraditionalChineseOutputAdapter.Load(pluginDir);
 
         var loadedSources = new List<string>();
 
-        LoadCleanRuntimeJson(pluginDir, loadedSources);
-        LoadCleanRuntimeCfgDirectories(pluginDir, loadedSources);
+        if (!LoadCleanRuntimeJson(pluginDir, loadedSources))
+        {
+            LoadCleanRuntimeCfgDirectories(pluginDir, loadedSources);
+        }
         TerminalDescriptions.Rebuild(ExactMap.Concat(TerminalBodyEntries));
 
         CompositeEntries.AddRange(ExactMap
@@ -763,7 +669,7 @@ internal static partial class TranslationService
                             ShouldApplyCompositeEntryAsSubstring(entry.Key))
             .OrderByDescending(entry => entry.Key.Length));
 
-        Plugin.Log.LogInfo($"TranslationService loaded {ExactMap.Count} exact + {RegexEntries.Count} regex entries from {loadedSources.Count} source(s).");
+        Plugin.Log.LogInfo($"TranslationService loaded {ExactMap.Count} exact + {_contextualEntryCount} contextual + {RegexEntries.Count} regex entries from {loadedSources.Count} source(s).");
         if (loadedSources.Count > 0)
         {
             Plugin.Log.LogInfo($"TranslationService sources: {string.Join("; ", loadedSources)}");
@@ -776,6 +682,14 @@ internal static partial class TranslationService
         if (string.IsNullOrEmpty(source))
         {
             return false;
+        }
+
+        if (CustomLocalizationExtensionService.PreferCustomTranslations &&
+            CustomLocalizationExtensionService.TryTranslate(source, out translated, allowRegex: true))
+        {
+            translated = SanitizeTranslatedText(translated);
+            CacheTranslationResult(source, translated);
+            return true;
         }
 
         if (MayBeHighFeverFahrenheitStatus(source) && TryTranslateHighFeverFahrenheitStatus(source, out translated))
@@ -799,18 +713,9 @@ internal static partial class TranslationService
             return true;
         }
 
-        if (CustomLocalizationExtensionService.PreferCustomTranslations &&
-            CustomLocalizationExtensionService.TryTranslate(source, out translated, allowRegex: true))
+        if (TryTranslateKnownDynamicTextCore(source, out translated))
         {
             translated = SanitizeTranslatedText(translated);
-            CacheTranslationResult(source, translated);
-            return true;
-        }
-
-        if (TryTranslateKnownDynamicText(source, out translated))
-        {
-            translated = SanitizeTranslatedText(translated);
-            CacheTranslationResult(source, translated);
             return true;
         }
 
@@ -906,6 +811,16 @@ internal static partial class TranslationService
 
     public static bool TryTranslateFastExact(string? source, out string translated)
     {
+        return TryTranslateFastExactCore(
+            source,
+            skipPreferCustom: false,
+            includeCustomFallback: true,
+            cacheMiss: true,
+            out translated);
+    }
+
+    public static bool TryTranslateContextualExact(string? context, string? source, out string translated)
+    {
         translated = string.Empty;
         if (string.IsNullOrEmpty(source))
         {
@@ -919,43 +834,188 @@ internal static partial class TranslationService
             return true;
         }
 
-        if (TryGetCachedTranslation(source, out translated, out var hasTranslation))
+        if (!string.IsNullOrEmpty(context) && TryLookupContextualExact(context, source, out translated))
         {
-            return hasTranslation;
+            // A preserve entry also consumes case-insensitive matches.
+            translated = string.Equals(source, translated, StringComparison.OrdinalIgnoreCase)
+                ? source : SanitizeTranslatedText(translated);
+            return true;
         }
 
+        return TryTranslateFastExactCore(
+            source,
+            skipPreferCustom: true,
+            includeCustomFallback: true,
+            cacheMiss: true,
+            out translated);
+    }
+
+    public static bool TryTranslateContextual(string? context, string? source, out string translated)
+    {
+        translated = string.Empty;
+        if (string.IsNullOrEmpty(source))
+        {
+            return false;
+        }
+
+        if (CustomLocalizationExtensionService.PreferCustomTranslations &&
+            CustomLocalizationExtensionService.TryTranslate(source, out translated, allowRegex: true))
+        {
+            translated = SanitizeTranslatedText(translated);
+            return true;
+        }
+
+        if (!string.IsNullOrEmpty(context) && TryLookupContextualExact(context, source, out translated))
+        {
+            // A preserve entry also consumes case-insensitive matches.
+            translated = string.Equals(source, translated, StringComparison.OrdinalIgnoreCase)
+                ? source : SanitizeTranslatedText(translated);
+            return true;
+        }
+
+        return TryTranslate(source, out translated);
+    }
+
+    private static bool TryTranslateFastExactCore(
+        string? source,
+        bool skipPreferCustom,
+        bool includeCustomFallback,
+        bool cacheMiss,
+        out string translated)
+    {
+        translated = string.Empty;
+        if (string.IsNullOrEmpty(source))
+        {
+            return false;
+        }
+
+        if (!skipPreferCustom &&
+            CustomLocalizationExtensionService.PreferCustomTranslations &&
+            CustomLocalizationExtensionService.TryTranslateFastExact(source, out translated))
+        {
+            translated = SanitizeTranslatedText(translated);
+            return true;
+        }
+
+        // Full translations include dynamic and regex results. Exact lookup must
+        // depend only on the dictionaries, regardless of which UI ran first.
         if (FastExactMissCache.Contains(source))
         {
             return false;
         }
 
-        if (TryTranslateExact(source, out translated) ||
-            TryTranslateForcedPhraseExact(source, out translated))
+        if (TryTranslateExact(source, out translated))
         {
             translated = SanitizeTranslatedText(translated);
             if (!string.Equals(translated, source, StringComparison.Ordinal))
             {
-                CacheTranslationResult(source, translated);
                 return true;
             }
 
-            CacheFastExactMiss(source);
+            if (cacheMiss)
+            {
+                CacheFastExactMiss(source);
+            }
+
             return false;
         }
 
-        if (!CustomLocalizationExtensionService.PreferCustomTranslations &&
+        if (includeCustomFallback &&
+            !CustomLocalizationExtensionService.PreferCustomTranslations &&
             CustomLocalizationExtensionService.TryTranslateFastExact(source, out translated))
         {
             translated = SanitizeTranslatedText(translated);
-            CacheTranslationResult(source, translated);
             return true;
         }
 
-        CacheFastExactMiss(source);
+        if (cacheMiss)
+        {
+            CacheFastExactMiss(source);
+        }
+
         return false;
     }
 
+    private static bool TryLookupContextualExact(string context, string source, out string translated)
+    {
+        translated = string.Empty;
+        if (ContextualExactMap.Count == 0)
+        {
+            return false;
+        }
+
+        if (ContextualExactMap.TryGetValue(context, out var exactMap) &&
+            exactMap.TryGetValue(source, out translated))
+        {
+            return true;
+        }
+
+        var hasIgnoreCaseMap = ContextualExactMapIgnoreCase.TryGetValue(context, out var ignoreCaseMap);
+        if (hasIgnoreCaseMap && ignoreCaseMap!.TryGetValue(source, out translated))
+        {
+            return true;
+        }
+
+        if (exactMap == null && !hasIgnoreCaseMap)
+        {
+            return false;
+        }
+
+        var hasCarriageReturn = source.IndexOf('\r') >= 0;
+        var hasEdgeWhitespace = char.IsWhiteSpace(source[0]) || char.IsWhiteSpace(source[source.Length - 1]);
+        if (!hasCarriageReturn && !hasEdgeWhitespace)
+        {
+            return false;
+        }
+
+        var normalized = hasCarriageReturn ? source.Replace("\r\n", "\n") : source;
+        if (!ReferenceEquals(normalized, source))
+        {
+            if (exactMap != null && exactMap.TryGetValue(normalized, out translated))
+            {
+                return true;
+            }
+
+            if (hasIgnoreCaseMap && ignoreCaseMap!.TryGetValue(normalized, out translated))
+            {
+                return true;
+            }
+        }
+
+        if (!hasEdgeWhitespace)
+        {
+            return false;
+        }
+
+        var trimmed = normalized.Trim();
+        if (trimmed.Length == 0 || trimmed.Length == normalized.Length)
+        {
+            return false;
+        }
+
+        if ((exactMap != null && exactMap.TryGetValue(trimmed, out var trimmedTranslation)) ||
+            (hasIgnoreCaseMap && ignoreCaseMap!.TryGetValue(trimmed, out trimmedTranslation)))
+        {
+            translated = normalized.Replace(trimmed, trimmedTranslation);
+            return true;
+        }
+
+        return false;
+    }
+
+    internal static bool TryPreferredExact(string? source, out string translated)
+    {
+        translated = source ?? string.Empty;
+        if (!CustomLocalizationExtensionService.PreferCustomTranslations ||
+            !CustomLocalizationExtensionService.TryTranslateFastExact(source, out translated)) return false;
+        translated = SanitizeTranslatedText(translated);
+        return true;
+    }
+
     public static bool TryTranslateKnownDynamicText(string? source, out string translated)
+        => TryPreferredExact(source, out translated) || TryTranslateKnownDynamicTextCore(source, out translated);
+
+    private static bool TryTranslateKnownDynamicTextCore(string? source, out string translated)
     {
         translated = source ?? string.Empty;
         if (string.IsNullOrWhiteSpace(source))
@@ -963,7 +1023,15 @@ internal static partial class TranslationService
             return false;
         }
 
-        if (EndGameDynamicTranslator.TranslatePlayerNotes(source!, out translated)) return true;
+        if (EndGameDynamicTranslator.TranslatePlayerNotes(source!, out translated))
+        {
+            if (LocaleService.IsTraditionalChinese)
+            {
+                translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+            }
+
+            return true;
+        }
 
         if (TryTranslateHostModWarning(source, out translated))
         {
@@ -1010,6 +1078,19 @@ internal static partial class TranslationService
             return FinishKnownDynamicTranslation(source, ref translated, "TerminalStatus");
         }
 
+        if (TryTranslateScanValueText(source, out translated))
+        {
+            return FinishKnownDynamicTranslation(source, ref translated, "ScanValue");
+        }
+
+        if (!LooksLikeControlTipTextCheap(source) &&
+            HudDynamicTranslator.TranslateWithLocaleStatus(DynamicTextDomain.GeneralFast, source, out translated, out var hudAlreadyLocalized))
+        {
+            return hudAlreadyLocalized
+                ? FinishLocalizedDynamicTranslation(source, ref translated, "HudStatus")
+                : FinishKnownDynamicTranslation(source, ref translated, "HudStatus");
+        }
+
         if (TryTranslateControlTipText(source, out translated))
         {
             return FinishKnownDynamicTranslation(source, ref translated, "ControlTip");
@@ -1025,12 +1106,7 @@ internal static partial class TranslationService
             return FinishKnownDynamicTranslation(source, ref translated, "ShortLabel");
         }
 
-        if (TryTranslateScanValueText(source, out translated))
-        {
-            return FinishKnownDynamicTranslation(source, ref translated, "ScanValue");
-        }
-
-        if (TryTranslateHudRewardLine(source, out translated))
+        if (HudDynamicTranslator.TranslateRewardLine(source, out translated))
         {
             return FinishKnownDynamicTranslation(source, ref translated, "HudRewards");
         }
@@ -1050,11 +1126,6 @@ internal static partial class TranslationService
             return FinishKnownDynamicTranslation(source, ref translated, "DaysLeft");
         }
 
-        if (HudDynamicTranslator.Translate(DynamicTextDomain.GeneralFast, source, out translated))
-        {
-            return FinishKnownDynamicTranslation(source, ref translated, "HudStatus");
-        }
-
         if (TryTranslateSaveFileStatsTextFast(source, out translated))
         {
             return FinishKnownDynamicTranslation(source, ref translated, "SaveFileStats");
@@ -1065,9 +1136,14 @@ internal static partial class TranslationService
             return FinishKnownDynamicTranslation(source, ref translated, "PlayersFired");
         }
 
+        if (TryTranslateShipMonitorTextFast(source, out translated))
+        {
+            return FinishKnownDynamicTranslation(source, ref translated, "ShipMonitor");
+        }
+
         if (source.IndexOf('\n') >= 0 && TryTranslateKnownDynamicLines(source, out translated))
         {
-            return FinishKnownDynamicTranslation(source, ref translated, "KnownDynamicLines");
+            return FinishLocalizedDynamicTranslation(source, ref translated, "KnownDynamicLines");
         }
 
         if (TryTranslateFixedSceneLabel(source, out translated))
@@ -1092,12 +1168,12 @@ internal static partial class TranslationService
 
         if (TryTranslatePlayerStatusText(source, out translated))
         {
-            return FinishKnownDynamicTranslation(source, ref translated, "PlayerStatus");
+            return FinishLocalizedDynamicTranslation(source, ref translated, "PlayerStatus");
         }
 
         if (ChatDynamicTranslator.Translate(source, out translated))
         {
-            return FinishKnownDynamicTranslation(source, ref translated, "ChatSystem");
+            return FinishLocalizedDynamicTranslation(source, ref translated, "ChatSystem");
         }
 
         if (TryTranslateEndgameStatLine(source, out translated))
@@ -1107,7 +1183,13 @@ internal static partial class TranslationService
 
         if (WeightUnitTranslator.CanHandleCheap(source))
         {
-            translated = SanitizeTranslatedText(WeightUnitTranslator.Normalize(source));
+            translated = WeightUnitTranslator.Normalize(source);
+            if (LocaleService.IsTraditionalChinese)
+            {
+                translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+            }
+
+            translated = SanitizeTranslatedText(translated);
             if (!string.Equals(translated, source, StringComparison.Ordinal))
             {
                 LogKnownDynamicHit("WeightUnit", source, translated);
@@ -1121,12 +1203,19 @@ internal static partial class TranslationService
 
     private static bool FinishKnownDynamicTranslation(string source, ref string translated, string kind)
     {
-        translated = SanitizeTranslatedText(translated);
-        if (string.Equals(translated, source, StringComparison.Ordinal))
+        if (LocaleService.IsTraditionalChinese)
         {
-            return false;
+            translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
         }
 
+        return FinishLocalizedDynamicTranslation(source, ref translated, kind);
+    }
+
+    // Variable fields (player names, user text) are inserted after translating the template.
+    private static bool FinishLocalizedDynamicTranslation(string source, ref string translated, string kind)
+    {
+        translated = SanitizeTranslatedText(translated);
+        if (string.Equals(translated, source, StringComparison.Ordinal)) return false;
         LogKnownDynamicHit(kind, source, translated);
         return true;
     }
@@ -1217,7 +1306,9 @@ internal static partial class TranslationService
     public static string TranslateStunGrenadeControlTip(string? source, bool pinPulled)
     {
         GrenadeControlTipPolicy.TryTranslate(source, pinPulled, out var translated);
-        return translated;
+        return LocaleService.IsTraditionalChinese
+            ? TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated)
+            : translated;
     }
 
     private static bool TryTranslateHostModWarning(string source, out string translated)
@@ -1233,7 +1324,16 @@ internal static partial class TranslationService
                 "The host is detected to be using a modified version of Lethal Company; you are likely to experience unintended behavior. (Modifying Lethal Company is dangerous and not recommended.)",
                 StringComparison.OrdinalIgnoreCase))
         {
-            translated = "\u68c0\u6d4b\u5230\u4e3b\u673a\u6b63\u5728\u4f7f\u7528\u4fee\u6539\u7248 Lethal Company\uff1b\n\u4f60\u53ef\u80fd\u4f1a\u9047\u5230\u5f02\u5e38\u60c5\u51b5\u3002\n\uff08\u4f7f\u7528\u6a21\u7ec4\u9700\u8c28\u614e\uff0c\u4e14\u4e0d\u53d7\u5b98\u65b9\u652f\u6301\u3002\uff09";
+            translated = "\u68c0\u6d4b\u5230\u623f\u4e3b\u6b63\u5728\u4f7f\u7528\u4fee\u6539\u7248 Lethal Company\uff1b\n\u4f60\u53ef\u80fd\u4f1a\u9047\u5230\u5f02\u5e38\u60c5\u51b5\u3002\n\uff08\u4f7f\u7528\u6a21\u7ec4\u9700\u8c28\u614e\uff0c\u4e14\u4e0d\u53d7\u5b98\u65b9\u652f\u6301\u3002\uff09";
+            return true;
+        }
+
+        if (string.Equals(
+                normalized,
+                "The host may be using a modified version of Lethal Company; you might experience unintended behavior. (Modding requires caution and is not supported.)",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            translated = "\u623f\u4e3b\u53ef\u80fd\u6b63\u5728\u4f7f\u7528\u4fee\u6539\u7248 Lethal Company\uff1b\n\u4f60\u53ef\u80fd\u4f1a\u9047\u5230\u5f02\u5e38\u60c5\u51b5\u3002\n\uff08\u4f7f\u7528\u6a21\u7ec4\u9700\u8c28\u614e\uff0c\u4e14\u4e0d\u53d7\u5b98\u65b9\u652f\u6301\u3002\uff09";
             return true;
         }
 
@@ -1328,11 +1428,6 @@ internal static partial class TranslationService
     private static bool TryTranslateScanValueText(string source, out string translated)
     {
         return HudDynamicTranslator.TranslateScanValue(source, out translated);
-    }
-
-    private static bool TryTranslateHudRewardLine(string source, out string translated)
-    {
-        return HudDynamicTranslator.TranslateRewardLine(source, out translated);
     }
 
     private static bool TryTranslateStandaloneControlText(string source, out string translated)
@@ -1501,6 +1596,7 @@ internal static partial class TranslationService
         ["Artifice"] = "阿尔提菲斯",
         ["Embrion"] = "恩布里昂",
         ["Gordion"] = "戈尔迪昂",
+        ["Liquidation"] = "利奎德申",
         ["Company building"] = "\u516c\u53f8\u5927\u697c",
         ["The Company building"] = "\u516c\u53f8\u5927\u697c",
     };
@@ -1540,7 +1636,7 @@ internal static partial class TranslationService
             var line = lines[i];
             var hasCarriageReturn = line.EndsWith("\r", StringComparison.Ordinal);
             var content = hasCarriageReturn ? line[..^1] : line;
-            var rewritten = TranslateMapScreenDescriptionLine(content);
+            var rewritten = TranslateMapScreenDescriptionLine(content, translateUnlabeledLine: lines.Length > 1);
             if (string.Equals(rewritten, content, StringComparison.Ordinal))
             {
                 continue;
@@ -1556,38 +1652,59 @@ internal static partial class TranslationService
         }
 
         translated = string.Join("\n", lines);
+        if (LocaleService.IsTraditionalChinese)
+        {
+            translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+        }
+
         translated = SanitizeTranslatedText(translated);
         return !string.Equals(translated, source, StringComparison.Ordinal);
     }
 
     private static bool LooksLikeMapScreenDescription(string source)
     {
-        return source.Contains("Orbiting:", StringComparison.Ordinal) ||
-               source.Contains("ORBITING:", StringComparison.Ordinal) ||
-               source.Contains("Celestial Body:", StringComparison.Ordinal) ||
-               source.Contains("CELESTIAL BODY:", StringComparison.Ordinal) ||
-               source.Contains("Weather:", StringComparison.Ordinal) ||
-               source.Contains("WEATHER:", StringComparison.Ordinal) ||
-               source.Contains("Population:", StringComparison.Ordinal) ||
-               source.Contains("POPULATION:", StringComparison.Ordinal) ||
-               source.Contains("Conditions:", StringComparison.Ordinal) ||
-               source.Contains("CONDITIONS:", StringComparison.Ordinal) ||
-               source.Contains("Fauna:", StringComparison.Ordinal) ||
-               source.Contains("FAUNA:", StringComparison.Ordinal) ||
+        return source.Contains("Orbiting:", StringComparison.OrdinalIgnoreCase) ||
+               source.Contains("Celestial Body:", StringComparison.OrdinalIgnoreCase) ||
+               source.Contains("Weather:", StringComparison.OrdinalIgnoreCase) ||
+               source.Contains("Population:", StringComparison.OrdinalIgnoreCase) ||
+               source.Contains("Conditions:", StringComparison.OrdinalIgnoreCase) ||
+               source.Contains("Fauna:", StringComparison.OrdinalIgnoreCase) ||
+               source.Contains("Flora:", StringComparison.OrdinalIgnoreCase) ||
+               source.Contains("History:", StringComparison.OrdinalIgnoreCase) ||
+               source.Contains("RISK LEVEL:", StringComparison.OrdinalIgnoreCase) ||
+               source.Contains("HAZARD LEVEL:", StringComparison.OrdinalIgnoreCase) ||
                source.Contains("地点:", StringComparison.Ordinal) ||
                source.Contains("地点：", StringComparison.Ordinal) ||
+               source.Contains("地點:", StringComparison.Ordinal) ||
+               source.Contains("地點：", StringComparison.Ordinal) ||
                source.Contains("星球:", StringComparison.Ordinal) ||
                source.Contains("星球：", StringComparison.Ordinal) ||
                source.Contains("天体:", StringComparison.Ordinal) ||
                source.Contains("天体：", StringComparison.Ordinal) ||
+               source.Contains("天體:", StringComparison.Ordinal) ||
+               source.Contains("天體：", StringComparison.Ordinal) ||
+               source.Contains("天气:", StringComparison.Ordinal) ||
+               source.Contains("天气：", StringComparison.Ordinal) ||
+               source.Contains("天氣:", StringComparison.Ordinal) ||
+               source.Contains("天氣：", StringComparison.Ordinal) ||
                source.Contains("入口:", StringComparison.Ordinal) ||
                source.Contains("入口：", StringComparison.Ordinal) ||
                source.Contains("环境:", StringComparison.Ordinal) ||
                source.Contains("环境：", StringComparison.Ordinal) ||
+               source.Contains("環境:", StringComparison.Ordinal) ||
+               source.Contains("環境：", StringComparison.Ordinal) ||
+               source.Contains("生态:", StringComparison.Ordinal) ||
+               source.Contains("生态：", StringComparison.Ordinal) ||
+               source.Contains("生態:", StringComparison.Ordinal) ||
+               source.Contains("生態：", StringComparison.Ordinal) ||
                source.Contains("生态圈:", StringComparison.Ordinal) ||
                source.Contains("生态圈：", StringComparison.Ordinal) ||
+               source.Contains("生態圈:", StringComparison.Ordinal) ||
+               source.Contains("生態圈：", StringComparison.Ordinal) ||
                source.Contains("生态群系:", StringComparison.Ordinal) ||
-               source.Contains("生态群系：", StringComparison.Ordinal);
+               source.Contains("生态群系：", StringComparison.Ordinal) ||
+               source.Contains("生態群系:", StringComparison.Ordinal) ||
+               source.Contains("生態群系：", StringComparison.Ordinal);
     }
 
     public static string TranslateComposite(string? source)
@@ -1604,6 +1721,14 @@ internal static partial class TranslationService
         {
             CacheCompositeTranslationResult(source, preservedBootSplash);
             return preservedBootSplash;
+        }
+
+        if (CustomLocalizationExtensionService.PreferCustomTranslations &&
+            CustomLocalizationExtensionService.TryTranslate(source, out var customTranslation, allowRegex: true))
+        {
+            customTranslation = SanitizeTranslatedText(customTranslation);
+            CacheCompositeTranslationResult(source, customTranslation);
+            return customTranslation;
         }
 
         if (TryTranslateHighFeverFahrenheitStatus(source, out var highFeverFahrenheit))
@@ -1636,15 +1761,7 @@ internal static partial class TranslationService
             return SanitizeTranslatedText(infectionHazardStatus);
         }
 
-        if (CustomLocalizationExtensionService.PreferCustomTranslations &&
-            CustomLocalizationExtensionService.TryTranslate(source, out var customTranslation, allowRegex: true))
-        {
-            customTranslation = SanitizeTranslatedText(customTranslation);
-            CacheCompositeTranslationResult(source, customTranslation);
-            return customTranslation;
-        }
-
-        if (!knownDynamicChecked && TryTranslateKnownDynamicText(source, out var knownDynamic))
+        if (!knownDynamicChecked && TryTranslateKnownDynamicTextCore(source, out var knownDynamic))
         {
             CacheCompositeTranslationResult(source, knownDynamic);
             return knownDynamic;
@@ -1673,12 +1790,6 @@ internal static partial class TranslationService
             return regex;
         }
 
-        if (TryTranslateForcedPhraseExact(source, out var forcedExact))
-        {
-            CacheCompositeTranslationResult(source, forcedExact);
-            return forcedExact;
-        }
-
         var translated = source;
         if (TryApplyBuiltInPhraseRegexes(translated, out var phraseRegex))
         {
@@ -1692,14 +1803,6 @@ internal static partial class TranslationService
             if (translated.Contains(entry.Key))
             {
                 translated = translated.Replace(entry.Key, entry.Value);
-            }
-        }
-
-        foreach (var entry in ForcedPhraseEntries)
-        {
-            if (ShouldApplyForcedPhraseAsSubstring(entry.Key))
-            {
-                translated = ReplaceIgnoreCase(translated, entry.Key, entry.Value);
             }
         }
 
@@ -1723,6 +1826,11 @@ internal static partial class TranslationService
             translated = customComposite;
         }
 
+        if (LocaleService.IsTraditionalChinese)
+        {
+            translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+        }
+
         translated = SanitizeTranslatedText(translated);
         CacheCompositeTranslationResult(source, translated);
         return translated;
@@ -1741,19 +1849,30 @@ internal static partial class TranslationService
             return false;
         }
 
-        if (!int.TryParse(match.Groups["fahrenheit"].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var fahrenheit))
+        var fahrenheitText = match.Groups["fahrenheit"].Value;
+        if (!double.TryParse(fahrenheitText, NumberStyles.Float, CultureInfo.InvariantCulture, out var fahrenheit))
         {
             return false;
         }
 
         if (UseFahrenheitTemperature())
         {
-            translated = $"{match.Groups["prefix"].Value}检测到高烧！\n体温达到 {fahrenheit}°F{match.Groups["suffix"].Value}";
+            translated = $"{match.Groups["prefix"].Value}检测到高烧！\n体温达到 {fahrenheitText}°F{match.Groups["suffix"].Value}";
+            if (LocaleService.IsTraditionalChinese)
+            {
+                translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+            }
             return true;
         }
 
-        var celsius = (int)Math.Round((fahrenheit - 32d) * 5d / 9d, MidpointRounding.AwayFromZero);
-        translated = $"{match.Groups["prefix"].Value}检测到高烧！\n体温达到 {celsius}°C{match.Groups["suffix"].Value}";
+        var celsiusText = fahrenheitText.IndexOf('.') >= 0
+            ? Math.Round((fahrenheit - 32d) * 5d / 9d, 1, MidpointRounding.AwayFromZero).ToString("0.#", CultureInfo.InvariantCulture)
+            : ((int)Math.Round((fahrenheit - 32d) * 5d / 9d, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture);
+        translated = $"{match.Groups["prefix"].Value}检测到高烧！\n体温达到 {celsiusText}°C{match.Groups["suffix"].Value}";
+        if (LocaleService.IsTraditionalChinese)
+        {
+            translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+        }
         return true;
     }
 
@@ -1778,6 +1897,10 @@ internal static partial class TranslationService
             ? "\u8fc7\u6ee4\u5931\u6548\uff01"
             : "\u7a7a\u6c14\u8fc7\u6ee4\u5668\u8fc7\u8f7d\uff01";
         translated = $"{match.Groups["prefix"].Value}\u5065\u5eb7\u98ce\u9669\uff01\n\u7a7a\u6c14\u8fc7\u6ee4\u5668\u88ab\u5fae\u7c92\u5835\u585e\uff1b\n{status}{match.Groups["suffix"].Value}";
+        if (LocaleService.IsTraditionalChinese)
+        {
+            translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+        }
         return true;
     }
 
@@ -1798,6 +1921,10 @@ internal static partial class TranslationService
         }
 
         translated = $"{match.Groups["prefix"].Value}\u80fd\u89c1\u5ea6\u4f4e\uff01\n\u533a\u57df\u5185\u53d1\u73b0\u84b8\u6c7d\u6cc4\u6f0f{match.Groups["suffix"].Value}";
+        if (LocaleService.IsTraditionalChinese)
+        {
+            translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+        }
         return true;
     }
 
@@ -1816,6 +1943,10 @@ internal static partial class TranslationService
         if (normalized.Equals("FIGHTING INFECTION!\nReduction in fever", StringComparison.OrdinalIgnoreCase))
         {
             translated = "\u6b63\u5728\u5bf9\u6297\u611f\u67d3\uff01\n\u9ad8\u70e7\u6b63\u5728\u7f13\u89e3";
+            if (LocaleService.IsTraditionalChinese)
+            {
+                translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+            }
             return true;
         }
 
@@ -1832,7 +1963,9 @@ internal static partial class TranslationService
             return false;
         }
 
-        translated = updated;
+        translated = LocaleService.IsTraditionalChinese
+            ? TraditionalChineseOutputAdapter.ConvertForActiveLocale(updated)
+            : updated;
         return true;
     }
 
@@ -1866,6 +1999,10 @@ internal static partial class TranslationService
         }
 
         translated = $"{match.Groups["prefix"].Value}\u6392\u5e8f\uff1a{localizedMode}{match.Groups["suffix"].Value}";
+        if (LocaleService.IsTraditionalChinese)
+        {
+            translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+        }
         return true;
     }
 
@@ -1883,6 +2020,10 @@ internal static partial class TranslationService
         }
 
         translated = $"{match.Groups["prefix"].Value}\u623f\u4e3b\u65ad\u5f00\u8fde\u63a5{match.Groups["suffix"].Value}";
+        if (LocaleService.IsTraditionalChinese)
+        {
+            translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+        }
         return true;
     }
 
@@ -1890,7 +2031,7 @@ internal static partial class TranslationService
     {
         return source.IndexOf("HIGH", StringComparison.OrdinalIgnoreCase) >= 0 &&
                source.IndexOf("FEVER", StringComparison.OrdinalIgnoreCase) >= 0 &&
-               source.IndexOf("°F", StringComparison.OrdinalIgnoreCase) >= 0;
+               source.IndexOf('°') >= 0;
     }
 
     private static bool MayBeAirFilterHealthRiskStatus(string source)
@@ -1947,6 +2088,10 @@ internal static partial class TranslationService
 
         // This screen is a fixed-width boot diagnostic block; generic phrase translation breaks the border/table layout.
         preserved = ToBootSplashLineEndings(source, BootSplashLocalizedText);
+        if (LocaleService.IsTraditionalChinese)
+        {
+            preserved = TraditionalChineseOutputAdapter.ConvertForActiveLocale(preserved);
+        }
         return true;
     }
 
@@ -1960,21 +2105,6 @@ internal static partial class TranslationService
         return source.Contains("\r\n", StringComparison.Ordinal)
             ? text.Replace("\n", "\r\n")
             : text;
-    }
-
-    private static bool TryTranslateForcedPhraseExact(string source, out string translated)
-    {
-        foreach (var entry in ForcedPhraseEntries)
-        {
-            if (string.Equals(source.Trim(), entry.Key, StringComparison.OrdinalIgnoreCase))
-            {
-                translated = entry.Value;
-                return true;
-            }
-        }
-
-        translated = string.Empty;
-        return false;
     }
 
     private static bool TryApplyBuiltInPhraseRegexes(string source, out string translated)
@@ -2050,7 +2180,8 @@ internal static partial class TranslationService
         }
 
         var itemName = match.Groups["item"].Value.Trim();
-        if (itemName.Length == 0 || !TryTranslateExact(itemName, out var localizedItemName))
+        if (itemName.Length == 0 || (!TryGetItemScanName(itemName, out var localizedItemName) &&
+                                     !TryTranslateExact(itemName, out localizedItemName)))
         {
             return false;
         }
@@ -2062,12 +2193,22 @@ internal static partial class TranslationService
         }
 
         translated = match.Groups["prefix"].Value + "\u4e22\u5f03 " + localizedItemName + match.Groups["suffix"].Value;
+        if (LocaleService.IsTraditionalChinese)
+        {
+            translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+        }
         return true;
+    }
+
+    private static bool IsExactOnlySubstringExcludedKey(string key)
+    {
+        return string.Equals(key, "Go back", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(key, "Orange suit", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool ShouldApplyCompositeEntryAsSubstring(string key)
     {
-        if (IsStandaloneMouseInputToken(key))
+        if (IsStandaloneMouseInputToken(key) || IsExactOnlySubstringExcludedKey(key))
         {
             return false;
         }
@@ -2095,12 +2236,7 @@ internal static partial class TranslationService
                string.Equals(trimmed, "[RMB]", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool ShouldApplyForcedPhraseAsSubstring(string key)
-    {
-        return key.Length >= 12 || key.Contains(' ') || key.Contains('/') || key.Contains(':') || key.Contains('.');
-    }
-
-    private static string TranslateMapScreenDescriptionLine(string line)
+    private static string TranslateMapScreenDescriptionLine(string line, bool translateUnlabeledLine)
     {
         if (string.IsNullOrWhiteSpace(line))
         {
@@ -2111,9 +2247,11 @@ internal static partial class TranslationService
         var leading = leadingLength > 0 ? line[..leadingLength] : string.Empty;
         var trimmed = line.Trim();
 
+        if (PlanetInfoDynamicTranslator.TryTranslateAuthoredField(trimmed, out var field)) return leading + field;
+
         string Rewrite(string englishLabel, string chineseLabel, bool translateValue = true)
         {
-            if (!trimmed.StartsWith(englishLabel, StringComparison.Ordinal))
+            if (!trimmed.StartsWith(englishLabel, StringComparison.OrdinalIgnoreCase))
             {
                 return line;
             }
@@ -2129,44 +2267,53 @@ internal static partial class TranslationService
                 : leading + chineseLabel + (chineseLabel.EndsWith("：", StringComparison.Ordinal) ? string.Empty : " ") + localizedValue;
         }
 
-        if (trimmed.StartsWith("Orbiting:", StringComparison.Ordinal))
+        if (trimmed.StartsWith("RISK LEVEL:", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("HAZARD LEVEL:", StringComparison.OrdinalIgnoreCase))
         {
-            return Rewrite("Orbiting:", "地点：", translateValue: false);
+            return PlanetInfoDynamicTranslator.TranslateLine(trimmed, out var riskTranslated)
+                ? leading + riskTranslated
+                : line;
         }
 
-        if (trimmed.StartsWith("ORBITING:", StringComparison.Ordinal))
+        var plainTrimmed = trimmed.IndexOf('<') >= 0 ? StripRichTextTags(trimmed).Trim() : trimmed;
+        if (plainTrimmed.StartsWith("Orbiting:", StringComparison.OrdinalIgnoreCase))
         {
-            return Rewrite("ORBITING:", "地点：", translateValue: false);
+            return FormatMapScreenDestinationLine(leading, "地点：", plainTrimmed["Orbiting:".Length..].Trim(), MapScreenLocalizationService.ShowEnglishPlanetName);
         }
 
-        if (trimmed.StartsWith("地点:", StringComparison.Ordinal))
+        if (plainTrimmed.StartsWith("地点:", StringComparison.Ordinal))
         {
-            return Rewrite("地点:", "地点：", translateValue: false);
+            return FormatMapScreenDestinationLine(leading, "地点：", plainTrimmed["地点:".Length..].Trim(), MapScreenLocalizationService.ShowEnglishPlanetName);
         }
 
-        if (trimmed.StartsWith("地点：", StringComparison.Ordinal))
+        if (plainTrimmed.StartsWith("地点：", StringComparison.Ordinal))
         {
-            return Rewrite("地点：", "地点：", translateValue: false);
+            return FormatMapScreenDestinationLine(leading, "地点：", plainTrimmed["地点：".Length..].Trim(), MapScreenLocalizationService.ShowEnglishPlanetName);
         }
 
-        if (trimmed.StartsWith("星球:", StringComparison.Ordinal))
+        if (plainTrimmed.StartsWith("地點:", StringComparison.Ordinal))
         {
-            return Rewrite("星球:", "星球：", translateValue: false);
+            return FormatMapScreenDestinationLine(leading, "地点：", plainTrimmed["地點:".Length..].Trim(), MapScreenLocalizationService.ShowEnglishPlanetName);
         }
 
-        if (trimmed.StartsWith("星球：", StringComparison.Ordinal))
+        if (plainTrimmed.StartsWith("地點：", StringComparison.Ordinal))
         {
-            return Rewrite("星球：", "星球：", translateValue: false);
+            return FormatMapScreenDestinationLine(leading, "地点：", plainTrimmed["地點：".Length..].Trim(), MapScreenLocalizationService.ShowEnglishPlanetName);
         }
 
-        if (trimmed.StartsWith("Celestial Body:", StringComparison.Ordinal))
+        if (plainTrimmed.StartsWith("星球:", StringComparison.Ordinal))
+        {
+            return FormatMapScreenDestinationLine(leading, "星球：", plainTrimmed["星球:".Length..].Trim(), MapScreenLocalizationService.ShowEnglishPlanetName);
+        }
+
+        if (plainTrimmed.StartsWith("星球：", StringComparison.Ordinal))
+        {
+            return FormatMapScreenDestinationLine(leading, "星球：", plainTrimmed["星球：".Length..].Trim(), MapScreenLocalizationService.ShowEnglishPlanetName);
+        }
+
+        if (trimmed.StartsWith("Celestial Body:", StringComparison.OrdinalIgnoreCase))
         {
             return Rewrite("Celestial Body:", "天体：", translateValue: false);
-        }
-
-        if (trimmed.StartsWith("CELESTIAL BODY:", StringComparison.Ordinal))
-        {
-            return Rewrite("CELESTIAL BODY:", "天体：", translateValue: false);
         }
 
         if (trimmed.StartsWith("天体:", StringComparison.Ordinal))
@@ -2179,14 +2326,19 @@ internal static partial class TranslationService
             return Rewrite("天体：", "天体：", translateValue: false);
         }
 
-        if (trimmed.StartsWith("Weather:", StringComparison.Ordinal))
+        if (trimmed.StartsWith("天體:", StringComparison.Ordinal))
         {
-            return Rewrite("Weather:", "天气：");
+            return Rewrite("天體:", "天体：", translateValue: false);
         }
 
-        if (trimmed.StartsWith("WEATHER:", StringComparison.Ordinal))
+        if (trimmed.StartsWith("天體：", StringComparison.Ordinal))
         {
-            return Rewrite("WEATHER:", "天气：");
+            return Rewrite("天體：", "天体：", translateValue: false);
+        }
+
+        if (trimmed.StartsWith("Weather:", StringComparison.OrdinalIgnoreCase))
+        {
+            return Rewrite("Weather:", "天气：");
         }
 
         if (trimmed.StartsWith("天气:", StringComparison.Ordinal))
@@ -2199,14 +2351,19 @@ internal static partial class TranslationService
             return Rewrite("天气：", "天气：");
         }
 
-        if (trimmed.StartsWith("Population:", StringComparison.Ordinal))
+        if (trimmed.StartsWith("天氣:", StringComparison.Ordinal))
         {
-            return Rewrite("Population:", "人口：");
+            return Rewrite("天氣:", "天气：");
         }
 
-        if (trimmed.StartsWith("POPULATION:", StringComparison.Ordinal))
+        if (trimmed.StartsWith("天氣：", StringComparison.Ordinal))
         {
-            return Rewrite("POPULATION:", "人口：");
+            return Rewrite("天氣：", "天气：");
+        }
+
+        if (trimmed.StartsWith("Population:", StringComparison.OrdinalIgnoreCase))
+        {
+            return Rewrite("Population:", "人口：");
         }
 
         if (trimmed.StartsWith("人口:", StringComparison.Ordinal))
@@ -2219,14 +2376,9 @@ internal static partial class TranslationService
             return Rewrite("人口：", "人口：");
         }
 
-        if (trimmed.StartsWith("Entrance:", StringComparison.Ordinal))
+        if (trimmed.StartsWith("Entrance:", StringComparison.OrdinalIgnoreCase))
         {
             return Rewrite("Entrance:", "入口：");
-        }
-
-        if (trimmed.StartsWith("ENTRANCE:", StringComparison.Ordinal))
-        {
-            return Rewrite("ENTRANCE:", "入口：");
         }
 
         if (trimmed.StartsWith("入口:", StringComparison.Ordinal))
@@ -2239,17 +2391,12 @@ internal static partial class TranslationService
             return Rewrite("入口：", "入口：");
         }
 
-        if (trimmed.StartsWith("Conditions:", StringComparison.Ordinal))
+        if (trimmed.StartsWith("Conditions:", StringComparison.OrdinalIgnoreCase))
         {
             return Rewrite("Conditions:", "环境：");
         }
 
-        if (trimmed.StartsWith("CONDITIONS:", StringComparison.Ordinal))
-        {
-            return Rewrite("CONDITIONS:", "环境：");
-        }
-
-        if (trimmed.StartsWith("Condition:", StringComparison.Ordinal))
+        if (trimmed.StartsWith("Condition:", StringComparison.OrdinalIgnoreCase))
         {
             return Rewrite("Condition:", "环境：");
         }
@@ -2264,14 +2411,39 @@ internal static partial class TranslationService
             return Rewrite("环境：", "环境：");
         }
 
-        if (trimmed.StartsWith("Fauna:", StringComparison.Ordinal))
+        if (trimmed.StartsWith("環境:", StringComparison.Ordinal))
+        {
+            return Rewrite("環境:", "环境：");
+        }
+
+        if (trimmed.StartsWith("環境：", StringComparison.Ordinal))
+        {
+            return Rewrite("環境：", "环境：");
+        }
+
+        if (trimmed.StartsWith("Fauna:", StringComparison.OrdinalIgnoreCase))
         {
             return Rewrite("Fauna:", "生态：");
         }
 
-        if (trimmed.StartsWith("FAUNA:", StringComparison.Ordinal))
+        if (trimmed.StartsWith("生态:", StringComparison.Ordinal))
         {
-            return Rewrite("FAUNA:", "生态：");
+            return Rewrite("生态:", "生态：");
+        }
+
+        if (trimmed.StartsWith("生态：", StringComparison.Ordinal))
+        {
+            return Rewrite("生态：", "生态：");
+        }
+
+        if (trimmed.StartsWith("生態:", StringComparison.Ordinal))
+        {
+            return Rewrite("生態:", "生态：");
+        }
+
+        if (trimmed.StartsWith("生態：", StringComparison.Ordinal))
+        {
+            return Rewrite("生態：", "生态：");
         }
 
         if (trimmed.StartsWith("生态圈:", StringComparison.Ordinal))
@@ -2284,6 +2456,16 @@ internal static partial class TranslationService
             return Rewrite("生态圈：", "生态：");
         }
 
+        if (trimmed.StartsWith("生態圈:", StringComparison.Ordinal))
+        {
+            return Rewrite("生態圈:", "生态：");
+        }
+
+        if (trimmed.StartsWith("生態圈：", StringComparison.Ordinal))
+        {
+            return Rewrite("生態圈：", "生态：");
+        }
+
         if (trimmed.StartsWith("生态群系:", StringComparison.Ordinal))
         {
             return Rewrite("生态群系:", "生态：");
@@ -2294,26 +2476,40 @@ internal static partial class TranslationService
             return Rewrite("生态群系：", "生态：");
         }
 
-        if (trimmed.StartsWith("Flora:", StringComparison.Ordinal))
+        if (trimmed.StartsWith("生態群系:", StringComparison.Ordinal))
+        {
+            return Rewrite("生態群系:", "生态：");
+        }
+
+        if (trimmed.StartsWith("生態群系：", StringComparison.Ordinal))
+        {
+            return Rewrite("生態群系：", "生态：");
+        }
+
+        if (trimmed.StartsWith("Flora:", StringComparison.OrdinalIgnoreCase))
         {
             return Rewrite("Flora:", "植被：");
         }
 
-        if (trimmed.StartsWith("FLORA:", StringComparison.Ordinal))
-        {
-            return Rewrite("FLORA:", "植被：");
-        }
-
-        if (trimmed.StartsWith("History:", StringComparison.Ordinal))
+        if (trimmed.StartsWith("History:", StringComparison.OrdinalIgnoreCase))
         {
             return Rewrite("History:", "历史：");
         }
 
-        if (trimmed.StartsWith("HISTORY:", StringComparison.Ordinal))
+        if (trimmed.StartsWith("歷史:", StringComparison.Ordinal))
         {
-            return Rewrite("HISTORY:", "历史：");
+            return Rewrite("歷史:", "历史：");
         }
 
+        if (trimmed.StartsWith("歷史：", StringComparison.Ordinal))
+        {
+            return Rewrite("歷史：", "历史：");
+        }
+
+        // An unlabeled line in a block can still be a translatable description. For
+        // a standalone line, let the caller continue its normal translation chain.
+        // Re-entering the composite translator with the same line would recurse.
+        if (!translateUnlabeledLine) return line;
         var translated = TranslateMapScreenDescriptionValue(trimmed);
         return string.Equals(translated, trimmed, StringComparison.Ordinal) ? line : leading + translated;
     }
@@ -2321,7 +2517,8 @@ internal static partial class TranslationService
     private static bool IsMapScreenWeatherLabel(string label)
     {
         return label.StartsWith("Weather", StringComparison.OrdinalIgnoreCase) ||
-               label.StartsWith("\u5929\u6c14", StringComparison.Ordinal);
+               label.StartsWith("\u5929\u6c14", StringComparison.Ordinal) ||
+               label.StartsWith("\u5929\u6c23", StringComparison.Ordinal);
     }
 
     private static string LocalizeMapScreenWeather(string weather)
@@ -2359,8 +2556,11 @@ internal static partial class TranslationService
     internal static string TranslateStaticTerminalDescription(string source)
     {
         if (string.IsNullOrEmpty(source)) return source;
-        return TerminalDescriptions.TryTranslate(source, out var translated)
-            ? CorrectTerminalDisplayDetails(translated) : source;
+        if (!TerminalDescriptions.TryTranslate(source, out var translated)) return source;
+        var detailed = CorrectTerminalDisplayDetails(translated);
+        return LocaleService.IsTraditionalChinese
+            ? TraditionalChineseOutputAdapter.ConvertForActiveLocale(detailed)
+            : detailed;
     }
 
     public static string TranslateTerminalOutput(string? source)
@@ -2372,6 +2572,13 @@ internal static partial class TranslationService
 
         // Authored command examples must retain their literal input spelling.
         if (TerminalCommandLocalizationService.IsGuideText(source)) return source;
+        if (TryPreferredExact(source, out var preferred)) return preferred;
+        return RuntimeCommandFeedbackLocalizer.TryTranslateLobbyPage(source, TranslateTerminalPageBody, out var page)
+            ? page : TranslateTerminalPageBody(source);
+    }
+
+    private static string TranslateTerminalPageBody(string source)
+    {
         source = TranslateStaticTerminalDescription(source);
         var translated = RewriteTerminalRouteWeatherBlocks(RuntimeCommandFeedbackLocalizer.TranslateTerminalLines(TerminalCommandLocalizationService.UnstyleHelp(source)));
         translated = TooManyEmotesCompatibilityTranslator.TranslateTerminalOutput(translated);
@@ -2396,7 +2603,14 @@ internal static partial class TranslationService
         // The generic confirmation regex discards rich item aliases and can
         // consume the whole page on a second pass. This page is already complete.
         if (IsLocalizedPurchaseConfirmation(translated))
-            return SanitizeTranslatedText(CorrectTerminalDisplayDetails(translated));
+        {
+            var confirmed = CorrectTerminalDisplayDetails(translated);
+            if (LocaleService.IsTraditionalChinese)
+            {
+                confirmed = TraditionalChineseOutputAdapter.ConvertForActiveLocale(confirmed);
+            }
+            return SanitizeTranslatedText(confirmed);
+        }
         translated = StandardizeTerminalOtherPage(translated);
         translated = TranslateTerminalOutputBody(translated);
         translated = StandardizeTerminalCruiserWarrantyText(translated);
@@ -2427,12 +2641,18 @@ internal static partial class TranslationService
         // dynamic date/time and player-answer lines without touching commands.
         translated = TranslateTerminalOutputLinewise(translated);
         translated = CorrectTerminalDisplayDetails(translated);
+        if (LocaleService.IsTraditionalChinese)
+        {
+            translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+        }
         return SanitizeTranslatedText(translated);
     }
 
     private static bool IsLocalizedPurchaseConfirmation(string text) =>
-        (text.Contains("你请求订购 ", StringComparison.Ordinal) || text.Contains("你已请求订购 ", StringComparison.Ordinal)) &&
-        (text.Contains("总价", StringComparison.Ordinal)) && text.Contains("CONFIRM", StringComparison.Ordinal) && text.Contains("DENY", StringComparison.Ordinal);
+        (text.Contains("你请求订购 ", StringComparison.Ordinal) || text.Contains("你已请求订购 ", StringComparison.Ordinal) ||
+         text.Contains("你請求訂購 ", StringComparison.Ordinal) || text.Contains("你已請求訂購 ", StringComparison.Ordinal)) &&
+        (text.Contains("总价", StringComparison.Ordinal) || text.Contains("總價", StringComparison.Ordinal)) &&
+        text.Contains("CONFIRM", StringComparison.Ordinal) && text.Contains("DENY", StringComparison.Ordinal);
 
     internal static string RestorePurchaseConfirmationName(string originalNodeText, string text)
     {
@@ -2442,12 +2662,14 @@ internal static partial class TranslationService
         if (name.Success)
         {
             var bilingual = BuildChineseFirstBilingual(ToSingularTerminalItem(name.Groups["item"].Value.Trim()));
-            text = SafeRegexReplace(text, @"^(?<lead>\s*)(?:你|您)(?:已经|已)?请求订购\s*[^。，\r\n]+(?<stop>[。，])",
-                m => m.Groups["lead"].Value + "你请求订购 " + bilingual + m.Groups["stop"].Value, RegexOptions.CultureInvariant);
+            text = SafeRegexReplace(text, @"^(?<lead>\s*)(?:你|您)(?:已经|已經|已)?(?:请求订购|請求訂購)\s*[^。，\r\n]+(?<stop>[。，])",
+                m => m.Groups["lead"].Value + "你已请求订购 " + bilingual + m.Groups["stop"].Value, RegexOptions.CultureInvariant);
             if (originalNodeText.Contains("CONFIRM") && originalNodeText.Contains("DENY"))
-                text = SafeRegexReplace(text, @"请(?:输入\s*)?确认\s*或\s*(?:拒绝|取消)[。！!]",
+                text = SafeRegexReplace(text, @"[请請](?:[输輸]入\s*)?(?:确认|確認)\s*或\s*(?:拒绝|拒絕|取消)[。！!]",
                     "请输入 确认 <color=#A0A0A0>（CONFIRM）</color> 或 取消 <color=#A0A0A0>（DENY）</color>。", RegexOptions.CultureInvariant);
-            return text;
+            return LocaleService.IsTraditionalChinese
+                ? TraditionalChineseOutputAdapter.ConvertForActiveLocale(text)
+                : text;
         }
         // Serialized purchase receipts may already contain only a Chinese item name.
         name = SafeRegexMatch(originalNodeText, @"^\s*Ordered (?:the )?(?<item>[^.!\r\n]+)[.!]", RegexOptions.IgnoreCase);
@@ -2457,36 +2679,43 @@ internal static partial class TranslationService
         if (!name.Success || char.IsDigit(name.Groups["item"].Value[0]) ||
             name.Groups["item"].Value.StartsWith("[variableAmount]", StringComparison.Ordinal)) return text;
         var item = BuildChineseFirstBilingual(ToSingularTerminalItem(name.Groups["item"].Value));
-        return SafeRegexReplace(text, @"^(?<lead>\s*)(?:(?:已订购|已购买)\s*[^。！!\r\n]+|[^。！!\r\n]+已下单)[。！!]",
+        var restored = SafeRegexReplace(text, @"^(?<lead>\s*)(?:(?:已订购|已购买|已訂購|已購買)\s*[^。！!\r\n]+|[^。！!\r\n]+(?:已下单|已下單))[。！!]",
             m => m.Groups["lead"].Value + "已订购 " + item + "。", RegexOptions.CultureInvariant);
+        return LocaleService.IsTraditionalChinese
+            ? TraditionalChineseOutputAdapter.ConvertForActiveLocale(restored)
+            : restored;
     }
 
     private static string CorrectTerminalDisplayDetails(string text)
     {
         // These are display labels. Keep the registered English name visible for typing.
-        if (text.Contains("环境：", StringComparison.Ordinal) && text.Contains("历史：", StringComparison.Ordinal))
+        if ((text.Contains("环境：", StringComparison.Ordinal) && text.Contains("历史：", StringComparison.Ordinal)) ||
+            (text.Contains("環境：", StringComparison.Ordinal) && text.Contains("歷史：", StringComparison.Ordinal)))
             text = SafeRegexReplace(text, @"(?m)^(?<moon>[0-9]+-[\p{L}]+)(?: <color=#A0A0A0>（[\p{L}]+）</color>)?(?=\r?\n-{4,})",
                 m => FormatTerminalDestination(m.Groups["moon"].Value), RegexOptions.CultureInvariant);
-        if (text.Contains("导航费用", StringComparison.Ordinal) || text.Contains("自动驾驶", StringComparison.Ordinal))
-            text = SafeRegexReplace(text, @"(?<lead>前往 |目的地：[ ]*|自动驾驶(?:航线设为|导航至)[ ]*)(?<moon>[0-9]+-[\p{L}]+|公司大楼)(?= 的导航费用|[。？])",
+        if (text.Contains("导航费用", StringComparison.Ordinal) || text.Contains("自动驾驶", StringComparison.Ordinal) ||
+            text.Contains("導航費用", StringComparison.Ordinal) || text.Contains("自動駕駛", StringComparison.Ordinal))
+            text = SafeRegexReplace(text, @"(?<lead>前往 |目的地：[ ]*|(?:自动驾驶|自動駕駛)(?:航线设为|导航至|航線設為|導航至)[ ]*)(?<moon>[0-9]+-[\p{L}]+|公司大楼|公司大樓)(?= 的(?:导航费用|導航費用)|[。？])",
                 m => m.Groups["lead"].Value + FormatTerminalDestination(m.Groups["moon"].Value), RegexOptions.CultureInvariant);
         text = text.Replace("\"transmit\" 命令", "发送 <color=#A0A0A0>（transmit）</color> 命令", StringComparison.OrdinalIgnoreCase);
         text = text.Replace("\"SWITCH\" 命令", "切换 <color=#A0A0A0>（SWITCH）</color> 命令", StringComparison.OrdinalIgnoreCase);
-        text = text.Replace("\"PING\" 命令", "鸣笛 <color=#A0A0A0>（PING）</color> 命令", StringComparison.OrdinalIgnoreCase);
+        text = text.Replace("\"PING\" 命令", "提示音 <color=#A0A0A0>（PING）</color> 命令", StringComparison.OrdinalIgnoreCase);
         text = text.Replace("\"FLASH\" 命令", "闪光 <color=#A0A0A0>（FLASH）</color> 命令", StringComparison.OrdinalIgnoreCase);
         text = SafeRegexReplace(text, @"(?m)^[^\r\n]*(?:任意|任何)(?:商品|物品)[^\r\n]*\bBUY\b[^\r\n]*\bINFO\b[^\r\n]*$",
             "可对商品使用 购买 <color=#A0A0A0>（BUY）</color> 和 详情 <color=#A0A0A0>（INFO）</color> 命令。", RegexOptions.CultureInvariant);
         text = SafeRegexReplace(text, @"(?m)^(?<lead>\s*>?)INFO[。.]?\s*$",
             "${lead}详情 <color=#A0A0A0>（INFO）</color>", RegexOptions.CultureInvariant);
 
-        text = SafeRegexReplace(text, @"(?m)^(?<prefix>\s*请输入\s*)<?CONFIRM>?\s*或\s*<?DENY>?[。.]?",
+        text = SafeRegexReplace(text, @"(?m)^(?<prefix>\s*[请請][输輸]入\s*)<?CONFIRM>?\s*或\s*<?DENY>?[。.]?",
             "${prefix}确认 <color=#A0A0A0>（CONFIRM）</color> 或 取消 <color=#A0A0A0>（DENY）</color>。", RegexOptions.CultureInvariant);
-        if (text.Contains("日志条目", StringComparison.Ordinal))
+        if (text.Contains("日志条目", StringComparison.Ordinal) || text.Contains("日誌條目", StringComparison.Ordinal))
         {
-            text = text.Replace("Sigurd 的日志条目", "西格德的日志条目").Replace("Sigurd的日志条目", "西格德的日志条目");
+            text = text.Replace("Sigurd 的日志条目", "西格德的日志条目").Replace("Sigurd的日志条目", "西格德的日志条目")
+                .Replace("Sigurd 的日誌條目", "西格德的日誌條目").Replace("Sigurd的日誌條目", "西格德的日誌條目");
             text = SafeRegexReplace(text, @"\(NEW\)", "（新）", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
-        else if (text.Contains("生物档案", StringComparison.Ordinal) &&
+        else if ((text.Contains("生物图鉴", StringComparison.Ordinal) || text.Contains("生物档案", StringComparison.Ordinal) ||
+                  text.Contains("生物圖鑑", StringComparison.Ordinal) || text.Contains("生物檔案", StringComparison.Ordinal)) &&
                  text.IndexOf("(NEW)", StringComparison.OrdinalIgnoreCase) >= 0)
         {
             // Vanilla appends this marker after the bilingual creature name.
@@ -2500,6 +2729,8 @@ internal static partial class TranslationService
     public static string TranslateTerminalOutputForNode(string? source, bool clearPreviousText)
     {
         var original = source ?? string.Empty;
+        if (!TerminalCommandLocalizationService.IsGuideText(original) && TryPreferredExact(original, out var preferred))
+            return clearPreviousText ? RestoreTerminalLeadingNewlines(original, preferred) : TrimTerminalRollingWindow(preferred);
         if (!clearPreviousText && TryTranslateTerminalAppendedResult(original, out var appendedResult))
         {
             return appendedResult;
@@ -2519,6 +2750,10 @@ internal static partial class TranslationService
             EndsWithTerminalStatus(trimmed, "You have cancelled the order.", "\u4f60\u5df2\u53d6\u6d88\u8ba2\u5355\u3002", out translated) ||
             EndsWithTerminalStatus(trimmed, "Entered broadcast code.", "\u5df2\u8f93\u5165\u5e7f\u64ad\u4ee3\u7801\u3002", out translated))
         {
+            if (LocaleService.IsTraditionalChinese)
+            {
+                translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+            }
             translated = "\n\n\n" + translated;
             return true;
         }
@@ -2655,17 +2890,17 @@ internal static partial class TranslationService
         updated = SafeRegexReplace(
             updated,
             @"Welcome to the exomoons catalogue\.",
-            "\u6b22\u8fce\u67e5\u9605\u5916\u536b\u661f\u76ee\u5f55\u3002",
+            "欢迎查阅星球目录。",
             RegexOptions.IgnoreCase);
         updated = SafeRegexReplace(
             updated,
             @"To route the autopilot to a moon,\s*use the word\s+ROUTE\.",
-            "\u8981\u5c06\u81ea\u52a8\u9a7e\u9a76\u5bfc\u822a\u81f3\u67d0\u4e2a\u536b\u661f\uff0c\u8bf7\u4f7f\u7528 ROUTE \u6307\u4ee4\u3002",
+            "\u8981\u5c06\u81ea\u52a8\u9a7e\u9a76\u5bfc\u822a\u81f3\u67d0\u4e2a\u661f\u7403\uff0c\u8bf7\u4f7f\u7528 ROUTE \u6307\u4ee4\u3002",
             RegexOptions.IgnoreCase);
         updated = SafeRegexReplace(
             updated,
             @"To learn about any moon,\s*use(?:\s+the word)?\s+INFO\.?",
-            "\u8981\u4e86\u89e3\u4efb\u610f\u536b\u661f\uff0c\u8bf7\u4f7f\u7528 INFO \u6307\u4ee4\u3002",
+            "\u8981\u4e86\u89e3\u4efb\u610f\u661f\u7403\uff0c\u8bf7\u4f7f\u7528 INFO \u6307\u4ee4\u3002",
             RegexOptions.IgnoreCase);
         return updated;
     }
@@ -2751,6 +2986,11 @@ internal static partial class TranslationService
         {
             if (TryApplyRegexEntry(source, entry, out translated))
             {
+                if (LocaleService.IsTraditionalChinese)
+                {
+                    translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+                }
+
                 return true;
             }
         }
@@ -2761,6 +3001,14 @@ internal static partial class TranslationService
 
     private static string TranslateTerminalOutputBody(string source)
     {
+        // Resolve unambiguous terminal cells before generic HUD and reward rules,
+        // including individual rows of a multi-line page.
+        if (source.IndexOf("TOTAL", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            source.IndexOf("Credits", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            source = TranslateTerminalOutputLinewise(source, moneyOnly: true);
+        }
+
         if (TryTranslateKnownDynamicText(source, out var knownDynamic))
         {
             return TranslateTerminalOutputLinewise(knownDynamic);
@@ -2779,7 +3027,7 @@ internal static partial class TranslationService
         return TranslateTerminalOutputLinewise(source);
     }
 
-    private static string TranslateTerminalOutputLinewise(string source)
+    private static string TranslateTerminalOutputLinewise(string source, bool moneyOnly = false)
     {
         var lines = source.Split('\n');
         var changed = false;
@@ -2793,7 +3041,10 @@ internal static partial class TranslationService
             var leading = leadingLength > 0 ? content[..leadingLength] : string.Empty;
             var trimmedContent = content.Trim();
 
-            if (!TryTranslateTerminalBodyLine(trimmedContent, out var translatedLine))
+            var matched = moneyOnly
+                ? TryTranslateTerminalMoney(trimmedContent, out var translatedLine)
+                : TryTranslateTerminalBodyLine(trimmedContent, out translatedLine);
+            if (!matched)
             {
                 continue;
             }
@@ -2804,6 +3055,33 @@ internal static partial class TranslationService
         }
 
         return changed ? string.Join("\n", lines) : source;
+    }
+
+    internal static bool TryTranslateTerminalMoney(string cell, out string translated)
+    {
+        translated = cell;
+        if (cell.Length < 5 || cell.IndexOf('\n') >= 0 ||
+            (!cell.StartsWith("TOTAL", StringComparison.OrdinalIgnoreCase) &&
+             !cell.StartsWith("Credits", StringComparison.OrdinalIgnoreCase))) return false;
+
+        var colon = cell.IndexOf(':');
+        var key = colon < 0 ? cell : cell[..colon].TrimEnd();
+        string label;
+        if (key.Equals("TOTAL", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!TryTranslateContextualExact("terminal.store", colon < 0 ? "TOTAL" : "TOTAL:", out label))
+                return false;
+        }
+        else if (key.Equals("Credits", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!TryTranslateContextualExact("terminal", key, out label))
+                return false;
+            if (colon >= 0) label += "：";
+        }
+        else return false;
+
+        translated = colon < 0 ? label : label + cell[(colon + 1)..].TrimStart();
+        return true;
     }
 
     private static bool TryTranslateTerminalBodyLine(string line, out string translated)
@@ -2856,7 +3134,9 @@ internal static partial class TranslationService
             return source;
         }
 
-        if (source.Contains("\u6b22\u8fce\u67e5\u9605\u5916\u536b\u661f\u76ee\u5f55", StringComparison.Ordinal))
+        if (source.Contains("欢迎查阅星球目录", StringComparison.Ordinal) ||
+            source.Contains("欢迎查阅卫星目录", StringComparison.Ordinal) ||
+            source.Contains("欢迎查阅外卫星目录", StringComparison.Ordinal))
         {
             return EnsureTerminalPageHeading(source, TerminalHeadingEntries[">MOONS"], 3);
         }
@@ -2869,7 +3149,6 @@ internal static partial class TranslationService
         }
 
         if (source.Contains("\u4ee5\u4e0b\u662f\u4ed3\u5e93\u4e2d\u7684\u7269\u54c1", StringComparison.Ordinal) ||
-            source.Contains("\u65e0\u6cd5\u4ece\u4ed3\u5e93\u53d6\u56de\u7269\u54c1", StringComparison.Ordinal) ||
             source.Contains("These are the items in storage:", StringComparison.Ordinal))
         {
             return EnsureTerminalPageHeading(source, TerminalHeadingEntries[">STORAGE"], 3);
@@ -2881,7 +3160,8 @@ internal static partial class TranslationService
             return EnsureTerminalPageHeading(source, TerminalHeadingEntries[">OTHER"], 3);
         }
 
-        if (source.Contains("\u8f93\u5165\u4ee5\u67e5\u770b\u5df2\u8bb0\u5f55\u7684\u751f\u7269\u5217\u8868", StringComparison.Ordinal) ||
+        if (source.Contains("查看已记录的生物列表", StringComparison.Ordinal) ||
+            source.Contains("输入以查看已记录的生物列表", StringComparison.Ordinal) ||
             source.Contains("To see the list of wildlife on record", StringComparison.Ordinal))
         {
             return EnsureTerminalPageHeading(source, TerminalHeadingEntries["BESTIARY"], 3);
@@ -2951,7 +3231,8 @@ internal static partial class TranslationService
             return line;
         }
 
-        if (!TerminalBodyEntries.TryGetValue(trimmed, out var translated))
+        if (!TerminalBodyEntries.TryGetValue(trimmed, out var translated) &&
+            !ExactMap.TryGetValue(trimmed, out translated))
         {
             return line;
         }
@@ -3013,7 +3294,7 @@ internal static partial class TranslationService
             "MOONS" or "Moons" or "\u661f\u7403" => TryTranslateTerminalHeadingExact(">MOONS", out translated),
             "STORE" or "Store" or "\u5546\u5e97" => TryTranslateTerminalHeadingExact(">STORE", out translated),
             "BESTIARY" or "Bestiary" or "\u56fe\u9274" or "\u751f\u7269" or "\u751f\u7269\u56fe\u9274" => TryTranslateTerminalHeadingExact("BESTIARY", out translated),
-            "STORAGE" or "Storage" or "\u50a8\u5b58" or "\u5b58\u50a8" => TryTranslateTerminalHeadingExact(">STORAGE", out translated),
+            "STORAGE" or "Storage" or "\u4ed3\u5e93" or "\u50a8\u5b58" or "\u5b58\u50a8" => TryTranslateTerminalHeadingExact(">STORAGE", out translated),
             "OTHER" or "Other" or "\u5176\u4ed6" => TryTranslateTerminalHeadingExact(">OTHER", out translated),
             _ => false
         };
@@ -3047,7 +3328,7 @@ internal static partial class TranslationService
 
     private static string StandardizeTerminalMoonList(string source)
     {
-        if (string.IsNullOrEmpty(source) || !source.Contains("ROUTE", StringComparison.Ordinal))
+        if (string.IsNullOrEmpty(source) || !source.Contains("ROUTE", StringComparison.OrdinalIgnoreCase))
         {
             return source;
         }
@@ -3077,19 +3358,140 @@ internal static partial class TranslationService
 
     private static string FormatDestination(string name, bool bilingual)
     {
+        if (TryResolveDestinationParts(name, out var prefix, out var chinese, out var english))
+        {
+            if (LocaleService.IsTraditionalChinese)
+            {
+                chinese = TraditionalChineseOutputAdapter.ConvertForActiveLocale(chinese);
+            }
+
+            return prefix + (bilingual ? TerminalNameWithAlias(chinese, english) : chinese);
+        }
+
+        return name;
+    }
+
+    private static bool TryResolveDestinationParts(string name, out string prefix, out string chinese, out string english)
+    {
         int split = 0;
         while (split < name.Length && char.IsDigit(name[split])) split++;
         var numbered = split > 0 && split < name.Length && (name[split] == '-' || name[split] == ' ');
-        var prefix = numbered ? name.Substring(0, split + 1) : string.Empty;
-        var label = numbered ? name.Substring(split + 1) : name;
+        prefix = numbered ? name.Substring(0, split + 1) : string.Empty;
+        var label = (numbered ? name.Substring(split + 1) : name).Trim();
+
+        if (TryMatchDestinationLabel(label, out chinese, out english))
+        {
+            return true;
+        }
+
+        // Handle already-formatted "中文 English" values when toggling the ship monitor switch live.
+        var lastSpace = label.LastIndexOf(' ');
+        if (lastSpace > 0 && lastSpace + 1 < label.Length)
+        {
+            var head = label[..lastSpace].TrimEnd();
+            var tail = label[(lastSpace + 1)..].Trim();
+            if (TryMatchDestinationLabel(head, out chinese, out english) &&
+                string.Equals(tail, english, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        chinese = string.Empty;
+        english = string.Empty;
+        return false;
+    }
+
+    private static bool TryMatchDestinationLabel(string label, out string chinese, out string english)
+    {
         if (label.Equals("Company", StringComparison.OrdinalIgnoreCase) ||
             label.Equals("Company building", StringComparison.OrdinalIgnoreCase) ||
-            label.Equals("The Company building", StringComparison.OrdinalIgnoreCase) || label == "公司大楼")
-            return prefix + (bilingual ? TerminalNameWithAlias("公司大楼", "Company") : "公司大楼");
+            label.Equals("The Company building", StringComparison.OrdinalIgnoreCase) || label == "公司大楼" || label == "公司大樓")
+        {
+            chinese = "公司大楼";
+            english = "Company";
+            return true;
+        }
+
         foreach (var planet in PlanetNames)
-            if (label.Equals(planet.Key, StringComparison.OrdinalIgnoreCase) || label == planet.Value)
-                return prefix + (bilingual ? TerminalNameWithAlias(planet.Value, planet.Key) : planet.Value);
-        return name;
+        {
+            if (label.Equals(planet.Key, StringComparison.OrdinalIgnoreCase) ||
+                label == planet.Value ||
+                (LocaleService.IsTraditionalChinese &&
+                 label == TraditionalChineseOutputAdapter.ConvertForActiveLocale(planet.Value)))
+            {
+                chinese = planet.Value;
+                english = planet.Key;
+                return true;
+            }
+        }
+
+        chinese = string.Empty;
+        english = string.Empty;
+        return false;
+    }
+
+    private static string FormatMapScreenDestinationLine(string leading, string chineseLabel, string rawValue, bool includeEnglish)
+    {
+        if (LocaleService.IsTraditionalChinese)
+        {
+            chineseLabel = TraditionalChineseOutputAdapter.ConvertForActiveLocale(chineseLabel);
+        }
+
+        if (string.IsNullOrEmpty(rawValue))
+        {
+            return leading + chineseLabel;
+        }
+
+        if (!TryResolveDestinationParts(rawValue, out var prefix, out var chinese, out var english))
+        {
+            return leading + chineseLabel + (LocaleService.IsTraditionalChinese
+                ? TraditionalChineseOutputAdapter.ConvertForActiveLocale(rawValue)
+                : rawValue);
+        }
+
+        if (LocaleService.IsTraditionalChinese)
+        {
+            chinese = TraditionalChineseOutputAdapter.ConvertForActiveLocale(chinese);
+        }
+
+        var namePart = prefix + chinese;
+        var chinesePart = chineseLabel + namePart;
+        if (!includeEnglish || string.IsNullOrEmpty(english) ||
+            string.Equals(chinese, english, StringComparison.OrdinalIgnoreCase))
+        {
+            return leading + chinesePart;
+        }
+
+        const double maxSingleLineUnits = 33.0;
+        var chineseUnits = EstimateMapScreenDisplayUnits(chinesePart);
+        var englishUnits = EstimateMapScreenDisplayUnits(english) * 1.08;
+        if (chineseUnits + 0.8 + englishUnits * 0.80 <= maxSingleLineUnits)
+        {
+            return $"{leading}<nobr>{chinesePart} <color=#9A9A9A><size=80%>{english}</size></color></nobr>";
+        }
+
+        // Keep the label ("地点：") at 100% to align with the rows below it, and
+        // proportionally tighten only the long moon name and trailing English alias.
+        var labelUnits = EstimateMapScreenDisplayUnits(chineseLabel);
+        var nameUnits = EstimateMapScreenDisplayUnits(namePart);
+        var remainingUnits = Math.Max(12.0, maxSingleLineUnits - labelUnits);
+        var tailFullUnits = nameUnits + 0.6 + englishUnits * 0.88;
+        var ratio = remainingUnits / tailFullUnits;
+        var nameScale = Math.Clamp((int)Math.Round(ratio * 100.0), 70, 92);
+        var englishScale = Math.Clamp((int)Math.Round(ratio * 90.0), 66, 78);
+        return $"{leading}<nobr>{chineseLabel}<size={nameScale}%>{namePart}</size><color=#9A9A9A><size={englishScale}%> {english}</size></color></nobr>";
+    }
+
+    private static double EstimateMapScreenDisplayUnits(string value)
+    {
+        var units = 0.0;
+        foreach (var ch in value)
+        {
+            units += ch <= 127 ? 1.0 : 2.0;
+        }
+
+        return units;
     }
 
     internal static string TerminalNameWithAlias(string chinese, string english)
@@ -3102,7 +3504,7 @@ internal static partial class TranslationService
             return line;
         }
 
-        var companyMatch = SafeRegexMatch(line, @"^\* The Company building\s*//\s*(?:Buying at\s+|当前收购价[：:]\s*)([\d.]+%)[.。]?\s*$");
+        var companyMatch = SafeRegexMatch(line, @"^\* (?:The Company building|公司大楼)\s*//\s*(?:Buying at\s+|当前收购价[：:]\s*)([\d.]+%)[.。]?\s*$", RegexOptions.IgnoreCase);
         if (companyMatch.Success)
         {
             return $"* {FormatTerminalDestination("Company")}   //   <color=#F2C14E>\u6536\u8d2d\u4ef7 {companyMatch.Groups[1].Value}</color>";
@@ -3198,7 +3600,7 @@ internal static partial class TranslationService
 
         if (trimmed.StartsWith("Sigurd's danger level:", StringComparison.Ordinal))
         {
-            return line.Replace("Sigurd's danger level:", "Sigurd 危险等级：");
+            return line.Replace("Sigurd's danger level:", "西格德的危险等级：");
         }
 
         if (trimmed.StartsWith("Scientific name:", StringComparison.Ordinal))
@@ -3208,7 +3610,7 @@ internal static partial class TranslationService
 
         if (trimmed.StartsWith("Population:", StringComparison.Ordinal))
         {
-            return line.Replace("Population:", "估计种群：");
+            return line.Replace("Population:", "人口：");
         }
 
         return line;
@@ -3364,12 +3766,12 @@ internal static partial class TranslationService
 
         if (string.Equals(trimmed, "While moving furniture with [B], you can press [X] to send it to storage. You can call it back from storage here.", StringComparison.Ordinal))
         {
-            return "\u79fb\u52a8\u5bb6\u5177\u65f6\u6309 [B]\uff0c\u4f60\u53ef\u4ee5\u6309 [X] \u5c06\u5176\u9001\u5165\u50a8\u5b58\u533a\u3002\u4f60\u53ef\u4ee5\u5728\u8fd9\u91cc\u4ece\u50a8\u5b58\u533a\u53ec\u56de\u5b83\u3002";
+            return "按 [B] 移动家具时，你可以按 [X] 将其存入仓库。你可以在这里从仓库中取出它。";
         }
 
         if (string.Equals(trimmed, "These are the items in storage:", StringComparison.Ordinal))
         {
-            return "\u4ee5\u4e0b\u662f\u50a8\u5b58\u533a\u4e2d\u7684\u7269\u54c1\uff1a";
+            return "以下是仓库中的物品：";
         }
 
         if (trimmed.StartsWith(">", StringComparison.Ordinal))
@@ -3478,7 +3880,7 @@ internal static partial class TranslationService
                 var moon = m.Groups["moon"].Value.Trim();
                 var cost = m.Groups["cost"].Value.Trim();
                 var weather = LocalizeTerminalRouteWeather(m.Groups["weather"].Value.Trim());
-                return $"\u524d\u5f80 {moon} \u7684\u5bfc\u822a\u8d39\u7528\u4e3a {cost}\u3002\u8be5\u536b\u661f\u5f53\u524d\u5929\u6c14\u4e3a {weather}\u3002";
+                return $"\u524d\u5f80 {moon} \u7684\u5bfc\u822a\u8d39\u7528\u4e3a {cost}\u3002\u8be5\u661f\u7403\u5f53\u524d\u5929\u6c14\u4e3a {weather}\u3002";
             },
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
@@ -3490,7 +3892,7 @@ internal static partial class TranslationService
                 var moon = m.Groups["moon"].Value.Trim();
                 var cost = m.Groups["cost"].Value.Trim();
                 var weather = LocalizeTerminalRouteWeather(m.Groups["weather"].Value.Trim());
-                return $"\u524d\u5f80 {moon} \u7684\u5bfc\u822a\u8d39\u7528\u4e3a {cost}\u3002\u8be5\u536b\u661f\u5f53\u524d\u5929\u6c14\u4e3a {weather}\u3002";
+                return $"\u524d\u5f80 {moon} \u7684\u5bfc\u822a\u8d39\u7528\u4e3a {cost}\u3002\u8be5\u661f\u7403\u5f53\u524d\u5929\u6c14\u4e3a {weather}\u3002";
             },
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
@@ -3510,7 +3912,7 @@ internal static partial class TranslationService
             var moon = routeCostMatch.Groups["moon"].Value.Trim();
             var cost = routeCostMatch.Groups["cost"].Value.Trim();
             var weather = LocalizeTerminalRouteWeather(routeCostMatch.Groups["weather"].Value.Trim());
-            return $"\u524d\u5f80 {moon} \u7684\u5bfc\u822a\u8d39\u7528\u4e3a {cost}\u3002\u8be5\u536b\u661f\u5f53\u524d\u5929\u6c14\u4e3a {weather}\u3002";
+            return $"\u524d\u5f80 {moon} \u7684\u5bfc\u822a\u8d39\u7528\u4e3a {cost}\u3002\u8be5\u661f\u7403\u5f53\u524d\u5929\u6c14\u4e3a {weather}\u3002";
         }
 
         var routingMatch = SafeRegexMatch(line, @"^Routing autopilot to (?<moon>.+?)\.$", RegexOptions.IgnoreCase);
@@ -3529,17 +3931,17 @@ internal static partial class TranslationService
         if (partialWeatherMatch.Success)
         {
             var weather = LocalizeTerminalRouteWeather(partialWeatherMatch.Groups["weather"].Value.Trim());
-            return $"{partialWeatherMatch.Groups["prefix"].Value}\u8be5\u536b\u661f\u5f53\u524d\u5929\u6c14\u4e3a {weather}\u3002";
+            return $"{partialWeatherMatch.Groups["prefix"].Value}\u8be5\u661f\u7403\u5f53\u524d\u5929\u6c14\u4e3a {weather}\u3002";
         }
 
         var standaloneWeatherMatch = SafeRegexMatch(line.Trim(), @"^Currently (?<weather>.+?) on this moon\.$", RegexOptions.IgnoreCase);
         if (standaloneWeatherMatch.Success)
         {
             var weather = LocalizeTerminalRouteWeather(standaloneWeatherMatch.Groups["weather"].Value.Trim());
-            return $"\u8be5\u536b\u661f\u5f53\u524d\u5929\u6c14\u4e3a {weather}\u3002";
+            return $"\u8be5\u661f\u7403\u5f53\u524d\u5929\u6c14\u4e3a {weather}\u3002";
         }
 
-        var localizedWeatherMatch = SafeRegexMatch(line.Trim(), @"^(?<prefix>.*\u8be5\u536b\u661f\u5f53\u524d\u5929\u6c14\u4e3a\s*)(?<weather>mild weather|stormy|foggy|eclipsed|flooded|rainy|dustclouds)(?<suffix>[\u3002\.]?)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        var localizedWeatherMatch = SafeRegexMatch(line.Trim(), @"^(?<prefix>.*\u8be5(?:\u661f\u7403|\u536b\u661f)\u5f53\u524d\u5929\u6c14\u4e3a\s*)(?<weather>mild weather|stormy|foggy|eclipsed|flooded|rainy|dustclouds)(?<suffix>[\u3002\.]?)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (localizedWeatherMatch.Success)
         {
             var weather = LocalizeTerminalRouteWeather(localizedWeatherMatch.Groups["weather"].Value.Trim());
@@ -3552,13 +3954,13 @@ internal static partial class TranslationService
         {
             var prefix = flightPromptMatch.Groups["prefix"].Value.TrimEnd();
             return string.IsNullOrEmpty(prefix)
-                ? "\u8bf7\u4eab\u53d7\u4f60\u7684\u822a\u884c\u3002"
-                : $"{prefix} \u8bf7\u4eab\u53d7\u4f60\u7684\u822a\u884c\u3002";
+                ? "\u795d\u4f60\u65c5\u9014\u6109\u5feb\u3002"
+                : $"{prefix} \u795d\u4f60\u65c5\u9014\u6109\u5feb\u3002";
         }
 
         if (string.Equals(line.Trim(), "Do you want to eject all crew members, including yourself? You must be in orbit around a moon.", StringComparison.Ordinal))
         {
-            return "\u4f60\u786e\u5b9a\u8981\u5f39\u5c04\u5168\u90e8\u8239\u5458\uff08\u5305\u62ec\u4f60\u81ea\u5df1\uff09\u5417\uff1f\u4f60\u5fc5\u987b\u4f4d\u4e8e\u67d0\u9897\u536b\u661f\u8f68\u9053\u4e0a\u3002";
+            return "\u4f60\u786e\u5b9a\u8981\u5f39\u5c04\u5168\u90e8\u8239\u5458\uff08\u5305\u62ec\u4f60\u81ea\u5df1\uff09\u5417\uff1f\u4f60\u5fc5\u987b\u4f4d\u4e8e\u67d0\u9897\u661f\u7403\u8f68\u9053\u4e0a\u3002";
         }
 
         if (string.Equals(line.Trim(), "Please CONFIRM or DENY.", StringComparison.Ordinal))
@@ -3587,9 +3989,10 @@ internal static partial class TranslationService
         }
 
         var weatherText = StripRichTextTags(weather).Trim();
-        if (weatherText.EndsWith("\u5929\u6c14", StringComparison.Ordinal))
+        if (weatherText.EndsWith("\u5929\u6c14", StringComparison.Ordinal) ||
+            weatherText.EndsWith("\u5929\u6c23", StringComparison.Ordinal))
         {
-            weatherText = weatherText[..^"\u5929\u6c14".Length].TrimEnd();
+            weatherText = weatherText[..^2].TrimEnd();
         }
 
         var normalized = weatherText.ToLowerInvariant();
@@ -3599,19 +4002,13 @@ internal static partial class TranslationService
 
         var (plain, color) = normalized switch
         {
-            "dustclouds" or "尘云" => ("尘云", "#C9AB83"),
-            "mild" => ("\u6e29\u548c", "#A8E6A1"),
-            "\u6e29\u548c" => ("\u6e29\u548c", "#A8E6A1"),
-            "stormy" => ("\u66b4\u98ce", "#D6A23C"),
-            "\u66b4\u98ce" => ("\u66b4\u98ce", "#D6A23C"),
-            "foggy" => ("\u6d53\u96fe", "#9FB7C4"),
-            "\u6d53\u96fe" => ("\u6d53\u96fe", "#9FB7C4"),
-            "eclipsed" => ("\u65e5\u98df", "#C74B50"),
-            "\u65e5\u98df" => ("\u65e5\u98df", "#C74B50"),
-            "flooded" => ("\u6d2a\u6c34", "#4DA3FF"),
-            "\u6d2a\u6c34" => ("\u6d2a\u6c34", "#4DA3FF"),
-            "rainy" => ("\u964d\u96e8", "#6BC5FF"),
-            "\u964d\u96e8" => ("\u964d\u96e8", "#6BC5FF"),
+            "dustclouds" or "\u6c99\u5c18" or "\u5c18\u4e91" or "\u6c99\u5875" or "\u5875\u96f2" => ("\u6c99\u5c18", "#C9AB83"),
+            "mild" or "\u6e29\u548c" or "\u6eab\u548c" => ("\u6e29\u548c", "#A8E6A1"),
+            "stormy" or "\u96f7\u66b4" or "\u66b4\u98ce" or "\u66b4\u98a8" => ("\u96f7\u66b4", "#D6A23C"),
+            "foggy" or "\u5927\u96fe" or "\u6d53\u96fe" or "\u6fc3\u9727" => ("\u5927\u96fe", "#9FB7C4"),
+            "eclipsed" or "\u65e5\u98df" or "\u65e5\u8680" => ("\u65e5\u98df", "#C74B50"),
+            "flooded" or "\u6d2a\u6c34" => ("\u6d2a\u6c34", "#4DA3FF"),
+            "rainy" or "\u591a\u96e8" or "\u964d\u96e8" => ("\u591a\u96e8", "#6BC5FF"),
             _ => (weather, string.Empty)
         };
 
@@ -3625,6 +4022,28 @@ internal static partial class TranslationService
         return colorize && color.Length > 0
             ? $"<color={color}>{localized}</color>"
             : localized;
+    }
+
+    internal static bool TryLocalizeTerminalWeather(string source, out string localized)
+    {
+        localized = source;
+        if (string.IsNullOrWhiteSpace(source) || source.IndexOf('<') >= 0)
+        {
+            return false;
+        }
+
+        var trimmed = source.Trim();
+        var rewritten = LocalizeWeatherName(trimmed, colorize: true, appendWeatherSuffix: false);
+        if (string.Equals(rewritten, trimmed, StringComparison.Ordinal) ||
+            rewritten.IndexOf("<color=", StringComparison.Ordinal) < 0)
+        {
+            return false;
+        }
+
+        localized = LocaleService.IsTraditionalChinese
+            ? TraditionalChineseOutputAdapter.ConvertForActiveLocale(rewritten)
+            : rewritten;
+        return true;
     }
 
     private static string StandardizeTerminalStoreTransactions(string source)
@@ -3686,7 +4105,7 @@ internal static partial class TranslationService
                 var item = BuildChineseFirstBilingual(ToSingularTerminalItem(m.Groups["item"].Value.Trim()));
                 var amount = m.Groups["amount"].Value.Trim();
                 var cost = NormalizeTerminalTransactionCost(m.Groups["cost"].Value);
-                return $"\n\n\u4f60\u8bf7\u6c42\u8ba2\u8d2d {item}\u3002\u6570\u91cf\uff1a{amount}\u3002\n\u7269\u54c1\u603b\u4ef7\uff1a{cost}\u3002\n\n\u8bf7\u8f93\u5165 CONFIRM \u6216 DENY\u3002\n\n";
+                return $"\n\n你已请求订购 {item}。数量：{amount}。\n总价：{cost}。\n\n请输入 CONFIRM 或 DENY。\n\n";
             },
             RegexOptions.Multiline | RegexOptions.IgnoreCase);
 
@@ -3699,7 +4118,7 @@ internal static partial class TranslationService
                 var detail = TranslateTerminalOrderDetail(m.Groups["detail"].Value);
                 var cost = NormalizeTerminalTransactionCost(m.Groups["cost"].Value);
                 var detailBlock = detail.Length == 0 ? string.Empty : $"\n{detail}\n";
-                return $"\n\n\u4f60\u8bf7\u6c42\u8ba2\u8d2d {item}\u3002{detailBlock}\n\u7269\u54c1\u603b\u4ef7\uff1a{cost}\u3002\n\n\u8bf7\u8f93\u5165 CONFIRM \u6216 DENY\u3002\n\n";
+                return $"\n\n你已请求订购 {item}。{detailBlock}\n总价：{cost}。\n\n请输入 CONFIRM 或 DENY。\n\n";
             },
             RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.Singleline);
 
@@ -3711,7 +4130,7 @@ internal static partial class TranslationService
                 var item = BuildChineseFirstBilingual(ToSingularTerminalItem(m.Groups["item"].Value.Trim()));
                 var detail = TranslateTerminalOrderDetail(m.Groups["detail"].Value.Trim());
                 var cost = NormalizeTerminalTransactionCost(m.Groups["cost"].Value);
-                return $"\n\n\u4f60\u8bf7\u6c42\u8ba2\u8d2d {item}\uff0c{detail}\u3002\n\u5355\u4ef6\u603b\u4ef7\uff1a{cost}\u3002\n\n\u8bf7\u8f93\u5165 CONFIRM \u6216 DENY\u3002\n\n";
+                return $"\n\n你已请求订购 {item}，{detail}。\n总价：{cost}。\n\n请输入 CONFIRM 或 DENY。\n\n";
             },
             RegexOptions.Multiline | RegexOptions.IgnoreCase);
 
@@ -3820,7 +4239,7 @@ internal static partial class TranslationService
             {
                 var item = BuildChineseFirstBilingual(ToSingularTerminalItem(m.Groups["item"].Value.Trim()));
                 var cost = NormalizeTerminalTransactionCost(m.Groups["cost"].Value);
-                return $"\n\n\u4f60\u8bf7\u6c42\u8ba2\u8d2d {item}\u3002\n\u5355\u4ef6\u603b\u4ef7\uff1a{cost}\u3002\n\n\u8bf7\u8f93\u5165 CONFIRM \u6216 DENY\u3002\n\n";
+                return $"\n\n你已请求订购 {item}。\n总价：{cost}。\n\n请输入 CONFIRM 或 DENY。\n\n";
             },
             RegexOptions.Multiline | RegexOptions.IgnoreCase);
 
@@ -3837,18 +4256,18 @@ internal static partial class TranslationService
         var updated = source;
         updated = updated.Replace(
             "Unable to route the ship currently. It must be in orbit around a moon to route the autopilot.\nUse the main lever at the front desk to enter orbit.",
-            "\u5f53\u524d\u65e0\u6cd5\u8bbe\u7f6e\u98de\u8239\u822a\u7ebf\u3002\u98de\u8239\u5fc5\u987b\u5904\u4e8e\u67d0\u9897\u536b\u661f\u7684\u8f68\u9053\u4e0a\u624d\u80fd\u8bbe\u7f6e\u81ea\u52a8\u9a7e\u9a76\u3002\n\u8bf7\u4f7f\u7528\u524d\u53f0\u4e3b\u63a7\u6746\u8fdb\u5165\u8f68\u9053\u3002");
+            "\u5f53\u524d\u65e0\u6cd5\u8bbe\u7f6e\u98de\u8239\u822a\u7ebf\u3002\u98de\u8239\u5fc5\u987b\u5904\u4e8e\u67d0\u9897\u661f\u7403\u7684\u8f68\u9053\u4e0a\u624d\u80fd\u8bbe\u7f6e\u81ea\u52a8\u9a7e\u9a76\u3002\n\u8bf7\u4f7f\u7528\u524d\u53f0\u4e3b\u63a7\u6746\u8fdb\u5165\u8f68\u9053\u3002");
 
         updated = SafeRegexReplace(
             updated,
             @"^The Company is buying at (?<percent>.+?)\.\s*Do you want to route the autopilot to the Company building\?\s*Please CONFIRM or DENY\.$",
-            "\u516c\u53f8\u5f53\u524d\u6536\u8d2d\u6bd4\u4f8b\u4e3a ${percent}\u3002\u662f\u5426\u5c06\u81ea\u52a8\u9a7e\u9a76\u822a\u7ebf\u8bbe\u4e3a\u516c\u53f8\u5927\u697c\uff1f\n\u8bf7\u8f93\u5165 CONFIRM \u6216 DENY\u3002",
+            "\u516c\u53f8\u5f53\u524d\u6536\u8d2d\u4ef7\u4e3a ${percent}\u3002\u662f\u5426\u5c06\u81ea\u52a8\u9a7e\u9a76\u822a\u7ebf\u8bbe\u4e3a\u516c\u53f8\u5927\u697c\uff1f\n\u8bf7\u8f93\u5165 CONFIRM \u6216 DENY\u3002",
             RegexOptions.Multiline | RegexOptions.IgnoreCase);
 
         updated = SafeRegexReplace(
             updated,
             @"^The Company is buying(?: your goods)? at (?<percent>.+?)\.$",
-            "\u516c\u53f8\u5f53\u524d\u6536\u8d2d\u6bd4\u4f8b\u4e3a ${percent}\u3002",
+            "\u516c\u53f8\u5f53\u524d\u6536\u8d2d\u4ef7\u4e3a ${percent}\u3002",
             RegexOptions.Multiline | RegexOptions.IgnoreCase);
 
         updated = SafeRegexReplace(
@@ -3889,12 +4308,12 @@ internal static partial class TranslationService
         updated = ReplaceStandaloneTerminalStatus(
             updated,
             @"Pinged radar booster\.",
-            "\u5df2 ping \u96f7\u8fbe\u589e\u5e45\u5668\u3002");
+            "\u5df2\u89e6\u53d1\u96f7\u8fbe\u4fe1\u6807\u63d0\u793a\u97f3\u3002");
 
         updated = ReplaceStandaloneTerminalStatus(
             updated,
             @"Flashed radar booster\.",
-            "\u5df2\u89e6\u53d1\u96f7\u8fbe\u589e\u5e45\u5668\u95ea\u5149\u3002");
+            "已触发雷达信标闪光。");
 
         return updated;
     }
@@ -3916,25 +4335,29 @@ internal static partial class TranslationService
             "shovels" => "Shovel",
             "extension ladders" => "Extension ladder",
             "flashlights" => "Flashlight",
-            "boom boxes" => "Boombox",
+            "boom boxes" or "boomboxes" => "Boombox",
             "bee suits" => "Bee suit",
             "bunny suits" => "Bunny suit",
             "green suits" => "Green suit",
             "hazard suits" => "Hazard suit",
+            "orange suits" => "Orange suit",
             "pajama suits" => "Pajama suit",
+            "purple suits" => "Purple suit",
             "jetpacks" or "jetpack" => "Jetpack",
-            "lock-pickers" => "Lock-picker",
+            "lock-pickers" or "lockpickers" => "Lock-picker",
             "mapper tools" => "Mapper tool",
-            "pro flashlights" => "Pro flashlight",
-            "radar boosters" => "Radar-booster",
-            "spray paint cans" => "Spray paint",
+            "pro flashlights" or "pro-flashlights" => "Pro flashlight",
+            "radar boosters" or "radar-boosters" => "Radar-booster",
+            "spray paint cans" or "spray paints" => "Spray paint",
             "stun grenades" => "Stun grenade",
-            "survival kit" => "Survival kit",
-            "tactical belt bags" => "Belt bag",
-            "tzp-inhalants" => "TZP-Inhalant",
-            "walkie-talkies" => "Walkie-talkie",
-            "weed killer spray bottles" => "Weed killer",
+            "survival kit" or "survival kits" => "Survival kit",
+            "tactical belt bags" or "belt bags" => "Belt bag",
+            "tzp-inhalants" or "tzp inhalants" => "TZP-Inhalant",
+            "walkie-talkies" or "walkie talkies" => "Walkie-talkie",
+            "weed killer spray bottles" or "weed killers" => "Weed killer",
             "zap guns" => "Zap gun",
+            "company cruisers" => "Company Cruiser",
+            "cruisers" => "Cruiser",
             _ => normalized
         };
     }
@@ -4029,7 +4452,7 @@ internal static partial class TranslationService
 
         foreach (var key in TerminalBilingualKeysLongestFirst)
         {
-            if (trimmed.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0)
+            if (ContainsAsciiWord(trimmed, key))
             {
                 english = key;
                 return true;
@@ -4047,6 +4470,39 @@ internal static partial class TranslationService
 
         return false;
     }
+
+    private static bool ContainsAsciiWord(string source, string word)
+    {
+        if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(word) || word.Length > source.Length)
+        {
+            return false;
+        }
+
+        var searchStart = 0;
+        while (searchStart <= source.Length - word.Length)
+        {
+            var index = source.IndexOf(word, searchStart, StringComparison.OrdinalIgnoreCase);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            var leftBoundaryOk = index == 0 || !IsAsciiLetterOrDigit(source[index - 1]);
+            var end = index + word.Length;
+            var rightBoundaryOk = end >= source.Length || !IsAsciiLetterOrDigit(source[end]);
+            if (leftBoundaryOk && rightBoundaryOk)
+            {
+                return true;
+            }
+
+            searchStart = index + 1;
+        }
+
+        return false;
+    }
+
+    private static bool IsAsciiLetterOrDigit(char ch) =>
+        ch is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '0' and <= '9';
 
     private static bool TryGetTerminalBilingualLocalized(string english, out string localized)
     {
@@ -4135,7 +4591,8 @@ internal static partial class TranslationService
     private static bool IsCjk(char ch) =>
         (ch >= '\u3400' && ch <= '\u9fff') || (ch >= '\uf900' && ch <= '\ufaff');
 
-    private static void LoadCleanRuntimeJson(string pluginDir, List<string> loadedSources)
+    // Version 2 contains all built-in rules. Version 1 used a companion CFG.
+    private static bool LoadCleanRuntimeJson(string pluginDir, List<string> loadedSources)
     {
         foreach (var path in ResolveCleanRuntimeJsonPaths(pluginDir))
         {
@@ -4158,14 +4615,48 @@ internal static partial class TranslationService
                     AddJsonEntry(entry);
                 }
 
+                if (data.version < 2 && data.additions != null)
+                {
+                    foreach (var entry in data.additions)
+                    {
+                        AddJsonEntry(entry);
+                    }
+                }
+
+                if (data.contextual_entries != null)
+                {
+                    foreach (var entry in data.contextual_entries)
+                    {
+                        AddContextualJsonEntry(entry);
+                    }
+                }
+
+                // Apply legacy aliases after all literal entries so they cannot shadow them.
+                if (data.version >= 2)
+                {
+                    foreach (var entry in data.entries)
+                    {
+                        if (entry == null || entry.mode == "skip" || string.IsNullOrEmpty(entry.source)) continue;
+                        if (entry.cfg_kind is "cfg-regex" or "cfg-regex-quoted")
+                            AddRegexEntry(UnescapeCfgValue(entry.source), UnescapeCfgValue(entry.target));
+                        else if (entry.cfg_kind == "cfg-exact")
+                        {
+                            // The old CFG escaped line breaks before trimming columns.
+                            // Keep leading/trailing line breaks and literal backslashes in those aliases.
+                            var key = entry.source.Trim(' ').Replace("\\", "\\\\");
+                            AddExactEntry(UnescapeCfgValue(key), UnescapeCfgValue(entry.target.Trim(' ')));
+                        }
+                    }
+                }
                 loadedSources.Add(path);
-                return;
+                return data.version >= 2;
             }
             catch (Exception ex)
             {
                 Plugin.Log.LogWarning($"TranslationService failed reading clean runtime JSON '{path}': {ex.GetType().Name}: {ex.Message}");
             }
         }
+        return false;
     }
 
     private static void LoadCleanRuntimeCfgDirectories(string pluginDir, List<string> loadedSources)
@@ -4355,6 +4846,55 @@ internal static partial class TranslationService
         if (!string.IsNullOrEmpty(target))
         {
             AddExactEntry(entry.source, target);
+        }
+    }
+
+    private static void AddContextualJsonEntry(TranslationEntry entry)
+    {
+        if (entry == null || string.IsNullOrWhiteSpace(entry.context) || string.IsNullOrWhiteSpace(entry.source))
+        {
+            return;
+        }
+
+        var mode = entry.mode?.Trim().ToLowerInvariant();
+        if (mode == "skip" || mode == "regex-preserve")
+        {
+            return;
+        }
+
+        var target = mode == "preserve" ? entry.source : entry.target;
+        if (mode == "bilingual")
+        {
+            target = $"{entry.target}\n{entry.source}";
+        }
+
+        if (string.IsNullOrEmpty(target) || IsCorruptedTranslation(target))
+        {
+            return;
+        }
+
+        var contextKey = entry.context.Trim();
+        if (!ContextualExactMap.TryGetValue(contextKey, out var exactBucket))
+        {
+            exactBucket = new Dictionary<string, string>(StringComparer.Ordinal);
+            ContextualExactMap[contextKey] = exactBucket;
+        }
+
+        if (!ContextualExactMapIgnoreCase.TryGetValue(contextKey, out var ignoreCaseBucket))
+        {
+            ignoreCaseBucket = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            ContextualExactMapIgnoreCase[contextKey] = ignoreCaseBucket;
+        }
+
+        if (!exactBucket.ContainsKey(entry.source))
+        {
+            exactBucket[entry.source] = target;
+            _contextualEntryCount++;
+        }
+
+        if (!ignoreCaseBucket.ContainsKey(entry.source))
+        {
+            ignoreCaseBucket[entry.source] = target;
         }
     }
 
@@ -4561,8 +5101,7 @@ internal static partial class TranslationService
 
     private static IEnumerable<string> ResolveCleanRuntimeJsonPaths(string pluginDir)
     {
-        yield return Path.Combine(pluginDir, "V81TestChn", "translations-clean", "zh-CN.runtime.json");
-        yield return Path.Combine(pluginDir, "translations-clean", "zh-CN.runtime.json");
+        return LocaleService.ResolveRuntimeJsonPaths(pluginDir);
     }
 
     private static IEnumerable<string> ResolveCleanRuntimeCfgDirectories(string pluginDir)

@@ -39,7 +39,7 @@ internal static class StartupSplashLocalizationService
             "启用一次性启动警告纹理与 Sprite 几何诊断。仅在启动替换时记录，不增加常驻轮询。");
         _diagnosticsEnabledFast = _diagnosticsEnabled.Value;
 
-        var path = Path.Combine(pluginDir, "textures", LocalizedFileName);
+        var path = LocaleService.ResolveTexturePath(pluginDir, LocalizedFileName);
         var file = new FileInfo(path);
         if (!file.Exists || file.Length <= 0 || file.Length > 2 * 1024 * 1024)
         {

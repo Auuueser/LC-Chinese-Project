@@ -24,14 +24,20 @@ internal static partial class TextPatches
     }
 
     private const string AdvancedFeaturesGradeLabelLocalized = "\u8bc4\u7ea7";
+    private const string AdvancedFeaturesGradeLabelTraditional = "\u8a55\u7d1a";
     private const string TooManyEmotesSyncTipEnglish = "[E] Sync emote";
     private const string TooManyEmotesSyncTipLocalized = "[E] \u540c\u6b65\u52a8\u4f5c";
+    private const string TooManyEmotesSyncTipTraditional = "[E] \u540c\u6b65\u52d5\u4f5c";
     private static readonly WaitForSeconds AdvancedFeaturesGradeRepairFirstDelay = new(2.35f);
     private static readonly WaitForSeconds AdvancedFeaturesGradeRepairSecondDelay = new(1.25f);
     private static readonly List<TMP_Text> AdvancedFeaturesTmpBuffer = new(64);
     private static readonly HashSet<int> AdvancedFeaturesGradeTextIds = new();
 
-    private static void LethalConfigListPrefix(object __0) => LethalConfigPresentation.PrepareList(__0);
+    private static void LethalConfigListPrefix(Component __instance, object __0)
+    {
+        LethalConfigPresentation.TrackDisplayedList(__instance, __0);
+        LethalConfigPresentation.PrepareList(__0);
+    }
 
     private static void LethalConfigInfoPrefix(ref string __0) => __0 = LethalConfigPresentation.LocalizeInfo(__0);
 
@@ -39,18 +45,30 @@ internal static partial class TextPatches
 
     private static void LethalConfigModInfoPostfix(ref string __result) =>
         __result = __result.Replace("\n*This mod entry was automatically generated as it does not use LethalConfig directly.",
-            "\n此模组的配置由 LethalConfig 自动生成。");
+            TraditionalChineseOutputAdapter.ConvertForActiveLocale("\n此模组的配置由 LethalConfig 自动生成。"));
 
     private static void LethalConfigPickerPostfix(Component __instance) =>
         ExternalEnglishCompatibilityUiService.TranslateRoot(__instance.gameObject, true, "LethalConfig.ColorPicker.Open");
 
     private static IEnumerable<HarmonyLib.CodeInstruction> LethalConfigFoldLabels(IEnumerable<HarmonyLib.CodeInstruction> instructions)
     {
+        var lookup = typeof(LethalConfigPresentation).GetMethod(nameof(LethalConfigPresentation.FrameworkLabel), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
         foreach (var instruction in instructions)
         {
-            if (instruction.opcode == System.Reflection.Emit.OpCodes.Ldstr && instruction.operand is string label &&
-                (label == "Show" || label == "Hide"))
-                instruction.operand = LethalConfigPresentation.FrameworkLabel(label);
+            yield return instruction;
+            if (instruction.opcode == System.Reflection.Emit.OpCodes.Ldstr && instruction.operand is "Show" or "Hide")
+                yield return new HarmonyLib.CodeInstruction(System.Reflection.Emit.OpCodes.Call, lookup);
+        }
+    }
+
+    private static IEnumerable<HarmonyLib.CodeInstruction> LethalConfigEnumDefaults(IEnumerable<HarmonyLib.CodeInstruction> instructions)
+    {
+        var enumName = typeof(Enum).GetMethod(nameof(Enum.GetName), new[] { typeof(Type), typeof(object) });
+        var localized = typeof(LethalConfigPresentation).GetMethod(nameof(LethalConfigPresentation.GetEnumDefaultLabel), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        foreach (var instruction in instructions)
+        {
+            if (instruction.opcode == System.Reflection.Emit.OpCodes.Call && Equals(instruction.operand, enumName))
+                instruction.operand = localized;
             yield return instruction;
         }
     }
@@ -110,7 +128,7 @@ internal static partial class TextPatches
         }
 
         var cursorTip = __instance.cursorTip;
-        if (cursorTip == null || !string.Equals(cursorTip.text, TooManyEmotesSyncTipLocalized, StringComparison.Ordinal))
+        if (cursorTip == null || !IsTooManyEmotesLocalizedSyncTip(cursorTip.text))
         {
             return;
         }
@@ -142,11 +160,31 @@ internal static partial class TextPatches
         HudInteractionLocalizationService.ApplyPlayerCursorTip(__instance, "TooManyEmotes.PlayerControllerB.LateUpdate");
     }
 
+    private static bool IsTooManyEmotesLocalizedSyncTip(string? value)
+    {
+        if (value == null || value.Length < 4 || !value.StartsWith("[E] ", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (string.Equals(value, TooManyEmotesSyncTipLocalized, StringComparison.Ordinal) ||
+            string.Equals(value, TooManyEmotesSyncTipTraditional, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        var activeLocalized = TraditionalChineseOutputAdapter.ConvertForActiveLocale(TooManyEmotesSyncTipLocalized);
+        return !string.Equals(activeLocalized, TooManyEmotesSyncTipLocalized, StringComparison.Ordinal) &&
+               !string.Equals(activeLocalized, TooManyEmotesSyncTipTraditional, StringComparison.Ordinal) &&
+               string.Equals(value, activeLocalized, StringComparison.Ordinal);
+    }
+
     private static void SteamworksShowGamepadTextInputPrefix(ref string description)
     {
-        if (string.Equals(description, "Type command", StringComparison.Ordinal))
+        if (string.Equals(description, "Type command", StringComparison.Ordinal) &&
+            TranslationService.TryTranslate(description, out var translated))
         {
-            description = "\u8f93\u5165\u547d\u4ee4";
+            description = translated;
         }
     }
 
@@ -642,7 +680,7 @@ internal static partial class TextPatches
             return false;
         }
 
-        repaired = AdvancedFeaturesGradeLabelLocalized + " " + gradeValue;
+        repaired = TraditionalChineseOutputAdapter.ConvertForActiveLocale(AdvancedFeaturesGradeLabelLocalized) + " " + gradeValue;
         return true;
     }
 
@@ -680,11 +718,30 @@ internal static partial class TextPatches
     private static bool IsAdvancedFeaturesGradeLabelText(string? value)
     {
         var text = value?.Trim();
-        return string.Equals(text, "Grade", StringComparison.OrdinalIgnoreCase) ||
-               string.Equals(text, "Grade:", StringComparison.OrdinalIgnoreCase) ||
-               string.Equals(text, AdvancedFeaturesGradeLabelLocalized, StringComparison.Ordinal) ||
-               string.Equals(text, AdvancedFeaturesGradeLabelLocalized + ":", StringComparison.Ordinal) ||
-               string.Equals(text, AdvancedFeaturesGradeLabelLocalized + "\uff1a", StringComparison.Ordinal);
+        if (text == null || text.Length == 0)
+        {
+            return false;
+        }
+
+        if (string.Equals(text, "Grade", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(text, "Grade:", StringComparison.OrdinalIgnoreCase) ||
+            MatchesAdvancedFeaturesGradeLabel(text, AdvancedFeaturesGradeLabelLocalized) ||
+            MatchesAdvancedFeaturesGradeLabel(text, AdvancedFeaturesGradeLabelTraditional))
+        {
+            return true;
+        }
+
+        var activeLocalized = TraditionalChineseOutputAdapter.ConvertForActiveLocale(AdvancedFeaturesGradeLabelLocalized);
+        return !string.Equals(activeLocalized, AdvancedFeaturesGradeLabelLocalized, StringComparison.Ordinal) &&
+               !string.Equals(activeLocalized, AdvancedFeaturesGradeLabelTraditional, StringComparison.Ordinal) &&
+               MatchesAdvancedFeaturesGradeLabel(text, activeLocalized);
+    }
+
+    private static bool MatchesAdvancedFeaturesGradeLabel(string text, string label)
+    {
+        return string.Equals(text, label, StringComparison.Ordinal) ||
+               string.Equals(text, label + ":", StringComparison.Ordinal) ||
+               string.Equals(text, label + "\uff1a", StringComparison.Ordinal);
     }
 
     private static bool IsVanillaEndgameGradeLetter(string? value)

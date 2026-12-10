@@ -216,7 +216,11 @@ internal static class TranslationGuard
             component.GetComponentInParent<InputField>(true) != null)
         {
             reason = "InputField";
-            CacheComponentDecision(component, ComponentDecision.Skip, reason);
+            if (IsProtectedInputTextComponent(component))
+            {
+                CacheComponentDecision(component, ComponentDecision.Skip, reason);
+            }
+
             return true;
         }
 
@@ -432,12 +436,21 @@ internal static class TranslationGuard
     {
         // A weight unit like "0 lb" is dynamic text with a translatable unit, not a pure number.
         return IsWeightUnitText(value) ||
+               TranslationService.LooksLikeInfectionStatusTextCheap(value) ||
+               TranslationService.LooksLikeAirFilterHealthRiskTextCheap(value) ||
+               TranslationService.LooksLikeVisibilityLowSteamLeakTextCheap(value) ||
+               TranslationService.LooksLikeLobbySortStatusTextCheap(value) ||
+               TranslationService.LooksLikeServerHostDisconnectedPopupTextCheap(value) ||
                IsVoteText(value) ||
                IsDaysLeftText(value) ||
+               TranslationService.LooksLikeLoadingInfoTextCheap(value) ||
                IsRandomSeedText(value) ||
                IsEndgameStatText(value) ||
                IsControlTipText(value) ||
+               TranslationService.ControlTipTranslator.CanHandleCheap(value) ||
                IsShipLeaveEarlyWarningText(value) ||
+               TranslationService.LooksLikeHudStatusOrNotificationTextCheap(value) ||
+               ExternalEnglishCompatibilityService.CanHandleCheap(value) ||
                IsClockText(value) ||
                IsShipMonitorText(value) ||
                IsPlanetInfoText(value) ||
@@ -483,7 +496,7 @@ internal static class TranslationGuard
 
     private static bool LooksLikePlayerStatusTextCheap(string value)
     {
-        var trimmed = value.Trim();
+        var trimmed = TranslationService.StripRichTextTagsCheap(value).Trim();
         return trimmed.Equals("(Dead)", StringComparison.OrdinalIgnoreCase) ||
                trimmed.Equals("Dead", StringComparison.OrdinalIgnoreCase) ||
                trimmed.Equals("Deceased", StringComparison.OrdinalIgnoreCase) ||

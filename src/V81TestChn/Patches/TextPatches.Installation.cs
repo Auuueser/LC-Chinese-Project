@@ -109,6 +109,11 @@ internal static partial class TextPatches
             ref patched);
         PatchPrefix(
             harmony,
+            AccessTools.Method(typeof(AudioSource), nameof(AudioSource.PlayOneShot), new[] { typeof(AudioClip) }),
+            nameof(AudioSourcePlayOneShotSinglePrefix),
+            ref patched);
+        PatchPrefix(
+            harmony,
             AccessTools.Method(typeof(AudioSource), nameof(AudioSource.PlayOneShot), new[] { typeof(AudioClip), typeof(float) }),
             nameof(AudioSourcePlayOneShotPrefix),
             ref patched);
@@ -132,6 +137,7 @@ internal static partial class TextPatches
         PatchPostfix(harmony, typeof(HUDManager), "UpdateScanNodes", nameof(HudManagerUpdateScanNodesPostfix), ref patched, Priority.First);
         PatchFinalizer(harmony, typeof(HUDManager), "UpdateScanNodes", nameof(HudManagerUpdateScanNodesFinalizer), ref patched, Priority.Last);
         PatchPostfix(harmony, typeof(HUDManager), "DisplayCreditsEarning", nameof(HudManagerDisplayCreditsEarningPostfix), ref patched);
+        PatchTranspiler(harmony, typeof(HUDManager), "DisplayNewScrapFound", nameof(ScrapHeaderTranspiler), ref patched);
         PatchPostfix(harmony, typeof(HUDManager), "DisplayNewScrapFound", nameof(HudManagerDisplayNewScrapFoundPostfix), ref patched);
         PatchPostfix(harmony, typeof(HUDManager), "DisplayNewDeadline", nameof(HudManagerDisplayNewDeadlinePostfix), ref patched);
         PatchPostfix(harmony, typeof(HUDManager), "DisplayDaysLeft", nameof(HudManagerDisplayDaysLeftPostfix), ref patched);
@@ -253,7 +259,7 @@ internal static partial class TextPatches
         PatchPostfix(harmony, AccessTools.Method(typeof(TMP_FontAsset), "Awake"), nameof(TmpFontAssetAwakePostfix), ref patched);
         PatchPrefix(harmony, AccessTools.PropertySetter(typeof(Text), nameof(Text.text)), nameof(UiTextSetTextPrefix), ref patched);
         PatchPrefix(harmony, AccessTools.PropertySetter(typeof(TextMesh), nameof(TextMesh.text)), nameof(TextMeshSetTextPrefix), ref patched);
-        if (CustomLocalizationExtensionService.HasGlobalStyleRules)
+        if (CustomLocalizationExtensionService.HasStyleRules)
         {
             PatchPostfix(harmony, AccessTools.PropertySetter(typeof(Text), nameof(Text.text)), nameof(UiTextSetTextPostfix), ref patched);
             PatchPostfix(harmony, AccessTools.PropertySetter(typeof(TextMesh), nameof(TextMesh.text)), nameof(TextMeshSetTextPostfix), ref patched);
@@ -333,6 +339,9 @@ internal static partial class TextPatches
         PatchOptionalPrefix(harmony, configUi + "ConfigInfoBox", "SetConfigInfo", nameof(LethalConfigInfoPrefix), ref patched);
         PatchOptionalPrefix(harmony, configUi + "Tooltip", "SetText", nameof(LethalConfigTooltipPrefix), ref patched);
         PatchOptionalPostfix(harmony, "LethalConfig.MonoBehaviours.ColorPicker.ConfigMenuColorPicker", "Open", nameof(LethalConfigPickerPostfix), ref patched);
+        var enumController = FindLoadedTypeQuiet(configUi + "Components.EnumDropDownController");
+        if (enumController != null)
+            PatchTranspiler(harmony, enumController, "GetDescription", nameof(LethalConfigEnumDefaults), ref patched);
         var sectionHeader = FindLoadedTypeQuiet(configUi + "SectionHeader");
         if (sectionHeader != null)
         {

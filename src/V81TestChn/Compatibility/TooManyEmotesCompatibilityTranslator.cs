@@ -31,20 +31,19 @@ internal static class TooManyEmotesCompatibilityTranslator
     {
         ["Type \"Emotes\" for a list of commands."] = "\u8f93\u5165 EMOTES \u67e5\u770b\u52a8\u4f5c\u5546\u5e97\u3002",
         ["For a list of Emote commands."] = "\u67e5\u770b\u52a8\u4f5c\u5546\u5e97\u4e0e\u547d\u4ee4\u3002",
-        ["Store"] = "\u52a8\u4f5c\u5546\u5e97",
         ["Every emote is already unlocked!"] = "\u6240\u6709\u52a8\u4f5c\u5747\u5df2\u89e3\u9501\uff01",
         ["Canceled order."] = "\u5df2\u53d6\u6d88\u8ba2\u5355\u3002",
         ["Rotated emotes."] = "\u5df2\u8f6e\u6362\u52a8\u4f5c\u5546\u5e97\u3002",
         ["Reset ship emotes."] = "\u5df2\u91cd\u7f6e\u672c\u5b58\u6863\u7684\u52a8\u4f5c\u3002",
-        ["You have requested to order a new emote."] = "\u4f60\u7533\u8bf7\u8d2d\u4e70\u4e86\u4e00\u4e2a\u65b0\u52a8\u4f5c\u3002",
+        ["You have requested to order a new emote."] = "\u4f60\u5df2\u8bf7\u6c42\u8ba2\u8d2d\u4e00\u4e2a\u65b0\u52a8\u4f5c\u3002",
         ["Please CONFIRM or DENY."] = "\u8bf7\u8f93\u5165 CONFIRM \u786e\u8ba4\uff0c\u6216\u8f93\u5165 DENY \u53d6\u6d88\u3002",
         ["You have successfully purchased a new emote!"] = "\u65b0\u52a8\u4f5c\u8d2d\u4e70\u6210\u529f\uff01",
         ["Your new emote has been added to the emote menu!"] = "\u65b0\u52a8\u4f5c\u5df2\u6dfb\u52a0\u5230\u52a8\u4f5c\u83dc\u5355\uff01",
         ["You have already purchased this emote!"] = "\u4f60\u5df2\u7ecf\u8d2d\u4e70\u8fc7\u8fd9\u4e2a\u52a8\u4f5c\uff01",
         ["You could not afford this emote!"] = "\u4f60\u6ca1\u6709\u8db3\u591f\u7684\u70b9\u6570\u8d2d\u4e70\u8fd9\u4e2a\u52a8\u4f5c\uff01",
         ["Emote does not exist, or is not available in the current rotation."] = "\u8be5\u52a8\u4f5c\u4e0d\u5b58\u5728\uff0c\u6216\u672a\u52a0\u5165\u5f53\u524d\u8f6e\u6362\u3002",
-        ["You cannot use the emote commands menu until you are synced with the host."] = "\u4e0e\u4e3b\u673a\u540c\u6b65\u524d\uff0c\u65e0\u6cd5\u4f7f\u7528\u52a8\u4f5c\u547d\u4ee4\u83dc\u5355\u3002",
-        ["You may also be seeing this because the host does not have this mod."] = "\u4e5f\u53ef\u80fd\u662f\u56e0\u4e3a\u4e3b\u673a\u672a\u5b89\u88c5\u6b64\u6a21\u7ec4\u3002",
+        ["You cannot use the emote commands menu until you are synced with the host."] = "\u4e0e\u623f\u4e3b\u540c\u6b65\u524d\uff0c\u65e0\u6cd5\u4f7f\u7528\u52a8\u4f5c\u547d\u4ee4\u83dc\u5355\u3002",
+        ["You may also be seeing this because the host does not have this mod."] = "\u4e5f\u53ef\u80fd\u662f\u56e0\u4e3a\u623f\u4e3b\u672a\u5b89\u88c5\u6b64\u6a21\u7ec4\u3002",
         ["If this is the case, you will already have access to every emote in your emote wheel. Enjoy!"] = "\u5982\u679c\u662f\u8fd9\u79cd\u60c5\u51b5\uff0c\u52a8\u4f5c\u8f6e\u76d8\u4e2d\u7684\u6240\u6709\u52a8\u4f5c\u90fd\u5df2\u53ef\u7528\u3002\u5c3d\u60c5\u4f7f\u7528\u5427\uff01"
     };
 
@@ -127,6 +126,10 @@ internal static class TooManyEmotesCompatibilityTranslator
             return source;
         }
 
+        var isEmoteStorePage =
+            source.IndexOf("[TooManyEmotes]", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            source.IndexOf("emote credit", StringComparison.OrdinalIgnoreCase) >= 0;
+
         var changed = false;
         var lines = source.Split('\n');
         for (var i = 0; i < lines.Length; i++)
@@ -134,7 +137,7 @@ internal static class TooManyEmotesCompatibilityTranslator
             var line = lines[i];
             var hasCarriageReturn = line.EndsWith("\r", StringComparison.Ordinal);
             var content = hasCarriageReturn ? line[..^1] : line;
-            if (!TryTranslateTerminalLine(content, out var localized))
+            if (!TryTranslateTerminalLine(content, isEmoteStorePage, out var localized))
             {
                 continue;
             }
@@ -264,10 +267,12 @@ internal static class TooManyEmotesCompatibilityTranslator
                source.IndexOf("emote menu", StringComparison.OrdinalIgnoreCase) >= 0 ||
                source.IndexOf("Rotated emotes", StringComparison.OrdinalIgnoreCase) >= 0 ||
                source.IndexOf("Reset ship emotes", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               source.IndexOf("Emote does not exist", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               source.IndexOf("Type \"Emotes\"", StringComparison.OrdinalIgnoreCase) >= 0 ||
                source.IndexOf("Canceled order.", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
-    private static bool TryTranslateTerminalLine(string source, out string translated)
+    private static bool TryTranslateTerminalLine(string source, bool isEmoteStorePage, out string translated)
     {
         translated = source;
         var leadingLength = source.Length - source.TrimStart().Length;
@@ -279,7 +284,7 @@ internal static class TooManyEmotesCompatibilityTranslator
         }
 
         var core = source.Substring(leadingLength, coreLength);
-        if (!TryTranslateTerminalCore(core, out var localized))
+        if (!TryTranslateTerminalCore(core, isEmoteStorePage, out var localized))
         {
             return false;
         }
@@ -290,9 +295,15 @@ internal static class TooManyEmotesCompatibilityTranslator
         return true;
     }
 
-    private static bool TryTranslateTerminalCore(string text, out string translated)
+    private static bool TryTranslateTerminalCore(string text, bool isEmoteStorePage, out string translated)
     {
         translated = text;
+        if (isEmoteStorePage && string.Equals(text, "Store", StringComparison.OrdinalIgnoreCase))
+        {
+            translated = "\u52a8\u4f5c\u5546\u5e97";
+            return true;
+        }
+
         if (ExactTerminalLines.TryGetValue(text, out translated))
         {
             return true;

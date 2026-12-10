@@ -25,7 +25,15 @@ tools/pydeps/
 .codegraph/
 docs/engineering/
 lib/
-tests/
+# Keep test sources and fixtures; build outputs are ignored above.
+/tests/**
+!/tests/**/
+!/tests/**/*.cs
+!/tests/**/*.csproj
+!/tests/**/*.ps1
+!/tests/**/Fixtures/*.json
+/tests/**/bin/
+/tests/**/obj/
 tools/
 thunderstore/
 thunderstore-tools/

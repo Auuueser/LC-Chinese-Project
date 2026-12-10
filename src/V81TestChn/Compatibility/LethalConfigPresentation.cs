@@ -4,6 +4,10 @@ using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Configuration;
 using System.Reflection;
+using DescriptionAttribute = System.ComponentModel.DescriptionAttribute;
+using System.Runtime.CompilerServices;
+using TMPro;
+using UnityEngine;
 
 namespace V81TestChn;
 
@@ -11,9 +15,13 @@ internal static class LethalConfigPresentation
 {
     private static readonly Dictionary<ConfigDefinition, (string Section, string Label, int Order)> Layout = new();
     private static bool _reportedLayoutError;
+    private static bool _reportedRefreshError;
+    private static readonly ConditionalWeakTable<object, string[]> OriginalButtonLabels = new();
 
     static LethalConfigPresentation()
     {
+        Add("01 常用与外观", ConfigSections.LanguageLocale,
+            ("LanguageLocale", "语言与地区"));
         Add("01 常用与外观", ConfigSections.FontCompatibility,
             ("ChineseFont", "中文字体"));
         Add("01 常用与外观", "04 资源 - 物品贴图",
@@ -28,10 +36,13 @@ internal static class LethalConfigPresentation
             ("EnableChineseCommands", "允许中文命令"),
             ("EnablePinyinCommands", "允许完整拼音"),
             ("EnablePinyinInitials", "允许拼音首字母"),
-            ("EnableDestinationCommands", "允许卫星与公司中文导航"),
+            ("EnableDestinationCommands", "允许星球与公司中文导航"),
             ("ShowChineseCommandGuide", "显示中文命令教程入口"));
         Add("03 语音转文字", ConfigSections.SpeechInput,
             ("Enabled", "启用语音转文字"),
+            ("SpeechPackAction", "离线语音包管理（安装 / 卸载）"),
+            ("PromptSpeechPackInstall", "启动时询问安装语音包"),
+            ("SpeechPackDownloadUrl", "离线语音包下载地址"),
             ("Hotkey", "键盘快捷键"),
             ("MouseHotkey", "鼠标快捷键"),
             ("SilenceSeconds", "结束识别前的静音时长（秒）"),
@@ -45,9 +56,10 @@ internal static class LethalConfigPresentation
             ("BackgroundOpacity", "字幕背景不透明度"),
             ("AvoidInventorySlots", "避开物品栏"));
         Add("05 HUD 布局", ConfigSections.HudLayout,
-            ("HandsFullAboveInventory", "将双手占用提示置于物品栏上方"),
+            ("HandsFullAboveInventory", "将“双手已满”提示置于物品栏上方"),
             ("TypingAboveInventory", "将输入提示置于物品栏上方"),
-            ("HandsFullInventoryGap", "提示与物品栏间距"));
+            ("HandsFullInventoryGap", "提示与物品栏间距"),
+            ("ShowShipMonitorEnglishPlanetName", "飞船屏幕显示星球英文名"));
         Add("06 扩展翻译", ConfigSections.CustomLocalization,
             ("Enabled", "启用自定义词库"),
             ("PreferCustomTranslations", "优先使用自定义译文"),
@@ -120,6 +132,70 @@ internal static class LethalConfigPresentation
 
     // LethalConfig groups ConfigItems in enumeration order. Keep the original bound
     // objects (including callbacks, edit state, defaults and restart requirements).
+    private static WeakReference<Component>? _lastList;
+    private static WeakReference<object>? _lastMod;
+
+    internal static void TrackDisplayedList(Component list, object mod)
+    {
+        _lastList = new WeakReference<Component>(list);
+        _lastMod = new WeakReference<object>(mod);
+        LocaleService.LocaleChanged -= RefreshDisplayedControls;
+        LocaleService.LocaleChanged += RefreshDisplayedControls;
+    }
+
+    private static void RefreshDisplayedControls(LocalizationLocale _)
+    {
+        if (Plugin.IsRuntimeShuttingDown ||
+            _lastList == null || !_lastList.TryGetTarget(out var list) || list == null ||
+            _lastMod == null || !_lastMod.TryGetTarget(out var mod)) return;
+        try
+        {
+            PrepareList(mod);
+            // Update labels in place so changing languages preserves collapsed sections, search and pending edits.
+            var assembly = list.GetType().Assembly;
+            var header = assembly.GetType("LethalConfig.MonoBehaviours.SectionHeader");
+            var labelField = header?.GetField("buttonTextMesh");
+            if (header != null && labelField != null)
+                foreach (var component in list.GetComponentsInChildren(header, true))
+                    if (labelField.GetValue(component) is TMP_Text text && text != null)
+                    {
+                        if (text.text is "展开" or "展開" or "Show") text.text = FrameworkLabel("Show");
+                        else if (text.text is "收起" or "Hide") text.text = FrameworkLabel("Hide");
+                    }
+
+            var button = assembly.GetType("LethalConfig.MonoBehaviours.Components.GenericButtonController");
+            var itemField = button?.GetField("BaseConfigItem", BindingFlags.NonPublic | BindingFlags.Instance);
+            var update = button?.GetMethod("UpdateAppearance");
+            if (button == null || itemField == null || update == null) return;
+            foreach (var component in list.GetComponentsInChildren(button, true))
+            {
+                var item = itemField.GetValue(component);
+                var options = item?.GetType().GetProperty("ButtonOptions")?.GetValue(item);
+                if (options == null || !OriginalButtonLabels.TryGetValue(options, out var _)) continue;
+                try
+                {
+                    update.Invoke(component, null);
+                }
+                catch (Exception ex)
+                {
+                    if (!_reportedRefreshError)
+                    {
+                        Plugin.Log?.LogWarning("LethalConfig button refresh failed: " + ex.GetBaseException().Message);
+                        _reportedRefreshError = true;
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!_reportedRefreshError)
+            {
+                Plugin.Log?.LogWarning("LethalConfig refresh unavailable: " + ex.GetBaseException().Message);
+                _reportedRefreshError = true;
+            }
+        }
+    }
+
     internal static void PrepareList(object mod)
     {
         try
@@ -149,8 +225,13 @@ internal static class LethalConfigPresentation
                 {
                     if (guid == Plugin.PluginGuid && Layout.TryGetValue(entry.Definition, out var row))
                     {
-                        sectionProperty.SetValue(options, row.Section);
-                        nameProperty.SetValue(options, row.Label);
+                        sectionProperty.SetValue(options, AdaptLocaleText(row.Section));
+                        nameProperty.SetValue(options, AdaptLocaleText(row.Label));
+                        var baseDescription = entry.Description?.Description;
+                        if (!string.IsNullOrEmpty(baseDescription))
+                        {
+                            descriptionProperty.SetValue(options, AdaptLocaleText(baseDescription));
+                        }
                         rank = row.Order;
                     }
                     else if (guid == "ainavt.lc.lethalconfig")
@@ -163,11 +244,12 @@ internal static class LethalConfigPresentation
                 else if (guid == "ainavt.lc.lethalconfig" && options != null &&
                     options.GetType().Name == "GenericButtonOptions")
                 {
-                    sectionProperty.SetValue(options, FrameworkLabel((string)sectionProperty.GetValue(options)));
-                    nameProperty.SetValue(options, FrameworkLabel((string)nameProperty.GetValue(options)));
-                    descriptionProperty.SetValue(options, FrameworkLabel((string)descriptionProperty.GetValue(options)));
                     var caption = options.GetType().GetProperty("ButtonText")!;
-                    caption.SetValue(options, FrameworkLabel((string)caption.GetValue(options)));
+                    var properties = new[] { sectionProperty, nameProperty, descriptionProperty, caption };
+                    var originals = OriginalButtonLabels.GetValue(options, key =>
+                        properties.Select(property => (string)property.GetValue(key)).ToArray());
+                    for (int i = 0; i < properties.Length; i++)
+                        properties[i].SetValue(options, FrameworkLabel(originals[i]));
                 }
                 ordered.Add((item!, rank));
             }
@@ -184,52 +266,78 @@ internal static class LethalConfigPresentation
         }
     }
 
-    internal static string FrameworkLabel(string text) => text switch
+    internal static string FrameworkLabel(string text)
     {
-        "Hide" => "收起", "Show" => "展开", "Reset to default" => "恢复默认值",
-        "General" => "常规", "Example" => "控件示例", "Button" => "按钮", "Open" => "打开",
-        "SectionsDefaultClosed" => "默认收起分组", "HideSearchBars" => "隐藏搜索栏",
-        "AddSectionButtons" => "显示分组折叠按钮", "Int Slider" => "整数滑块",
-        "Float Slider" => "小数滑块", "Float Step Slider" => "分步滑块",
-        "Bool Checkbox" => "开关", "Enum Dropdown" => "枚举下拉框",
-        "Text Input" => "文本输入", "Multiline Text Input" => "多行文本输入",
-        "Text Input Dropdown" => "文本下拉框", "Hex Color Input" => "十六进制颜色",
-        "Int Input" => "整数输入", "Float Input" => "小数输入",
-        "Hides all config items by default when AddSectionButtons is enabled." => "启用分组折叠按钮时，默认收起各组。",
-        "Hides all search bars." => "隐藏模组和配置搜索栏。",
-        "This is an integer slider. You can also type a value in the input field to the right of the slider." => "拖动滑块调整整数，也可以在右侧输入数值。",
-        "This is a float slider. You can also type a value in the input field to the right of the slider." => "拖动滑块调整小数，也可以在右侧输入数值。",
-        "This is a float step slider. It set values in increments. You can also type a value in the input field to the right of the slider." => "滑块按固定步长调整数值，也可以在右侧输入。",
-        "This is a bool checkbox." => "勾选以启用，取消勾选以关闭。",
-        "This is a enum dropdown." => "从下拉列表中选择一个枚举值。",
-        "This is a text input field. It can have a limit of characters too." => "在输入框中填写文本，可以设置字数限制。",
-        "This is a text input with an acceptable value list." => "从允许的文本值中选择一项。",
-        "This is a hex color input field. You can preview the color and open the color picker by clicking the color!" => "输入十六进制色值，点击预览颜色即可打开取色器。",
-        "This is an integer input field." => "在输入框中填写整数。",
-        "This is a float input field." => "在输入框中填写小数。",
-        "This is a test button with a callback" => "点击按钮以显示测试通知。",
-        _ => text
-    };
+        var label = text switch
+        {
+            "Hide" => "收起", "Show" => "展开", "Reset to default" => "恢复默认值",
+            "General" => "常规", "Example" => "控件示例", "Button" => "按钮", "Open" => "打开",
+            "SectionsDefaultClosed" => "默认收起分组", "HideSearchBars" => "隐藏搜索栏",
+            "AddSectionButtons" => "显示分组折叠按钮", "Int Slider" => "整数滑块",
+            "Float Slider" => "小数滑块", "Float Step Slider" => "分步滑块",
+            "Bool Checkbox" => "开关", "Enum Dropdown" => "枚举下拉框",
+            "Text Input" => "文本输入", "Multiline Text Input" => "多行文本输入",
+            "Text Input Dropdown" => "文本下拉框", "Hex Color Input" => "十六进制颜色",
+            "Int Input" => "整数输入", "Float Input" => "小数输入",
+            "Hides all config items by default when AddSectionButtons is enabled." => "启用分组折叠按钮时，默认收起各组。",
+            "Hides all search bars." => "隐藏模组和配置搜索栏。",
+            "This is an integer slider. You can also type a value in the input field to the right of the slider." => "拖动滑块调整整数，也可以在右侧输入数值。",
+            "This is a float slider. You can also type a value in the input field to the right of the slider." => "拖动滑块调整小数，也可以在右侧输入数值。",
+            "This is a float step slider. It set values in increments. You can also type a value in the input field to the right of the slider." => "滑块按固定步长调整数值，也可以在右侧输入数值。",
+            "This is a bool checkbox." => "勾选以启用，取消勾选以关闭。",
+            "This is a enum dropdown." => "从下拉列表中选择一个枚举值。",
+            "This is a text input field. It can have a limit of characters too." => "在输入框中填写文本，可以设置字数限制。",
+            "This is a text input with an acceptable value list." => "从允许的文本值中选择一项。",
+            "This is a hex color input field. You can preview the color and open the color picker by clicking the color!" => "输入十六进制色值，点击预览颜色即可打开取色器。",
+            "This is an integer input field." => "在输入框中填写整数。",
+            "This is a float input field." => "在输入框中填写小数。",
+            "This is a test button with a callback" => "点击按钮以显示测试通知。",
+            _ => text
+        };
+        return AdaptLocaleText(label);
+    }
+
+    internal static string? GetEnumDefaultLabel(Type enumType, object value)
+    {
+        var name = Enum.GetName(enumType, value);
+        if (name == null || (enumType != typeof(SpeechPackAction) && enumType != typeof(LocalizationLocale)))
+            return name;
+        var description = enumType.GetField(name)?.GetCustomAttribute<DescriptionAttribute>()?.Description;
+        return description == null ? name : AdaptLocaleText(description);
+    }
 
     internal static string LocalizeInfo(string text)
     {
         if (string.IsNullOrEmpty(text)) return text;
-        text = text.Replace("<b>*This config entry was automatically generated and may require a restart*</b>", "<b>此项由配置自动生成，修改后可能需要重启游戏。</b>")
+        text = text.Replace("<b>*This config entry was automatically generated and may require a restart*</b>", "<b>此配置项为自动生成，修改后可能需要重启游戏。</b>")
             .Replace("<b>*REQUIRES RESTART*</b>", "<b>修改后需重启游戏。</b>");
         const string marker = "\n\nDefault: ";
         int index = text.LastIndexOf(marker, StringComparison.Ordinal);
-        if (index < 0) return text;
+        if (index < 0) return AdaptLocaleText(text);
         var value = text.Substring(index + marker.Length);
         value = value.Replace("\nMin: ", "\n最小值：").Replace("\nMax: ", "\n最大值：");
-        var localized = value switch { "True" => "开启", "False" => "关闭", _ => value };
-        return text.Substring(0, index) + "\n\n默认值：" + localized;
+        var descriptionPrefix = text.Substring(0, index);
+        var localized = value switch
+        {
+            "True" => "开启",
+            "False" => "关闭",
+            _ => value
+        };
+        return AdaptLocaleText(descriptionPrefix + "\n\n默认值：" + localized);
     }
 
     internal static string LocalizeTooltip(string text)
     {
         const string prefix = "<b>Modifying this entry is currently disabled:</b>";
         if (text != null && text.StartsWith(prefix, StringComparison.Ordinal))
-            return "<b>当前无法修改此项：</b>" + text.Substring(prefix.Length).Replace("<b>No reason provided.</b>", "<b>未提供原因。</b>");
+            return AdaptLocaleText("<b>当前无法修改此项：</b>" + text.Substring(prefix.Length).Replace("<b>No reason provided.</b>", "<b>未提供原因。</b>"));
         return FrameworkLabel(text!);
+    }
+
+    private static string AdaptLocaleText(string text)
+    {
+        return LocaleService.IsTraditionalChinese
+            ? TraditionalChineseOutputAdapter.ConvertForActiveLocale(text)
+            : text;
     }
 }

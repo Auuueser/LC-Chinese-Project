@@ -9,15 +9,30 @@ internal static partial class TranslationService
 {
     internal static class EndGameDynamicTranslator
     {
-        public static bool CanHandleCheap(string? source) =>
-            LooksLikeEndgameStatTextCheap(source) ||
-            LooksLikeVoteTextCheap(source) ||
-            LooksLikeDaysLeftTextCheap(source) ||
-            LooksLikeShipLeaveEarlyWarningTextCheap(source) ||
-            source?.IndexOf("Notes", StringComparison.OrdinalIgnoreCase) >= 0 ||
-            source?.IndexOf("Spectating", StringComparison.OrdinalIgnoreCase) >= 0 ||
-            source?.IndexOf("Dead", StringComparison.OrdinalIgnoreCase) >= 0 ||
-            source?.IndexOf("YOU ARE FIRED", StringComparison.OrdinalIgnoreCase) >= 0;
+        public static bool CanHandleCheap(string? source)
+        {
+            if (string.IsNullOrWhiteSpace(source))
+            {
+                return false;
+            }
+
+            return LooksLikeEndgameStatTextCheap(source) ||
+                   LooksLikeVoteTextCheap(source) ||
+                   LooksLikeDaysLeftTextCheap(source) ||
+                   LooksLikeShipLeaveEarlyWarningTextCheap(source) ||
+                   source.IndexOf("Notes", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   source.IndexOf("Spectating", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   source.IndexOf("Dead", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   source.IndexOf("Deceased", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   source.IndexOf("Missing", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   source.IndexOf("Days on the job", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   source.IndexOf("Scrap value collected", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   source.IndexOf("Deaths", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   source.IndexOf("Steps taken", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   source.IndexOf("overtime bonus", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   source.IndexOf("total credits", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   source.IndexOf("YOU ARE FIRED", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
 
         public static bool Translate(string? source, out string translated)
         {
@@ -32,8 +47,7 @@ internal static partial class TranslationService
                    TranslatePlayersFired(source, out translated) ||
                    HudDynamicTranslator.TranslateShipLeaveEarlyWarning(source, out translated) ||
                    HudDynamicTranslator.TranslateVotes(source, out translated) ||
-                   HudDynamicTranslator.TranslateDaysLeft(source, out translated) ||
-                   TranslatePlayerStatus(source, out translated);
+                   HudDynamicTranslator.TranslateDaysLeft(source, out translated);
         }
 
         internal const string LazyEmployee = "最懒惰的员工";
@@ -52,7 +66,7 @@ internal static partial class TranslationService
             ["Sustained the most injurie"] = InjuredEmployee,
             ["Dislikes smoke"] = "讨厌烟雾",
             ["The least likely to die next time"] = "下次最有可能生还",
-            ["I think this one's a serial killer"] = "我觉得这人像个连环杀手",
+            ["I think this one's a serial killer"] = "我觉得这家伙是个连环杀手",
             ["Go! Freaky on a Friday night"] = "周五夜晚尽情疯狂",
             // Repair only known legacy awards inside a recognized notes block.
             ["最懒员工"] = LazyEmployee,
@@ -131,21 +145,24 @@ internal static partial class TranslationService
 
             var bodiesMatch = SafeRegexMatch(
                 trimmed,
-                @"^(?<open>[<\(])(?<count>\d+)\s+bodies recovered(?<close>[>\)])$",
+                @"^(?<open>[<\(\uff08])(?<count>\d+)\s+bod(?:y|ies)\s+recovered(?<close>[>\)\uff09])$",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (bodiesMatch.Success)
             {
-                translated = $"{bodiesMatch.Groups["open"].Value}{bodiesMatch.Groups["count"].Value} \u5177\u5c38\u4f53\u5df2\u56de\u6536{bodiesMatch.Groups["close"].Value}";
+                var count = bodiesMatch.Groups["count"].Value;
+                translated = bodiesMatch.Groups["open"].Value == "<" || bodiesMatch.Groups["close"].Value == ">"
+                    ? $"<\u5df2\u56de\u6536 {count} \u5177\u9057\u4f53>"
+                    : $"\uff08\u5df2\u56de\u6536 {count} \u5177\u9057\u4f53\uff09";
                 return true;
             }
 
             var bareBodiesMatch = SafeRegexMatch(
                 trimmed,
-                @"^(?<count>\d+)\s+bodies recovered$",
+                @"^(?<count>\d+)\s+bod(?:y|ies)\s+recovered$",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (bareBodiesMatch.Success)
             {
-                translated = $"{bareBodiesMatch.Groups["count"].Value} \u5177\u5c38\u4f53\u5df2\u56de\u6536";
+                translated = $"\u5df2\u56de\u6536 {bareBodiesMatch.Groups["count"].Value} \u5177\u9057\u4f53";
                 return true;
             }
 
@@ -205,7 +222,7 @@ internal static partial class TranslationService
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (overtimeMatch.Success)
             {
-                translated = $"\u5f53\u524d\u52a0\u73ed\u5956\u52b1\u4e3a {overtimeMatch.Groups["value"].Value.Trim()}";
+                translated = $"\u5f53\u524d\u52a0\u73ed\u5956\u91d1\u4e3a {overtimeMatch.Groups["value"].Value.Trim()}";
                 return true;
             }
 
@@ -235,11 +252,18 @@ internal static partial class TranslationService
                 return true;
             }
 
-            if (string.Equals(trimmed, "You did not meet the profit quota before the deadline.", StringComparison.OrdinalIgnoreCase) ||
-                trimmed.IndexOf("\u5229\u6da6\u6307\u6807", StringComparison.Ordinal) >= 0 ||
-                trimmed.IndexOf("\u76ee\u6807\u91d1\u989d", StringComparison.Ordinal) >= 0)
+            var normalizedReason = trimmed.TrimEnd('.', '\u3002', '!', '\uff01');
+            if (string.Equals(normalizedReason, "You did not meet the profit quota before the deadline", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(normalizedReason, "\u672a\u80fd\u6309\u671f\u5b8c\u6210\u5229\u6da6\u6307\u6807", StringComparison.Ordinal) ||
+                string.Equals(normalizedReason, "\u672a\u80fd\u6309\u671f\u5b8c\u6210\u5229\u6da6\u914d\u989d", StringComparison.Ordinal) ||
+                string.Equals(normalizedReason, "\u4f60\u672a\u80fd\u5728\u622a\u6b62\u65e5\u671f\u524d\u5b8c\u6210\u5229\u6da6\u6307\u6807", StringComparison.Ordinal) ||
+                string.Equals(normalizedReason, "\u4f60\u672a\u80fd\u5728\u622a\u6b62\u65e5\u671f\u524d\u5b8c\u6210\u5229\u6da6\u914d\u989d", StringComparison.Ordinal) ||
+                string.Equals(normalizedReason, "\u60a8\u672a\u80fd\u5728\u622a\u6b62\u65e5\u671f\u524d\u5b8c\u6210\u5229\u6da6\u6307\u6807", StringComparison.Ordinal) ||
+                string.Equals(normalizedReason, "\u60a8\u672a\u80fd\u5728\u622a\u6b62\u65e5\u671f\u524d\u5b8c\u6210\u5229\u6da6\u914d\u989d", StringComparison.Ordinal) ||
+                string.Equals(normalizedReason, "\u672a\u80fd\u5728\u622a\u6b62\u65e5\u671f\u524d\u8fbe\u6210\u76ee\u6807\u91d1\u989d", StringComparison.Ordinal) ||
+                string.Equals(normalizedReason, "\u4f60\u672a\u80fd\u5728\u622a\u6b62\u65e5\u671f\u524d\u8fbe\u6210\u76ee\u6807\u91d1\u989d", StringComparison.Ordinal))
             {
-                translated = "\u672a\u80fd\u6309\u671f\u5b8c\u6210\u5229\u6da6\u6307\u6807";
+                translated = "\u672a\u80fd\u6309\u671f\u5b8c\u6210\u5229\u6da6\u914d\u989d";
                 return true;
             }
 
@@ -250,6 +274,23 @@ internal static partial class TranslationService
         {
             translated = source;
             var trimmed = source.Trim();
+            if (TryUnwrapOuterRichTextTags(trimmed, out var openTags, out var inner, out var closeTags))
+            {
+                if (!TranslatePlayerStatusCore(inner, out var innerTranslated))
+                {
+                    return false;
+                }
+
+                translated = openTags + innerTranslated + closeTags;
+                return true;
+            }
+
+            return TranslatePlayerStatusCore(trimmed, out translated);
+        }
+
+        private static bool TranslatePlayerStatusCore(string trimmed, out string translated)
+        {
+            translated = trimmed;
             if (TranslateSpectatingStatus(trimmed, out translated))
             {
                 return true;
@@ -276,27 +317,16 @@ internal static partial class TranslationService
         private static bool TranslateSpectatingStatus(string source, out string translated)
         {
             translated = source;
-            var suffixMatch = SafeRegexMatch(
+            var parenMatch = SafeRegexMatch(
                 source,
-                @"^(?<open>[<\(\uff08])?\s*Spectating\s*[:\uff1a]\s*(?<name>.+?)\s*(?<close>[>\)\uff09])?(?:\s*(?<suffix>\[[^\]]+\]))?$",
+                @"^[\(\uff08]\s*Spectating\s*[:\uff1a]\s*(?<name>.*?)\s*[\)\uff09](?:\s*(?<suffix>\[[^\]]+\]))?$",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-            if (suffixMatch.Success)
+            if (parenMatch.Success)
             {
-                var suffixName = suffixMatch.Groups["name"].Value.Trim();
-                if (suffixName.Length == 0)
-                {
-                    return false;
-                }
-
-                var suffixOpen = suffixMatch.Groups["open"].Value;
-                var suffixClose = suffixMatch.Groups["close"].Value;
-                var suffixValue = $"\u6b63\u5728\u65c1\u89c2\uff1a{suffixName}";
-                translated = suffixOpen == "<" || suffixClose == ">"
-                    ? $"<{suffixValue}>"
-                    : suffixOpen.Length > 0 || suffixClose.Length > 0
-                        ? $"\uff08{suffixValue}\uff09"
-                        : suffixValue;
-                var suffix = suffixMatch.Groups["suffix"].Value;
+                var name = parenMatch.Groups["name"].Value.Trim();
+                var value = FormatSpectatingName(name);
+                translated = $"\uff08{value}\uff09";
+                var suffix = parenMatch.Groups["suffix"].Value;
                 if (suffix.Length > 0)
                 {
                     translated += " " + suffix;
@@ -305,30 +335,48 @@ internal static partial class TranslationService
                 return true;
             }
 
-            var match = SafeRegexMatch(
+            var angleMatch = SafeRegexMatch(
                 source,
-                @"^(?<open>[<\(（])?\s*Spectating\s*[:：]\s*(?<name>.+?)\s*(?<close>[>\)）])?$",
+                @"^<\s*Spectating\s*[:\uff1a]\s*(?<name>.*?)\s*>(?:\s*(?<suffix>\[[^\]]+\]))?$",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-            if (!match.Success)
+            if (angleMatch.Success)
+            {
+                var name = angleMatch.Groups["name"].Value.Trim();
+                var value = FormatSpectatingName(name);
+                translated = $"<{value}>";
+                var suffix = angleMatch.Groups["suffix"].Value;
+                if (suffix.Length > 0)
+                {
+                    translated += " " + suffix;
+                }
+
+                return true;
+            }
+
+            var bareMatch = SafeRegexMatch(
+                source,
+                @"^Spectating\s*[:\uff1a]\s*(?<name>.*?)(?:\s*(?<suffix>\[[^\]]+\]))?$",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (!bareMatch.Success)
             {
                 return false;
             }
 
-            var name = match.Groups["name"].Value.Trim();
-            if (name.Length == 0)
+            var bareName = bareMatch.Groups["name"].Value.Trim();
+            translated = FormatSpectatingName(bareName);
+            var bareSuffix = bareMatch.Groups["suffix"].Value;
+            if (bareSuffix.Length > 0)
             {
-                return false;
+                translated += " " + bareSuffix;
             }
 
-            var open = match.Groups["open"].Value;
-            var close = match.Groups["close"].Value;
-            var value = $"\u6b63\u5728\u65c1\u89c2\uff1a{name}";
-            translated = open == "<" || close == ">"
-                ? $"<{value}>"
-                : open.Length > 0 || close.Length > 0
-                    ? $"\uff08{value}\uff09"
-                    : value;
             return true;
+        }
+
+        private static string FormatSpectatingName(string name)
+        {
+            var label = TraditionalChineseOutputAdapter.ConvertForActiveLocale("正在观战");
+            return name.Length == 0 ? label : label + "：" + name;
         }
 
         private static bool TranslateStatusToken(string source, out string translated)
@@ -336,10 +384,11 @@ internal static partial class TranslationService
             var token = source.Trim();
             var bracketed = token.Length > 2 && token[0] == '(' && token[^1] == ')';
             if (bracketed) token = token[1..^1];
-            translated = token.Equals("Dead", StringComparison.OrdinalIgnoreCase) ||
-                         token.Equals("Deceased", StringComparison.OrdinalIgnoreCase) ? "死亡" :
-                         token.Equals("Missing", StringComparison.OrdinalIgnoreCase) ? "失踪" : string.Empty;
-            if (bracketed && translated.Length > 0) translated = "（" + translated + "）";
+            translated = token.Equals("Dead", StringComparison.OrdinalIgnoreCase) ? "\u5df2\u6b7b\u4ea1" :
+                         token.Equals("Deceased", StringComparison.OrdinalIgnoreCase) ? "\u6b7b\u4ea1" :
+                         token.Equals("Missing", StringComparison.OrdinalIgnoreCase) ? "\u5931\u8e2a" : string.Empty;
+            translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+            if (bracketed && translated.Length > 0) translated = "\uff08" + translated + "\uff09";
             return translated.Length > 0;
         }
     }

@@ -74,29 +74,154 @@ internal static class RuntimeCommandFeedbackLocalizer
     };
     private static readonly (string Pattern, string Replacement)[] Patterns =
     {
-        (@"^Script '(.*)' could not be found$", "找不到整理脚本“$1”"),
-        (@"^Script result invalid: (.+)$", "整理脚本返回结果无效：$1"),
-        (@"^Script compilation error: (.+)$", "整理脚本编译错误：$1"),
-        (@"^Script error: (.+)$", "整理脚本错误：$1"),
         (@"^Sorted (\d+)/(\d+) in (.+)$", "已整理 $1/$2 件物品，用时 $3"),
         (@"^(\d+) items couldn't be sorted$", "$1 件物品无法整理"),
-        (@"^Autosort failed: (.+)$", "自动整理失败：$1"),
-        (@"^Current script: (.+)$", "当前脚本：$1"),
-        (@"^Autosorted (.+) ago \((\d+)/(\d+) items in (.+)\) using (.+)$", "$1 前自动整理 $2/$3 件物品，用时 $4，脚本：$5"),
-        (@"^Sorted (.+) ago \((\d+)/(\d+) items in (.+)\) using (.+)$", "$1 前整理 $2/$3 件物品，用时 $4，脚本：$5"),
         (@"^Version conflict \(Script is outdated: expected (.+), currently (.+)\)$", "版本不兼容（脚本过旧：需要 $1，当前 $2）"),
         (@"^Version conflict \(Mod is outdated: expected (.+), currently (.+)\)$", "版本不兼容（模组过旧：需要 $1，当前 $2）"),
         (@"^Your config script is too large to share: expected less than (.+), got (.+)$", "整理脚本过大，无法共享：需要小于 $1，当前 $2"),
         (@"^Shared config exceeded size limit: (.+)$", "共享脚本超过大小限制：$1"),
-        (@"^Lobby renamed to ""(.*)""$", "房间已重命名为“$1”"),
-        (@"^Lobby Saved to (.+)$", "房间已保存至 $1"),
-        (@"^Lobby '(.*)' loaded$", "已加载存档“$1”"),
-        (@"^Lobby is now saving to '(.*)'$", "当前保存目标为“$1”"),
-        (@"^- File is '(.*)'$", "- 存档：“$1”"), (@"^- Name is '(.*)'$", "- 房间名：“$1”"),
-        (@"^┬ Connecting client is '(.*)'$", "┬ 正在连接：“$1”"), (@"^└ Remaining time: (.+) ms$", "└ 剩余时间：$1 毫秒"),
-        (@"^┬ Queued clients: (\d+)$", "┬ 排队人数：$1"), (@"^- (\d+) Players are waiting in queue$", "- $1 名玩家正在排队")
+        (@"^└ Remaining time: (.+) ms$", "└ 剩余时间：$1 毫秒"),
+        (@"^┬ Queued clients: (\d+)$", "┬ 排队人数：$1"), (@"^- (\d+) Players? (?:is|are) waiting in queue$", "- $1 名玩家正在排队")
     };
     private static readonly Regex[] Compiled = Array.ConvertAll(Patterns, p => new Regex(p.Pattern, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(20)));
+
+    // Captured names, paths and diagnostics belong to their producer, including after a TMP redraw.
+    private static readonly (string Before, string After, string Label, string End)[] FeedbackFields =
+    {
+        ("Script '", "' could not be found", "找不到整理脚本“", "”"),
+        ("Script result invalid: ", "", "整理脚本返回结果无效：", ""),
+        ("Script compilation error: ", "", "整理脚本编译错误：", ""),
+        ("Script error: ", "", "整理脚本错误：", ""),
+        ("Autosort failed: ", "", "自动整理失败：", ""),
+        ("Current script: ", "", "当前脚本：", ""),
+        ("Lobby renamed to \"", "\"", "房间已重命名为“", "”"),
+        ("Lobby Saved to ", "", "房间已保存至 ", ""),
+        ("Lobby '", "' loaded", "已加载存档“", "”"),
+        ("Lobby is now saving to '", "'", "当前保存目标为“", "”"),
+        ("- File is '", "'", "- 存档：“", "”"),
+        ("- Name is '", "'", "- 房间名：“", "”"),
+        ("┬ Connecting client is '", "'", "┬ 正在连接：“", "”")
+    };
+
+    private static readonly Regex PreviousSort = new(
+        @"^(?<auto>Auto)?[Ss]orted (?<ago>.+?) ago \((?<done>\d+)/(?<total>\d+) items in (?<duration>.+?)\) using (?<script>.+)$",
+        RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(20));
+
+    internal static bool TryTranslateFeedbackField(string source, out string translated)
+    {
+        if (TryTranslateFeedbackField(source.AsSpan(), out var result))
+        {
+            translated = result ?? source;
+            return true;
+        }
+        translated = source;
+        return false;
+    }
+
+    private static bool TryTranslateFeedbackField(ReadOnlySpan<char> line, out string? translated)
+    {
+        translated = null;
+        if (line.Length > 2048) return false;
+        var text = line.Trim();
+        if (text.IsEmpty || text.IndexOf('\n') >= 0) return false;
+        int start = line.Length - line.TrimStart().Length;
+        // ChatCommandAPI can wrap an entire multi-line status in one or more color tags.
+        while (text.StartsWith("<color=", StringComparison.OrdinalIgnoreCase))
+        {
+            var end = text.IndexOf('>');
+            if (end < 0) return false;
+            start += end + 1;
+            text = text[(end + 1)..];
+        }
+        while (text.EndsWith("</color>", StringComparison.OrdinalIgnoreCase)) text = text[..^8];
+        if (text.StartsWith("[ShipSort] ", StringComparison.Ordinal))
+        {
+            start += 11;
+            text = text[11..];
+        }
+        if (text.IsEmpty) return false;
+
+        var first = text[0];
+        if (first is 'A' or 'S' &&
+            (text.StartsWith("Autosorted ", StringComparison.Ordinal) || text.StartsWith("Sorted ", StringComparison.Ordinal)) &&
+            text.IndexOf(") using ", StringComparison.Ordinal) >= 0)
+        {
+            var match = PreviousSort.Match(text.ToString());
+            if (match.Success)
+            {
+                var template = match.Groups["auto"].Success
+                    ? "{0} 前自动整理 {1}/{2} 件物品，用时 {3}，脚本：{4}"
+                    : "{0} 前整理 {1}/{2} 件物品，用时 {3}，脚本：{4}";
+                translated = line[..start].ToString() + string.Format(TraditionalChineseOutputAdapter.ConvertForActiveLocale(template),
+                    match.Groups["ago"].Value, match.Groups["done"].Value, match.Groups["total"].Value,
+                    match.Groups["duration"].Value, match.Groups["script"].Value) + line[(start + text.Length)..].ToString();
+                return true;
+            }
+        }
+        if (text.IndexOf("件物品", StringComparison.Ordinal) >= 0 &&
+            text.IndexOf(TraditionalChineseOutputAdapter.ConvertForActiveLocale("，脚本："), StringComparison.Ordinal) >= 0 &&
+            (text.IndexOf(" 前整理 ", StringComparison.Ordinal) >= 0 ||
+             text.IndexOf(TraditionalChineseOutputAdapter.ConvertForActiveLocale(" 前自动整理 "), StringComparison.Ordinal) >= 0))
+            return true;
+        if (first is not ('A' or 'S' or 'C' or 'L' or '-' or '┬' or '房' or '已' or '当' or '當' or '找' or '整' or '自')) return false;
+        foreach (var field in FeedbackFields)
+        {
+            if (text.StartsWith(field.Before, StringComparison.Ordinal) &&
+                text.EndsWith(field.After, StringComparison.Ordinal) && text.Length >= field.Before.Length + field.After.Length)
+            {
+                var value = text.Slice(field.Before.Length, text.Length - field.Before.Length - field.After.Length);
+                translated = line[..start].ToString() + TraditionalChineseOutputAdapter.ConvertForActiveLocale(field.Label) +
+                    value.ToString() + field.End + line[(start + text.Length)..].ToString();
+                return true;
+            }
+            // On a subsequent TMP refresh the page can already contain the localized label.
+            if (text[0] != field.Label[0] && text[0] < '\u3400') continue;
+            if (text.StartsWith(TraditionalChineseOutputAdapter.ConvertForActiveLocale(field.Label), StringComparison.Ordinal) &&
+                text.EndsWith(field.End, StringComparison.Ordinal)) return true;
+        }
+        return false;
+    }
+
+    internal static bool TryTranslateLobbyPage(string source, Func<string, string> translateOther, out string translated)
+    {
+        translated = source;
+        System.Text.StringBuilder? output = null;
+        var pending = 0;
+        var inQueue = false;
+        for (int start = 0; start < source.Length;)
+        {
+            var end = source.IndexOf('\n', start);
+            if (end < 0) end = source.Length;
+            var line = source.AsSpan(start, end - start);
+            // LobbyControl emits contiguous "├ <Steam name>" rows below the queue count.
+            var queueName = inQueue && line.StartsWith("├ ", StringComparison.Ordinal);
+            inQueue = queueName || IsQueueCount(line);
+            string? localized = null;
+            if (queueName || TryTranslateFeedbackField(line, out localized))
+            {
+                output ??= new System.Text.StringBuilder(source.Length);
+                if (start > pending) output.Append(translateOther(source.Substring(pending, start - pending)));
+                if (localized == null) output.Append(line);
+                else output.Append(localized);
+                if (end < source.Length) output.Append('\n');
+                pending = end + 1;
+            }
+            start = end + 1;
+        }
+        if (output == null) return false;
+        if (pending < source.Length) output.Append(translateOther(source[pending..]));
+        translated = output.ToString();
+        return true;
+    }
+
+    private static bool IsQueueCount(ReadOnlySpan<char> line)
+    {
+        if (!line.StartsWith("┬ ", StringComparison.Ordinal)) return false;
+        const string english = "┬ Queued clients: ";
+        var prefix = line.StartsWith(english, StringComparison.Ordinal)
+            ? english : TraditionalChineseOutputAdapter.ConvertForActiveLocale("┬ 排队人数：");
+        return line.StartsWith(prefix, StringComparison.Ordinal) && int.TryParse(line[prefix.Length..], out _);
+    }
 
     internal static bool CanHandle(string source)
     {
@@ -121,6 +246,7 @@ internal static class RuntimeCommandFeedbackLocalizer
             translated = "[ShipSort] " + body;
             return true;
         }
+        if (TryTranslateFeedbackField(source, out translated)) return true;
         if (QuickSellLocalizationService.CanHandle(text) && QuickSellLocalizationService.TryTranslateLine(text, out translated)) return true;
         if (Exact.TryGetValue(text, out var exact)) { translated = exact; return true; }
         var colon = text.IndexOf(':');
@@ -133,7 +259,21 @@ internal static class RuntimeCommandFeedbackLocalizer
         {
             if (!text.StartsWith(prefix, StringComparison.Ordinal)) continue;
             var value = text.Substring(prefix.Length);
-            var localized = value switch { "Open" => "开放", "Closed" => "关闭", "Private" => "仅限邀请", "Friends Only" => "仅限好友", "Public" => "公开", "Automatic" => "自动", "Manual" => "手动", "On" => "开启", "Off" => "关闭", _ => value };
+            var localized = value.ToLowerInvariant() switch
+            {
+                "open" => "开放",
+                "closed" => "关闭",
+                "private" or "invite only" or "invite-only" => "仅限邀请",
+                "friends only" or "friends-only" => "仅限好友",
+                "public" => "公开",
+                "discoverable" => "可被搜索",
+                "non-discoverable" => "已隐藏",
+                "automatic" => "自动",
+                "manual" => "手动",
+                "on" => "开启",
+                "off" => "关闭",
+                _ => value
+            };
             if (localized == value) continue;
             translated = (prefix switch { "Lobby is now " => "房间已设为：", "AutoSaving is now " => "自动保存：", "- Status is " => "- 状态：", "- Visibility is " => "- 可见范围：", _ => "- 保存方式：" }) + localized;
             return true;

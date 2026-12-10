@@ -19,16 +19,16 @@ internal static partial class TranslationService
             ["Mauling"] = "\u6495\u54ac",
             ["Gunshot"] = "\u67aa\u51fb",
             ["Gunshots"] = "\u67aa\u51fb",
-            ["Crushing"] = "\u538b\u788e",
+            ["Crushing"] = "\u78be\u538b",
             ["Drowning"] = "\u6eba\u6c34",
-            ["Abandoned"] = "\u88ab\u9057\u5f03",
+            ["Abandoned"] = "\u906d\u9057\u5f03",
             ["Electrocution"] = "\u89e6\u7535",
             ["Kicking"] = "\u8e22\u51fb",
             ["Burning"] = "\u70e7\u4f24",
             ["Stabbing"] = "\u523a\u4f24",
-            ["Fan"] = "\u98ce\u6247\u5207\u5272",
-            ["Inertia"] = "\u60ef\u6027\u51b2\u51fb",
-            ["Snipping"] = "\u526a\u5207",
+            ["Fan"] = "\u98ce\u6247\u81f4\u6b7b",
+            ["Inertia"] = "\u60ef\u6027\u649e\u51fb",
+            ["Snipping"] = "\u526a\u65ad",
             ["Scratching"] = "\u6293\u4f24"
         };
 
@@ -52,7 +52,13 @@ internal static partial class TranslationService
 
         public static bool Translate(DynamicTextDomain domain, string? source, out string translated)
         {
+            return TranslateWithLocaleStatus(domain, source, out translated, out _);
+        }
+
+        internal static bool TranslateWithLocaleStatus(DynamicTextDomain domain, string? source, out string translated, out bool alreadyLocalized)
+        {
             translated = source ?? string.Empty;
+            alreadyLocalized = false;
             if (string.IsNullOrWhiteSpace(source))
             {
                 return false;
@@ -62,18 +68,26 @@ internal static partial class TranslationService
             {
                 DynamicTextDomain.HudScanner => TranslateScannerSubText(source, out translated) ||
                                                 TranslateScanValue(source, out translated) ||
-                                                TryTranslateFastExact(source, out translated) ||
+                                                TranslateScanTotal(source, out translated) ||
+                                                TryTranslateContextualExact("hud.scanner", source, out translated) ||
                                                 TranslateScannerLabel(source, out translated) ||
-                                                TranslateFast(source, out translated),
-                DynamicTextDomain.HudRewards => TranslateRewardLine(source, out translated) ||
-                                                TranslateFast(source, out translated),
-                _ => TranslateFast(source, out translated)
+                                                TranslateFastCore(source, out translated, out alreadyLocalized),
+                DynamicTextDomain.HudRewards => TranslateRewardTotal(source, out translated) ||
+                                                TranslateRewardLine(source, out translated) ||
+                                                TranslateFastCore(source, out translated, out alreadyLocalized),
+                _ => TranslateFastCore(source, out translated, out alreadyLocalized)
             };
         }
 
         public static bool TranslateFast(string? source, out string translated)
         {
+            return TranslateFastCore(source, out translated, out _);
+        }
+
+        private static bool TranslateFastCore(string? source, out string translated, out bool alreadyLocalized)
+        {
             translated = source ?? string.Empty;
+            alreadyLocalized = false;
             if (string.IsNullOrWhiteSpace(source))
             {
                 return false;
@@ -83,8 +97,8 @@ internal static partial class TranslationService
                    TranslateRandomSeedFast(source, out translated) ||
                    TranslateVotesFast(source, out translated) ||
                    TranslateDaysLeftFast(source, out translated) ||
-                   TranslateCombatNotificationFast(source, out translated) ||
-                   TranslateHudStatusLineFast(source, out translated) ||
+                   TranslateCombatNotificationFastCore(source, out translated, out alreadyLocalized) ||
+                   TranslateHudStatusLineFastCore(source, out translated, out alreadyLocalized) ||
                    TranslateShipLeaveEarlyWarning(source, out translated) ||
                    TranslateHudNotificationFast(source, out translated);
         }
@@ -152,6 +166,37 @@ internal static partial class TranslationService
             }
 
             translated = $"\u4ef7\u503c\uff1a{match.Groups["value"].Value.Trim()}";
+            return true;
+        }
+
+        public static bool TranslateScanTotal(string source, out string translated)
+        {
+            translated = source;
+            var stripped = StripRichTextTagsCheap(source).Trim();
+            if (!stripped.StartsWith("TOTAL", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if (stripped.Length == "TOTAL".Length)
+            {
+                translated = TryTranslateContextualExact("hud.scanner", "TOTAL", out var contextualBare)
+                    ? contextualBare
+                    : "\u603b\u4ef7\u503c";
+                return true;
+            }
+
+            var rest = stripped["TOTAL".Length..].TrimStart();
+            if (rest.Length == 0 || (rest[0] != ':' && rest[0] != '\uff1a'))
+            {
+                return false;
+            }
+
+            var value = rest[1..].Trim();
+            var label = TryTranslateContextualExact("hud.scanner", "TOTAL:", out var contextualLabel)
+                ? contextualLabel
+                : "\u603b\u4ef7\u503c\uff1a";
+            translated = value.Length == 0 ? label : $"{label}{value}";
             return true;
         }
 
@@ -261,7 +306,7 @@ internal static partial class TranslationService
             return string.IsNullOrWhiteSpace(localized) ? cause : localized;
         }
 
-        public static bool TranslateRewardLine(string source, out string translated)
+        public static bool TranslateRewardTotal(string source, out string translated)
         {
             translated = source;
             var trimmed = source.Trim();
@@ -270,15 +315,35 @@ internal static partial class TranslationService
                 return false;
             }
 
+            if ((string.Equals(trimmed, "TOTAL:", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(trimmed, "TOTAL", StringComparison.OrdinalIgnoreCase)) &&
+                TryTranslateContextualExact("endgame", trimmed, out translated))
+            {
+                return true;
+            }
+
             var totalMatch = SafeRegexMatch(
                 trimmed,
                 @"^TOTAL\s*[:\uff1a]\s*(?<amount>.+)$",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (totalMatch.Success)
             {
-                translated = $"\u603b\u8ba1\uff1a{totalMatch.Groups["amount"].Value.Trim()}";
+                var totalLabel = TryTranslateContextualExact("endgame", "TOTAL:", out var contextualTotal)
+                    ? contextualTotal
+                    : "\u603b\u8ba1\uff1a";
+                translated = $"{totalLabel}{totalMatch.Groups["amount"].Value.Trim()}";
                 return true;
             }
+
+            return false;
+        }
+
+        public static bool TranslateRewardLine(string source, out string translated)
+        {
+            translated = source;
+            var trimmed = source.Trim();
+            if (trimmed.Length == 0 || trimmed.StartsWith("TOTAL:", StringComparison.OrdinalIgnoreCase))
+                return false;
 
             var valueMatch = SafeRegexMatch(
                 StripRichTextTags(trimmed),
@@ -296,7 +361,7 @@ internal static partial class TranslationService
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (itemCollectedMatch.Success)
             {
-                var collectedItem = BuildTerminalLocalizedItemName(itemCollectedMatch.Groups["item"].Value.Trim());
+                var collectedItem = GetHudItemName(itemCollectedMatch.Groups["item"].Value.Trim());
                 translated = $"{collectedItem}\u5df2\u6536\u96c6\uff01";
                 return true;
             }
@@ -325,13 +390,21 @@ internal static partial class TranslationService
                 itemSource.Equals("VALUE", StringComparison.OrdinalIgnoreCase) ||
                 itemSource.Equals("Random seed", StringComparison.OrdinalIgnoreCase) ||
                 itemSource.Equals("DEADLINE", StringComparison.OrdinalIgnoreCase) ||
-                itemSource.Equals("PROFIT QUOTA", StringComparison.OrdinalIgnoreCase))
+                itemSource.Equals("PROFIT QUOTA", StringComparison.OrdinalIgnoreCase) ||
+                itemSource.Equals("Ping", StringComparison.OrdinalIgnoreCase) ||
+                itemSource.Equals("LOCKED", StringComparison.OrdinalIgnoreCase) ||
+                itemSource.Equals("Amount", StringComparison.OrdinalIgnoreCase) ||
+                itemSource.Equals("Seed", StringComparison.OrdinalIgnoreCase) ||
+                itemSource.Equals("DAY", StringComparison.OrdinalIgnoreCase) ||
+                itemSource.Equals("Credits", StringComparison.OrdinalIgnoreCase) ||
+                itemSource.Equals("Default", StringComparison.OrdinalIgnoreCase))
             {
                 return false;
             }
 
-            var item = BuildTerminalLocalizedItemName(itemSource);
             var count = itemValueMatch.Groups["count"].Value.Trim();
+            // Without an item count this may be a generic status line such as "Ammo: 12".
+            var item = count.Length == 0 ? BuildTerminalLocalizedItemName(itemSource) : GetHudItemName(itemSource);
             var value = SafeRegexReplace(itemValueMatch.Groups["value"].Value, @"\s+", string.Empty, RegexOptions.CultureInvariant);
             translated = count.Length == 0 ? $"{item}\uff1a{value}" : $"{item} {count}\uff1a{value}";
             return true;
@@ -365,19 +438,52 @@ internal static partial class TranslationService
                 return false;
             }
 
-            var normalized = StripRichTextTagsCheap(source).Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
-            var separator = source.IndexOf("\r\n", StringComparison.Ordinal) >= 0 ? "\r\n" : "\n";
-            var firstLineEnd = normalized.IndexOf('\n');
-            if (firstLineEnd <= 0 || firstLineEnd >= normalized.Length - 1)
+            var stripped = StripRichTextTagsCheap(source);
+            var firstLineEnd = -1;
+            for (var i = 0; i < stripped.Length; i++)
+            {
+                if (stripped[i] is '\r' or '\n')
+                {
+                    firstLineEnd = i;
+                    break;
+                }
+            }
+
+            if (firstLineEnd <= 0)
             {
                 return false;
             }
 
-            var firstLine = normalized[..firstLineEnd].Trim();
-            var remainder = normalized[(firstLineEnd + 1)..];
-            var secondLineEnd = remainder.IndexOf('\n');
-            var secondLine = secondLineEnd < 0 ? remainder.Trim() : remainder[..secondLineEnd].Trim();
-            var tail = secondLineEnd < 0 ? string.Empty : remainder[(secondLineEnd + 1)..];
+            var secondLineStart = firstLineEnd;
+            while (secondLineStart < stripped.Length && stripped[secondLineStart] is '\r' or '\n')
+            {
+                secondLineStart++;
+            }
+
+            if (secondLineStart >= stripped.Length)
+            {
+                return false;
+            }
+
+            var firstLine = stripped[..firstLineEnd].Trim();
+            var firstSeparator = stripped[firstLineEnd..secondLineStart];
+
+            var secondLineEnd = -1;
+            for (var i = secondLineStart; i < stripped.Length; i++)
+            {
+                if (stripped[i] is '\r' or '\n')
+                {
+                    secondLineEnd = i;
+                    break;
+                }
+            }
+
+            var secondLine = secondLineEnd < 0
+                ? stripped[secondLineStart..].Trim()
+                : stripped[secondLineStart..secondLineEnd].Trim();
+            var tailWithSeparator = secondLineEnd < 0
+                ? string.Empty
+                : stripped[secondLineEnd..];
 
             if (!TryTranslateLoadingInfoHeader(firstLine, out var translatedFirstLine) ||
                 !TryTranslateLoadingInfoState(secondLine, out var translatedSecondLine))
@@ -385,12 +491,7 @@ internal static partial class TranslationService
                 return false;
             }
 
-            translated = translatedFirstLine + separator + translatedSecondLine;
-            if (tail.Length > 0)
-            {
-                translated += separator + tail.Replace("\n", separator, StringComparison.Ordinal);
-            }
-
+            translated = translatedFirstLine + firstSeparator + translatedSecondLine + tailWithSeparator;
             return true;
         }
 
@@ -509,9 +610,10 @@ internal static partial class TranslationService
             return true;
         }
 
-        private static bool TranslateHudStatusLineFast(string source, out string translated)
+        private static bool TranslateHudStatusLineFastCore(string source, out string translated, out bool alreadyLocalized)
         {
             translated = source;
+            alreadyLocalized = false;
             var trimmed = StripRichTextTagsCheap(source).Trim();
             if (trimmed.Length == 0)
             {
@@ -583,7 +685,7 @@ internal static partial class TranslationService
             }
 
             if (TryTranslateScannerTotalStatus(source, out translated) ||
-                TryTranslateSimpleStatusLine(trimmed, out translated))
+                TryTranslateSimpleStatusLineCore(trimmed, out translated, out alreadyLocalized))
             {
                 return true;
             }
@@ -591,7 +693,10 @@ internal static partial class TranslationService
             match = SafeRegexMatch(trimmed, @"^Player\s+(?<player>.+?)\s+is\s+now\s+connecting$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (match.Success)
             {
-                translated = $"\u73a9\u5bb6 {match.Groups["player"].Value.Trim()} \u6b63\u5728\u8fde\u63a5";
+                translated = string.Format(
+                    TraditionalChineseOutputAdapter.ConvertForActiveLocale("\u73a9\u5bb6 {0} \u6b63\u5728\u8fde\u63a5"),
+                    match.Groups["player"].Value.Trim());
+                alreadyLocalized = true;
                 return true;
             }
 
@@ -619,9 +724,10 @@ internal static partial class TranslationService
             return false;
         }
 
-        private static bool TranslateCombatNotificationFast(string source, out string translated)
+        private static bool TranslateCombatNotificationFastCore(string source, out string translated, out bool alreadyLocalized)
         {
             translated = source;
+            alreadyLocalized = false;
             if (!LooksLikeCombatNotificationTextCheap(source))
             {
                 return false;
@@ -652,7 +758,12 @@ internal static partial class TranslationService
                     return false;
                 }
 
-                translated = actor + " \u51fb\u6740 " + BuildTerminalLocalizedItemName(target);
+                var localizedTarget = LocalizeKnownEntityOrPreserveName(target);
+                translated = string.Format(
+                    TraditionalChineseOutputAdapter.ConvertForActiveLocale("{0} \u51fb\u6740 {1}"),
+                    actor,
+                    localizedTarget);
+                alreadyLocalized = true;
                 return true;
             }
 
@@ -705,15 +816,17 @@ internal static partial class TranslationService
                 return true;
             }
 
-            if (SafeRegexMatch(normalized, @"^Just\s+do\s+what\s+she\s+says\.\.\.\.\n*[|]+$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Success)
+            var sheSaysMatch = SafeRegexMatch(normalized, @"^Just\s+do\s+what\s+she\s+says\.\.\.\.\n*(?<bars>[|]+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (sheSaysMatch.Success)
             {
-                translated = "\u7167\u5979\u8bf4\u7684\u505a\u2026\u2026\n||||";
+                translated = $"\u7167\u5979\u8bf4\u7684\u505a\u2026\u2026\n{sheSaysMatch.Groups["bars"].Value}";
                 return true;
             }
 
-            if (SafeRegexMatch(normalized, @"^KEEP\s+YOUR\s+TOP\s+SPEED\n*[|]+$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Success)
+            var topSpeedMatch = SafeRegexMatch(normalized, @"^KEEP\s+YOUR\s+TOP\s+SPEED\n*(?<bars>[|]+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (topSpeedMatch.Success)
             {
-                translated = "\u4fdd\u6301\u6700\u9ad8\u901f\u5ea6\n||||";
+                translated = $"\u4fdd\u6301\u6700\u9ad8\u901f\u5ea6\n{topSpeedMatch.Groups["bars"].Value}";
                 return true;
             }
 
@@ -739,9 +852,32 @@ internal static partial class TranslationService
             return true;
         }
 
+        private static readonly (string Label, string Localized)[] StatusLabels =
+        {
+            ("DAY", "\u5929\u6570"),
+            ("TIME", "\u65f6\u95f4"),
+            ("WEATHER", "\u5929\u6c14"),
+            ("SCRAP IN SHIP", "\u98de\u8239\u5185\u5e9f\u6599"),
+            ("SHIP", "\u98de\u8239"),
+            ("MOON", "\u661f\u7403"),
+            ("Value", "\u4ef7\u503c"),
+            ("Default", "\u9ed8\u8ba4\u503c"),
+            ("LOCKED", "\u9501\u5b9a\u72b6\u6001"),
+            ("Ping", "\u5ef6\u8fdf"),
+            ("FILTER", "\u8fc7\u6ee4\u5668"),
+            ("SORT", "\u6392\u5e8f"),
+            ("CHARACTERS LEFT", "\u5269\u4f59\u5b57\u7b26\u6570")
+        };
+
         private static bool TryTranslateSimpleStatusLine(string trimmed, out string translated)
         {
+            return TryTranslateSimpleStatusLineCore(trimmed, out translated, out _);
+        }
+
+        private static bool TryTranslateSimpleStatusLineCore(string trimmed, out string translated, out bool alreadyLocalized)
+        {
             translated = trimmed;
+            alreadyLocalized = false;
             if (trimmed.Length == 0)
             {
                 return false;
@@ -756,24 +892,20 @@ internal static partial class TranslationService
                 return true;
             }
 
-            foreach (var (label, localizedLabel) in new[]
-                     {
-                         ("Credits", "\u4fe1\u7528\u70b9"),
-                         ("CREDITS", "\u4fe1\u7528\u70b9"),
-                         ("DAY", "\u65e5\u671f"),
-                         ("TIME", "\u65f6\u95f4"),
-                         ("WEATHER", "\u5929\u6c14"),
-                         ("SCRAP IN SHIP", "\u98de\u8239\u5185\u5e9f\u6599"),
-                         ("SHIP", "\u98de\u8239"),
-                         ("MOON", "\u536b\u661f"),
-                         ("Value", "\u4ef7\u503c"),
-                         ("Default", "\u9ed8\u8ba4\u503c"),
-                         ("LOCKED", "\u9501\u5b9a\u72b6\u6001"),
-                         ("Ping", "\u5ef6\u8fdf"),
-                         ("FILTER", "\u8fc7\u6ee4\u5668"),
-                         ("SORT", "\u6392\u5e8f"),
-                         ("CHARACTERS LEFT", "\u5269\u4f59\u5b57\u7b26\u6570")
-                     })
+            if (TryTranslateSortStatusLine(trimmed, out translated))
+            {
+                return true;
+            }
+
+            if (trimmed.StartsWith("Credits:", StringComparison.OrdinalIgnoreCase))
+            {
+                var credits = TryTranslateContextualExact("hud", "Credits", out var labelText)
+                    ? labelText
+                    : "信用点";
+                return TryTranslateColonStatus(trimmed, "Credits", credits, out translated);
+            }
+
+            foreach (var (label, localizedLabel) in StatusLabels)
             {
                 if (TryTranslateColonStatus(trimmed, label, localizedLabel, out translated))
                 {
@@ -826,21 +958,31 @@ internal static partial class TranslationService
             match = SafeRegexMatch(trimmed, @"^Flat\s+Body\s+Of\s+(?<value>.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (match.Success)
             {
-                translated = $"{BuildTerminalLocalizedItemName(match.Groups["value"].Value.Trim())} \u7684\u538b\u6241\u9057\u4f53";
+                var victim = LocalizeKnownEntityOrPreserveName(match.Groups["value"].Value.Trim());
+                translated = string.Format(
+                    TraditionalChineseOutputAdapter.ConvertForActiveLocale("{0} \u7684\u538b\u6241\u9057\u4f53"),
+                    victim);
+                alreadyLocalized = true;
                 return true;
             }
 
             match = SafeRegexMatch(trimmed, @"^Received\s+from\s+(?<value>.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (match.Success)
             {
-                translated = $"\u6765\u81ea {match.Groups["value"].Value.Trim()}";
+                translated = string.Format(
+                    TraditionalChineseOutputAdapter.ConvertForActiveLocale("\u6765\u81ea {0}"),
+                    match.Groups["value"].Value.Trim());
+                alreadyLocalized = true;
                 return true;
             }
 
             match = SafeRegexMatch(trimmed, @"^(?<value>.+?)'s\s+Crew$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (match.Success)
             {
-                translated = $"{match.Groups["value"].Value.Trim()} \u7684\u5c0f\u961f";
+                translated = string.Format(
+                    TraditionalChineseOutputAdapter.ConvertForActiveLocale("{0} \u7684\u5c0f\u961f"),
+                    match.Groups["value"].Value.Trim());
+                alreadyLocalized = true;
                 return true;
             }
 
@@ -851,7 +993,10 @@ internal static partial class TranslationService
                 return true;
             }
 
-            match = SafeRegexMatch(trimmed, @"^(?<value>.+?)\s+Submit$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            match = SafeRegexMatch(
+                trimmed,
+                @"^(?<value>\[[^\[\]\r\n]{1,24}\]|\([^\(\)\r\n]{1,24}\)|(?:(?:Ctrl|Shift|Alt)\s*\+\s*)?(?:Enter|Return|Space|Tab|Esc|Escape|LMB|RMB|MMB|F(?:1[0-2]|[1-9])))\s+Submit$",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (match.Success)
             {
                 translated = $"{match.Groups["value"].Value.Trim()}\uff1a\u63d0\u4ea4\u5185\u5bb9";
@@ -865,10 +1010,11 @@ internal static partial class TranslationService
                 return true;
             }
 
-            match = SafeRegexMatch(trimmed, @"^Amount\s*:\s*(?<value>\d{1,2})\.$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            match = SafeRegexMatch(trimmed, @"^Amount\s*:\s*(?<value>\d+)(?<dot>\.)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (match.Success)
             {
-                translated = $"\u6570\u91cf\uff1a{match.Groups["value"].Value}\u3002";
+                var suffix = match.Groups["dot"].Success ? "\u3002" : string.Empty;
+                translated = $"\u6570\u91cf\uff1a{match.Groups["value"].Value}{suffix}";
                 return true;
             }
 
@@ -882,6 +1028,73 @@ internal static partial class TranslationService
             if (SafeRegexMatch(trimmed, @"^Disconnected\s+due\s+to\s+host\s+shutting\s+down\.?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Success)
             {
                 translated = "\u623f\u4e3b\u5173\u95ed\u623f\u95f4";
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool TryTranslateSortStatusLine(string trimmed, out string translated)
+        {
+            translated = trimmed;
+            const string prefix = "Sort:";
+            if (!trimmed.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            var value = trimmed[prefix.Length..].Trim();
+            if (value.Length == 0)
+            {
+                return false;
+            }
+
+            if (string.Equals(value, "Friends", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(value, "Similar rank", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(value, "Top 20", StringComparison.OrdinalIgnoreCase))
+            {
+                if (TryTranslateContextualExact("challenge", "Sort: " + value, out translated))
+                {
+                    return true;
+                }
+
+                translated = value.ToLowerInvariant() switch
+                {
+                    "friends" => "\u6392\u5e8f\uff1a\u4ec5\u597d\u53cb",
+                    "similar rank" => "\u6392\u5e8f\uff1a\u76f8\u8fd1\u6392\u540d",
+                    "top 20" => "\u6392\u5e8f\uff1a\u524d 20 \u540d",
+                    _ => trimmed
+                };
+                return !string.Equals(translated, trimmed, StringComparison.Ordinal);
+            }
+
+            if (string.Equals(value, "Top20", StringComparison.OrdinalIgnoreCase))
+            {
+                translated = "\u6392\u5e8f\uff1a\u524d 20 \u540d";
+                return true;
+            }
+
+            if (string.Equals(value, "Rank", StringComparison.OrdinalIgnoreCase))
+            {
+                translated = "\u6392\u5e8f\uff1a\u6392\u540d";
+                return true;
+            }
+
+            if (string.Equals(value, "worldwide", StringComparison.OrdinalIgnoreCase))
+            {
+                translated = "\u6392\u5e8f\uff1a\u5168\u7403";
+                return true;
+            }
+
+            if (string.Equals(value, "near", StringComparison.OrdinalIgnoreCase))
+            {
+                translated = "\u6392\u5e8f\uff1a\u9644\u8fd1";
+                return true;
+            }
+
+            if (string.Equals(value, "far", StringComparison.OrdinalIgnoreCase))
+            {
+                translated = "\u6392\u5e8f\uff1a\u8fdc\u5904";
                 return true;
             }
 
@@ -948,16 +1161,42 @@ internal static partial class TranslationService
                     text.IndexOf(" Players Connecting!!", StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
+        private static string LocalizeKnownEntityOrPreserveName(string rawName)
+        {
+            var sourceName = NormalizeTerminalArticleItem(rawName);
+            if (TryExtractTerminalBilingualEnglish(sourceName, out var extractedEnglish))
+            {
+                sourceName = extractedEnglish;
+            }
+
+            if (TryGetTerminalBilingualLocalized(sourceName, out var localized) ||
+                TryTranslateExact(sourceName, out localized) ||
+                TryTranslateRegex(sourceName, out localized))
+            {
+                localized = SanitizeTranslatedText(localized.Trim());
+                if (!string.IsNullOrWhiteSpace(localized))
+                {
+                    return LocaleService.IsTraditionalChinese
+                        ? TraditionalChineseOutputAdapter.ConvertForActiveLocale(localized)
+                        : localized;
+                }
+            }
+
+            return rawName;
+        }
+
         private static string LocalizeClockPeriod(string value)
         {
             if (value.EndsWith("AM", StringComparison.OrdinalIgnoreCase))
             {
-                return value[..^2].TrimEnd() + " \u4e0a\u5348";
+                var time = value[..^2].TrimEnd();
+                return time.Length == 0 ? "\u4e0a\u5348" : "\u4e0a\u5348 " + time;
             }
 
             if (value.EndsWith("PM", StringComparison.OrdinalIgnoreCase))
             {
-                return value[..^2].TrimEnd() + " \u4e0b\u5348";
+                var time = value[..^2].TrimEnd();
+                return time.Length == 0 ? "\u4e0b\u5348" : "\u4e0b\u5348 " + time;
             }
 
             return value;

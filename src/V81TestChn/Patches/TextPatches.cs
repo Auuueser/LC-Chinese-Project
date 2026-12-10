@@ -333,7 +333,7 @@ internal static partial class TextPatches
     public static int Install(Harmony harmony) => InstallTextPatches(harmony);
     private static bool IsGlobalTmpColorHookEnabled => _enableGlobalTmpColorHookFast;
     private static bool IsGlobalTmpPostSetRepairEnabled =>
-        _enableGlobalTmpPostSetRepairFast || CustomLocalizationExtensionService.HasGlobalStyleRules;
+        _enableGlobalTmpPostSetRepairFast || CustomLocalizationExtensionService.HasStyleRules;
 
     public static void Clear()
     {
@@ -363,9 +363,17 @@ internal static partial class TextPatches
         CustomLocalizationExtensionService.ClearRuntimeCaches();
     }
 
+    internal static void ClearLocaleDependentCaches()
+    {
+        TmpHookNoopCache.Clear();
+        TmpHookTranslationCache.Clear();
+        TmpHookSourceNoopCache.Clear();
+        ExternalEnglishCompatibilityUiService.ClearRuntimeCaches();
+    }
+
     internal static void ClearSceneRuntimeCaches()
     {
-        ChatEmojiPasteService.Clear();
+        Plugin.TryCleanup(nameof(ChatEmojiPasteService), ChatEmojiPasteService.Clear);
         InputFieldTextCache.Clear();
         LobbySlotTextCache.Clear();
         LobbyNameTypographyCache.Clear();
@@ -373,16 +381,18 @@ internal static partial class TextPatches
         TmpHookTranslationCache.Clear();
         TmpColorHookEligibilityCache.Clear();
         TmpColorHookCandidateTextIds.Clear();
+        TmpHookSourceNoopCache.Clear();
         AdvancedFeaturesGradeTextIds.Clear();
-        TerminalScreenLocalizationService.ClearRuntimeCache();
+        Plugin.TryCleanup(nameof(TerminalScreenLocalizationService), TerminalScreenLocalizationService.ClearRuntimeCache);
         ClearHudRuntimeCaches();
-        ExternalEnglishCompatibilityUiService.ClearRuntimeCaches();
-        ClipboardManualLocalizationService.OnSceneUnloaded();
-        EnvironmentTextureLocalizationService.OnSceneUnloaded();
-        OriginalResourceStateService.PruneDestroyed();
-        ChatEmojiSpriteService.OnSceneUnloaded();
-        CompanySubtitleService.OnSceneUnloaded();
-        FontFallbackService.ClearSceneComponentCaches();
+        Plugin.TryCleanup(nameof(ExternalEnglishCompatibilityUiService), ExternalEnglishCompatibilityUiService.ClearRuntimeCaches);
+        Plugin.TryCleanup(nameof(ClipboardManualLocalizationService), ClipboardManualLocalizationService.OnSceneUnloaded);
+        Plugin.TryCleanup(nameof(StickyNoteLocalizationService), StickyNoteLocalizationService.OnSceneUnloaded);
+        Plugin.TryCleanup(nameof(EnvironmentTextureLocalizationService), EnvironmentTextureLocalizationService.OnSceneUnloaded);
+        Plugin.TryCleanup(nameof(OriginalResourceStateService), OriginalResourceStateService.PruneDestroyed);
+        Plugin.TryCleanup(nameof(ChatEmojiSpriteService), ChatEmojiSpriteService.OnSceneUnloaded);
+        Plugin.TryCleanup(nameof(CompanySubtitleService), CompanySubtitleService.OnSceneUnloaded);
+        Plugin.TryCleanup(nameof(FontFallbackService), FontFallbackService.ClearSceneComponentCaches);
     }
 
     [HarmonyPatch(typeof(StartOfRound), "FirePlayersAfterDeadlineClientRpc")]
@@ -413,8 +423,8 @@ internal static partial class TextPatches
         AlertTextureReplacementService.BeginSystemOnlineExactPathWatcher(__instance, "HUDManager.Start");
         AlertTextureReplacementService.SyncFixedSceneLabels(__instance, "HUDManager.Start");
         AlertTextureReplacementService.BeginFixedSceneLabelWatcher(__instance, "HUDManager.Start");
-        TargetedUiTranslator.TranslateHud(__instance, "HUDManager.Start.hud");
         HudScannerLocalizationService.ApplyHudScannerLocalization(__instance, "HUDManager.Start.scanner");
+        TargetedUiTranslator.TranslateHud(__instance, "HUDManager.Start.hud");
         TargetedUiTranslator.TranslateHudPlanetInfo(__instance, "HUDManager.Start.planet-info");
         TargetedUiTranslator.TranslateHudChatPrompts(__instance, "HUDManager.Start.chat-prompts");
         ChatEmojiSpriteService.ApplyToHud(__instance);
@@ -445,10 +455,10 @@ internal static partial class TextPatches
 
     private static void ClearHudRuntimeCaches()
     {
-        TargetedUiTranslator.ClearCaches();
-        HudScannerLocalizationService.ClearRuntimeCaches();
-        TranslationGuard.ClearRuntimeCaches();
-        SignalTranslatorLocalizationService.ClearCaches();
+        Plugin.TryCleanup(nameof(TargetedUiTranslator), TargetedUiTranslator.ClearCaches);
+        Plugin.TryCleanup(nameof(HudScannerLocalizationService), HudScannerLocalizationService.ClearRuntimeCaches);
+        Plugin.TryCleanup(nameof(TranslationGuard), TranslationGuard.ClearRuntimeCaches);
+        Plugin.TryCleanup(nameof(SignalTranslatorLocalizationService), SignalTranslatorLocalizationService.ClearCaches);
     }
 
     [HarmonyPatch(typeof(HUDManager), "UseSignalTranslatorClientRpc")]
@@ -558,6 +568,37 @@ internal static partial class TextPatches
     private static void HudManagerDisplayNewScrapFoundPostfix(HUDManager __instance)
     {
         HudRewardsLocalizationService.ApplyNewScrapFound(__instance, "HUDManager.DisplayNewScrapFound");
+    }
+
+    private static IEnumerable<CodeInstruction> ScrapHeaderTranspiler(IEnumerable<CodeInstruction> instructions)
+    {
+        var header = typeof(ScrapItemHUDDisplay).GetField(nameof(ScrapItemHUDDisplay.headerText))!;
+        var username = typeof(PlayerControllerB).GetField(nameof(PlayerControllerB.playerUsername))!;
+        var setter = typeof(TMP_Text).GetProperty(nameof(TMP_Text.text))!.SetMethod!;
+        const System.Reflection.BindingFlags writers = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+        var writePlayer = typeof(HudRewardsLocalizationService).GetMethod(nameof(HudRewardsLocalizationService.SetCollectedPlayerHeader), writers)!;
+        var writeItem = typeof(HudRewardsLocalizationService).GetMethod(nameof(HudRewardsLocalizationService.SetCollectedItemHeader), writers)!;
+        bool writingHeader = false, containsPlayerName = false;
+        foreach (var instruction in instructions)
+        {
+            if (instruction.LoadsField(header))
+            {
+                writingHeader = true;
+                containsPlayerName = false;
+            }
+            if (writingHeader && instruction.LoadsField(username)) containsPlayerName = true;
+            if (writingHeader && instruction.Calls(setter))
+            {
+                yield return new CodeInstruction(instruction)
+                {
+                    opcode = System.Reflection.Emit.OpCodes.Call,
+                    operand = containsPlayerName ? writePlayer : writeItem
+                };
+                writingHeader = false;
+                continue;
+            }
+            yield return instruction;
+        }
     }
 
     [HarmonyPatch(typeof(HUDManager), "DisplayNewDeadline")]
@@ -717,14 +758,15 @@ internal static partial class TextPatches
         var moonName = GameNetworkManager.Instance?.GetNameForWeekNumber();
         if (!string.IsNullOrWhiteSpace(moonName) && startOfRound.profitQuotaMonitorText != null)
         {
-            var localized = $"\u6b22\u8fce\u62b5\u8fbe\n{moonName}";
+            var welcome = TraditionalChineseOutputAdapter.ConvertForActiveLocale("\u6b22\u8fce\u62b5\u8fbe");
+            var localized = $"{welcome}\n{moonName}";
             startOfRound.profitQuotaMonitorText.text = localized;
             FontFallbackService.ApplyFallback(startOfRound.profitQuotaMonitorText, localized);
         }
 
         if (startOfRound.deadlineMonitorText != null)
         {
-            const string localized = "\u5c3d\u91cf\u8d5a\u5230\u6700\u9ad8\u5229\u6da6";
+            var localized = TraditionalChineseOutputAdapter.ConvertForActiveLocale("\u5c3d\u91cf\u8d5a\u5230\u6700\u9ad8\u5229\u6da6");
             startOfRound.deadlineMonitorText.text = localized;
             FontFallbackService.ApplyFallback(startOfRound.deadlineMonitorText, localized);
         }
@@ -1029,7 +1071,7 @@ internal static partial class TextPatches
             return;
         }
 
-        if (_restoringLateWriterCursorTipSource || _restoringAdvancedFeaturesEndscreenSource)
+        if (_restoringLateWriterCursorTipSource || _restoringAdvancedFeaturesEndscreenSource || LiveLocaleRefreshService.IsRefreshing)
         {
             MarkTmpSetTextPostfixSkip(__instance, value);
             return;
@@ -1330,6 +1372,8 @@ internal static partial class TextPatches
             return;
         }
 
+        if (CustomLocalizationExtensionService.HasAppliedStyles)
+            CustomLocalizationExtensionService.RestoreIfTextChanged(__instance, __instance.text);
         if (TrySkipTmpSetTextPostfixFromPrefix(__instance))
         {
             return;
@@ -1699,11 +1743,12 @@ internal static partial class TextPatches
         }
 
         ApplyBootSplashTypography(__instance, value);
-        if (TranslationService.TryTranslateKnownDynamicTextFast(value, out var translated) ||
-            TranslationService.TryTranslateFastExact(value, out translated))
+        if (TranslationService.TryTranslateGlobalTextFast(value, out var translated))
         {
             var source = value;
+            LiveLocaleRefreshService.CaptureOriginalText(__instance, source);
             value = translated;
+            LiveLocaleRefreshService.RecordTranslatedText(__instance, translated);
             CacheTmpHookTranslation(__instance, source, translated);
             ApplyTmpHookFallback(__instance, translated);
             ApplyBootSplashTypography(__instance, translated);
@@ -1788,6 +1833,8 @@ internal static partial class TextPatches
             return;
         }
 
+        if (CustomLocalizationExtensionService.HasAppliedStyles)
+            CustomLocalizationExtensionService.RestoreIfTextChanged(__instance, __instance.text);
         if (!CustomLocalizationExtensionService.HasGlobalStyleRules)
         {
             return;
@@ -1798,6 +1845,11 @@ internal static partial class TextPatches
 
     private static bool TranslateUiText(Text __instance, ref string value)
     {
+        if (LiveLocaleRefreshService.IsRefreshing)
+        {
+            return false;
+        }
+
         if (ShouldSkipGlobalNonTmpTextHook(value))
         {
             return false;
@@ -1808,10 +1860,12 @@ internal static partial class TextPatches
             return false;
         }
 
-        if (TranslationService.TryTranslateKnownDynamicTextFast(value, out var translated) ||
-            TranslationService.TryTranslateFastExact(value, out translated))
+        if (TranslationService.TryTranslateGlobalTextFast(value, out var translated))
         {
+            var source = value;
+            LiveLocaleRefreshService.CaptureOriginalText(__instance, source);
             value = translated;
+            LiveLocaleRefreshService.RecordTranslatedText(__instance, translated);
             Plugin.ReportTranslationHit();
             return true;
         }
@@ -1852,8 +1906,7 @@ internal static partial class TextPatches
             return;
         }
 
-        if (TranslationService.TryTranslateKnownDynamicTextFast(value, out var translated) ||
-            TranslationService.TryTranslateFastExact(value, out translated))
+        if (TranslationService.TryTranslateGlobalTextFast(value, out var translated))
         {
             value = translated;
             Plugin.ReportTranslationHit();
@@ -1884,6 +1937,8 @@ internal static partial class TextPatches
             return;
         }
 
+        if (CustomLocalizationExtensionService.HasAppliedStyles)
+            CustomLocalizationExtensionService.RestoreIfTextChanged(__instance, __instance.text);
         if (!CustomLocalizationExtensionService.HasGlobalStyleRules)
         {
             return;
@@ -2244,8 +2299,7 @@ internal static partial class TextPatches
         }
 
         ApplyBootSplashTypography(__instance, rawText);
-        if (TranslationService.TryTranslateKnownDynamicTextFast(rawText, out var translated) ||
-            TranslationService.TryTranslateFastExact(rawText, out translated))
+        if (TranslationService.TryTranslateGlobalTextFast(rawText, out var translated))
         {
             var source = rawText;
             sourceText = new StringBuilder(translated);
@@ -3184,7 +3238,8 @@ internal static partial class TextPatches
         if (TryClassifyGenericStatusTextNoAllocFast(value, shape, out var noAllocKind))
         {
             if (noAllocKind == NoAllocGenericStatusKind.LabelOrBracket &&
-                ExternalEnglishCompatibilityService.MightTranslateStatusLikeTextCheap(value))
+                (ExternalEnglishCompatibilityService.MightTranslateStatusLikeTextCheap(value) ||
+                 TranslationService.MaybeKnownDynamicTextCheap(value)))
             {
                 failReason = GenericStatusSkipFailure.Shape;
                 return false;
@@ -3212,7 +3267,8 @@ internal static partial class TextPatches
 
         if (LooksLikeLabelStatusLine(text) || LooksLikeBracketedStatusToken(text))
         {
-            if (ExternalEnglishCompatibilityService.MightTranslateStatusLikeTextCheap(value))
+            if (ExternalEnglishCompatibilityService.MightTranslateStatusLikeTextCheap(value) ||
+                TranslationService.MaybeKnownDynamicTextCheap(value))
             {
                 failReason = GenericStatusSkipFailure.Shape;
                 return false;
@@ -3455,7 +3511,7 @@ internal static partial class TextPatches
 
     private static bool LooksLikeVolatileMetricShape(ReadOnlySpan<char> value)
     {
-        if (value.Length == 0 || value.Length > 64)
+        if (value.Length == 0 || value.Length > 64 || LooksLikeDatedLogTitleShape(value))
         {
             return false;
         }
@@ -4236,7 +4292,8 @@ internal static partial class TextPatches
             return false;
         }
 
-        if (TranslationService.LooksLikeControlTipTextCheap(value))
+        if (TranslationService.LooksLikeControlTipTextCheap(value) ||
+            TranslationService.MaybeKnownDynamicTextCheap(value))
         {
             return false;
         }
@@ -4310,6 +4367,11 @@ internal static partial class TextPatches
 
     private static bool LooksLikeGenericStatusShape(ReadOnlySpan<char> value)
     {
+        if (LooksLikeDatedLogTitleShape(value))
+        {
+            return false;
+        }
+
         if (LooksLikeLabelStatusLine(value) || LooksLikeBracketedStatusToken(value) || LooksLikeNumericStatusValue(value))
         {
             return true;
@@ -4354,7 +4416,8 @@ internal static partial class TextPatches
 
     private static bool LooksLikeVolatileMetricShape(string value)
     {
-        if (value.Length == 0 || value.Length > 64 || value.IndexOf('\n') >= 0 || value.IndexOf('\r') >= 0)
+        if (value.Length == 0 || value.Length > 64 || value.IndexOf('\n') >= 0 || value.IndexOf('\r') >= 0 ||
+            LooksLikeDatedLogTitleShape(value.AsSpan()))
         {
             return false;
         }
@@ -4411,6 +4474,55 @@ internal static partial class TextPatches
         }
 
         return hasDigit && hasLetter && hasSeparator;
+    }
+
+    private static bool LooksLikeDatedLogTitleShape(ReadOnlySpan<char> value)
+    {
+        var dash = value.LastIndexOf('-');
+        if (dash <= 0 || dash >= value.Length - 5)
+        {
+            return false;
+        }
+
+        var left = value.Slice(0, dash).Trim();
+        var right = value.Slice(dash + 1).Trim();
+        if (left.Length == 0 || right.Length < 5 || right.Length > 12)
+        {
+            return false;
+        }
+
+        var space = right.IndexOf(' ');
+        if (space < 3 || space >= right.Length - 1)
+        {
+            return false;
+        }
+
+        var month = right.Slice(0, space);
+        var day = right.Slice(space + 1).Trim();
+        if (!IsEnglishMonthToken(month) || day.Length == 0 || day.Length > 2)
+        {
+            return false;
+        }
+
+        return (day.Length == 2 && day[0] == '?' && day[1] == '?') ||
+               (char.IsDigit(day[0]) && (day.Length == 1 || char.IsDigit(day[1])));
+    }
+
+    private static bool IsEnglishMonthToken(ReadOnlySpan<char> token)
+    {
+        return token.Equals("Jan".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
+               token.Equals("Feb".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
+               token.Equals("Mar".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
+               token.Equals("Apr".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
+               token.Equals("May".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
+               token.Equals("Jun".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
+               token.Equals("Jul".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
+               token.Equals("Aug".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
+               token.Equals("Sep".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
+               token.Equals("Sept".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
+               token.Equals("Oct".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
+               token.Equals("Nov".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
+               token.Equals("Dec".AsSpan(), StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool TrySkipSimpleRichTextTag(ReadOnlySpan<char> value, int start, out int tagEnd)

@@ -16,6 +16,7 @@ internal static class FontFallbackService
     private const int UnreadableDynamicAtlasOverrideLimit = 256;
     private const int MaxSupplementalFallbackFonts = 3;
     private const string RequiredSimplifiedChineseProbe = "\u4e2d\u6587\u6c49\u5316\u6d4b\u8bd5\u7ec8\u7aef\u7269\u54c1\u611f\u67d3\u8b66\u544a";
+    private const string RequiredTraditionalChineseProbe = "\u7e41\u9ad4\u4e2d\u6587\u8a2d\u5b9a\u7d42\u7aef\u98db\u8239\u6383\u63cf\u5ee2\u6599\u8b66\u5831\u5132\u5b58\u78ba\u8a8d";
     private const string RequiredLobbySymbolProbe = "\U0001D53B\u2115";
     private static readonly Dictionary<int, Color> BaselineColorByInstance = new(FallbackSmallCacheInitialCapacity);
     private static readonly BoundedCache<int, CachedFallbackApplication> FallbackApplicationCache = new(FallbackApplicationCacheLimit);
@@ -42,11 +43,15 @@ internal static class FontFallbackService
     private static int _canvasGroupBypassLogBudget = 80;
     private static TMP_FontAsset? _fallbackFont;
     private static Font? _fallbackSourceFont;
+    private static TMP_FontAsset? _companionChineseFallbackFont;
+    private static Font? _companionChineseFallbackSourceFont;
+    private static bool _companionChineseIsSimplified;
+    private static bool? _activeDefaultFontIsTraditional;
     private static AssetBundle? _fallbackFontBundle;
     private static bool _ownsFallbackFont;
     private static string? _pluginDir;
     private static bool _globalFallbackApplied;
-    public static bool HasFallbackFont => _fallbackFont != null || SupplementalFallbackFonts.Count > 0;
+    public static bool HasFallbackFont => _fallbackFont != null || _companionChineseFallbackFont != null || SupplementalFallbackFonts.Count > 0;
 
     private readonly struct CachedFallbackApplication
     {
@@ -137,6 +142,21 @@ internal static class FontFallbackService
             _fallbackSourceFont = null;
         }
 
+        if (_companionChineseFallbackFont != null)
+        {
+            DestroyOwnedFont(_companionChineseFallbackFont);
+            _companionChineseFallbackFont = null;
+        }
+
+        if (_companionChineseFallbackSourceFont != null)
+        {
+            UnityEngine.Object.Destroy(_companionChineseFallbackSourceFont);
+            _companionChineseFallbackSourceFont = null;
+        }
+
+        _companionChineseIsSimplified = false;
+        _activeDefaultFontIsTraditional = null;
+
         foreach (var supplementalFont in SupplementalFallbackFonts)
         {
             if (supplementalFont != null && OwnedSupplementalFallbackFontIds.Contains(supplementalFont.GetInstanceID()))
@@ -165,6 +185,8 @@ internal static class FontFallbackService
 
         if (TryLoadFontFileAsset(pluginDir))
         {
+            _activeDefaultFontIsTraditional = FontSelectionService.SelectedFontPath == null ? LocaleService.IsTraditionalChinese : (bool?)null;
+            EnsureCompanionChineseFallbackFont();
             TryLoadSupplementalSystemFallbackFonts();
             ApplyFallbackGlobally();
             return;
@@ -172,6 +194,7 @@ internal static class FontFallbackService
 
         if (TryLoadSystemFontAsset())
         {
+            EnsureCompanionChineseFallbackFont();
             TryLoadSupplementalSystemFallbackFonts();
             ApplyFallbackGlobally();
             return;
@@ -210,6 +233,7 @@ internal static class FontFallbackService
                     ownsBundle = true;
                     NormalizeFallbackFontMaterials();
                     Plugin.Log.LogInfo($"Loaded Chinese fallback font: {_fallbackFont.name} from {bundlePath}");
+                    EnsureCompanionChineseFallbackFont();
                     TryLoadSupplementalSystemFallbackFonts();
                     ApplyFallbackGlobally();
                     return;
@@ -249,15 +273,31 @@ internal static class FontFallbackService
             catch (Exception ex) { Plugin.Log.LogWarning($"Selected font load failed: {ex.Message}"); }
             FontSelectionService.ResetFailedStartupSelection();
         }
-        foreach (var fontPath in new[]
-        {
-            Path.Combine(pluginDir, "V81TestChn", "fonts", "NotoSansSC-VF.ttf"),
-            Path.Combine(pluginDir, "fonts", "NotoSansSC-VF.ttf"),
-            @"C:\Windows\Fonts\NotoSansSC-VF.ttf",
-            @"C:\Windows\Fonts\msyh.ttc",
-            @"C:\Windows\Fonts\msyhbd.ttc",
-            @"C:\Windows\Fonts\simsun.ttc"
-        })
+        var candidatePaths = LocaleService.IsTraditionalChinese
+            ? new[]
+            {
+                Path.Combine(pluginDir, "V81TestChn", "fonts", "NotoSansTC-VF.ttf"),
+                Path.Combine(pluginDir, "fonts", "NotoSansTC-VF.ttf"),
+                @"C:\Windows\Fonts\msjh.ttc",
+                @"C:\Windows\Fonts\mingliub.ttc",
+                @"C:\Windows\Fonts\NotoSansTC-VF.ttf",
+                Path.Combine(pluginDir, "V81TestChn", "fonts", "NotoSansSC-VF.ttf"),
+                Path.Combine(pluginDir, "fonts", "NotoSansSC-VF.ttf"),
+                @"C:\Windows\Fonts\NotoSansSC-VF.ttf",
+                @"C:\Windows\Fonts\msyh.ttc",
+                @"C:\Windows\Fonts\msyhbd.ttc",
+                @"C:\Windows\Fonts\simsun.ttc"
+            }
+            : new[]
+            {
+                Path.Combine(pluginDir, "V81TestChn", "fonts", "NotoSansSC-VF.ttf"),
+                Path.Combine(pluginDir, "fonts", "NotoSansSC-VF.ttf"),
+                @"C:\Windows\Fonts\NotoSansSC-VF.ttf",
+                @"C:\Windows\Fonts\msyh.ttc",
+                @"C:\Windows\Fonts\msyhbd.ttc",
+                @"C:\Windows\Fonts\simsun.ttc"
+            };
+        foreach (var fontPath in candidatePaths)
         {
             if (!File.Exists(fontPath))
             {
@@ -288,7 +328,10 @@ internal static class FontFallbackService
             return true;
         }
 
-        foreach (var fontName in new[] { "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei" })
+        var systemFontNames = LocaleService.IsTraditionalChinese
+            ? new[] { "Noto Sans TC", "Source Han Sans TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei" }
+            : new[] { "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei" };
+        foreach (var fontName in systemFontNames)
         {
             try
             {
@@ -306,6 +349,37 @@ internal static class FontFallbackService
 
         Plugin.Log.LogWarning("No compatible Chinese system font fallback was loaded.");
         return false;
+    }
+
+    internal static void RefreshForLocaleChange()
+    {
+        if (string.IsNullOrEmpty(_pluginDir) || !HasFallbackFont)
+        {
+            return;
+        }
+
+        if (FontSelectionService.SelectedFontPath != null)
+        {
+            Plugin.Log?.LogInfo(
+                $"Locale changed to '{LocaleService.CurrentLocaleCode}', keeping user-selected font '{FontSelectionService.SelectedFontPath}'.");
+            return;
+        }
+
+        var wantTraditional = LocaleService.IsTraditionalChinese;
+        if (_activeDefaultFontIsTraditional == wantTraditional)
+        {
+            return;
+        }
+
+        if (TrySwitchFontFile(null))
+        {
+            _activeDefaultFontIsTraditional = wantTraditional;
+            Plugin.Log?.LogInfo($"Refreshed default fallback font for locale '{LocaleService.CurrentLocaleCode}'.");
+        }
+        else
+        {
+            Plugin.Log?.LogWarning($"Failed to refresh default fallback font for locale '{LocaleService.CurrentLocaleCode}'.");
+        }
     }
 
     internal static bool TrySwitchFontFile(string? path)
@@ -345,9 +419,11 @@ internal static class FontFallbackService
         }
 
         var replacement = _fallbackFont!;
+        _activeDefaultFontIsTraditional = path == null ? LocaleService.IsTraditionalChinese : (bool?)null;
         var global = TMP_Settings.fallbackFontAssets;
         if (global != null && previous != null) global.Remove(previous);
         var loadedFonts = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
+        EnsureCompanionChineseFallbackFont(loadedFonts);
         var previousId = previous != null ? previous.GetInstanceID() : 0;
         foreach (var font in loadedFonts)
         {
@@ -450,7 +526,18 @@ internal static class FontFallbackService
 
         candidate.name = $"V81TestChn_SystemFallback_{label}";
         candidate.atlasPopulationMode = AtlasPopulationMode.Dynamic;
-        if (!TryValidateSimplifiedChineseCandidate(candidate, out var missingCharacters))
+        if (LocaleService.IsTraditionalChinese)
+        {
+            if (!TryValidateTraditionalChineseCandidate(candidate, out var missingTraditionalCharacters))
+            {
+                Plugin.Log.LogWarning(
+                    $"Rejected Traditional Chinese fallback font candidate '{label}' because required glyphs are unavailable: {missingTraditionalCharacters}");
+                UnityEngine.Object.Destroy(candidate);
+                UnityEngine.Object.Destroy(font);
+                return false;
+            }
+        }
+        else if (!TryValidateSimplifiedChineseCandidate(candidate, out var missingCharacters))
         {
             Plugin.Log.LogWarning(
                 $"Rejected Chinese fallback font candidate '{label}' because required glyphs are unavailable: {missingCharacters}");
@@ -465,6 +552,28 @@ internal static class FontFallbackService
         NormalizeFallbackFontMaterials();
         WarmFallbackCharacters();
         return true;
+    }
+
+    private static bool TryValidateTraditionalChineseCandidate(TMP_FontAsset candidate, out string missingCharacters)
+    {
+        missingCharacters = RequiredTraditionalChineseProbe;
+        try
+        {
+            if (!candidate.TryAddCharacters(RequiredTraditionalChineseProbe, out var missing) ||
+                !string.IsNullOrEmpty(missing))
+            {
+                missingCharacters = string.IsNullOrEmpty(missing) ? RequiredTraditionalChineseProbe : missing;
+                return false;
+            }
+
+            missingCharacters = string.Empty;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogDebug($"Traditional Chinese fallback glyph validation failed: {ex.Message}");
+            return false;
+        }
     }
 
     private static bool TryValidateSimplifiedChineseCandidate(TMP_FontAsset candidate, out string missingCharacters)
@@ -487,6 +596,180 @@ internal static class FontFallbackService
             Plugin.Log.LogDebug($"Chinese fallback glyph validation failed: {ex.Message}");
             return false;
         }
+    }
+
+    private static void EnsureCompanionChineseFallbackFont(TMP_FontAsset[]? loadedFonts = null)
+    {
+        if (_fallbackFont == null)
+        {
+            return;
+        }
+
+        // Traditional mode (or NotoSansTC primary) loads NotoSansSC-VF behind NotoSansTC-VF so
+        // Simplified chat/names/mod text never render as tofu; Simplified mode loads NotoSansTC-VF
+        // behind NotoSansSC-VF for any rare TW/HK glyphs missing from SC.
+        var needSimplified = LocaleService.IsTraditionalChinese ||
+                             _fallbackFont.name.IndexOf("NotoSansTC", StringComparison.OrdinalIgnoreCase) >= 0;
+        if (_companionChineseFallbackFont != null && _companionChineseIsSimplified == needSimplified)
+        {
+            return;
+        }
+
+        var pluginDir = _pluginDir ?? string.Empty;
+        var candidatePaths = needSimplified
+            ? new[]
+            {
+                Path.Combine(pluginDir, "V81TestChn", "fonts", "NotoSansSC-VF.ttf"),
+                Path.Combine(pluginDir, "fonts", "NotoSansSC-VF.ttf"),
+                @"C:\Windows\Fonts\NotoSansSC-VF.ttf",
+                @"C:\Windows\Fonts\msyh.ttc",
+                @"C:\Windows\Fonts\simsun.ttc"
+            }
+            : new[]
+            {
+                Path.Combine(pluginDir, "V81TestChn", "fonts", "NotoSansTC-VF.ttf"),
+                Path.Combine(pluginDir, "fonts", "NotoSansTC-VF.ttf"),
+                @"C:\Windows\Fonts\NotoSansTC-VF.ttf",
+                @"C:\Windows\Fonts\msjh.ttc",
+                @"C:\Windows\Fonts\mingliub.ttc"
+            };
+
+        var probe = needSimplified ? RequiredSimplifiedChineseProbe : RequiredTraditionalChineseProbe;
+        TMP_FontAsset? nextCompanion = null;
+        Font? nextSource = null;
+
+        foreach (var fontPath in candidatePaths)
+        {
+            if (string.IsNullOrEmpty(fontPath) || !File.Exists(fontPath))
+            {
+                continue;
+            }
+
+            try
+            {
+                if (TryCreateCompanionChineseTmpFontAsset(new Font(fontPath), Path.GetFileNameWithoutExtension(fontPath), probe, out nextCompanion, out nextSource))
+                {
+                    Plugin.Log.LogInfo($"Loaded companion {(needSimplified ? "Simplified" : "Traditional")} Chinese fallback font: {fontPath}");
+                    break;
+                }
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogDebug($"Companion Chinese font file fallback failed for {fontPath}: {ex.Message}");
+            }
+        }
+
+        if (nextCompanion == null)
+        {
+            var sysNames = needSimplified
+                ? new[] { "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei" }
+                : new[] { "Noto Sans TC", "Microsoft JhengHei UI", "Microsoft JhengHei" };
+            foreach (var fontName in sysNames)
+            {
+                try
+                {
+                    if (TryCreateCompanionChineseTmpFontAsset(Font.CreateDynamicFontFromOSFont(fontName, 18), fontName, probe, out nextCompanion, out nextSource))
+                    {
+                        Plugin.Log.LogInfo($"Loaded companion {(needSimplified ? "Simplified" : "Traditional")} Chinese fallback font from system: {fontName}");
+                        break;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Plugin.Log.LogDebug($"Companion Chinese system font fallback failed for {fontName}: {ex.Message}");
+                }
+            }
+        }
+
+        if (nextCompanion == null)
+        {
+            return;
+        }
+
+        var previousCompanion = _companionChineseFallbackFont;
+        var previousCompanionSource = _companionChineseFallbackSourceFont;
+        _companionChineseFallbackFont = nextCompanion;
+        _companionChineseFallbackSourceFont = nextSource;
+        _companionChineseIsSimplified = needSimplified;
+
+        if (previousCompanion != null)
+        {
+            TMP_Settings.fallbackFontAssets?.Remove(previousCompanion);
+            var fonts = loadedFonts ?? Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
+            var prevId = previousCompanion.GetInstanceID();
+            foreach (var font in fonts)
+            {
+                if (font == null || font == previousCompanion)
+                {
+                    continue;
+                }
+
+                font.fallbackFontAssetTable?.RemoveAll(f => f == previousCompanion);
+                FontSwitchLookupInvalidator.RemoveRetiredCharacters(
+                    font.m_CharacterLookupDictionary, previousCompanion, RetiredFontCharacterKeys);
+                font.FallbackSearchQueryLookup?.Remove(prevId);
+            }
+
+            DestroyOwnedFont(previousCompanion);
+        }
+
+        if (previousCompanionSource != null)
+        {
+            UnityEngine.Object.Destroy(previousCompanionSource);
+        }
+    }
+
+    private static bool TryCreateCompanionChineseTmpFontAsset(
+        Font? font,
+        string label,
+        string requiredCharacters,
+        out TMP_FontAsset? fontAsset,
+        out Font? sourceFont)
+    {
+        fontAsset = null;
+        sourceFont = null;
+        if (font == null)
+        {
+            return false;
+        }
+
+        var candidate = TMP_FontAsset.CreateFontAsset(
+            font,
+            90,
+            9,
+            GlyphRenderMode.SDFAA,
+            1024,
+            1024,
+            AtlasPopulationMode.Dynamic,
+            true);
+        if (candidate == null)
+        {
+            UnityEngine.Object.Destroy(font);
+            return false;
+        }
+
+        candidate.name = $"V81TestChn_CompanionChineseFallback_{label}";
+        candidate.atlasPopulationMode = AtlasPopulationMode.Dynamic;
+        try
+        {
+            if (!candidate.TryAddCharacters(requiredCharacters, out var missing) || !string.IsNullOrEmpty(missing))
+            {
+                DestroyOwnedFont(candidate);
+                UnityEngine.Object.Destroy(font);
+                return false;
+            }
+        }
+        catch
+        {
+            DestroyOwnedFont(candidate);
+            UnityEngine.Object.Destroy(font);
+            return false;
+        }
+
+        NormalizeMaterial(candidate.material);
+        fontAsset = candidate;
+        sourceFont = font;
+        return true;
     }
 
     private static void TryLoadSupplementalSystemFallbackFonts()
@@ -884,19 +1167,21 @@ internal static class FontFallbackService
         var globalFallbacks = TMP_Settings.fallbackFontAssets;
         if (globalFallbacks != null)
         {
-            if (_fallbackFont != null && !globalFallbacks.Contains(_fallbackFont))
+            var orderedFallbacks = GetLoadedFallbackFonts();
+            foreach (var managed in orderedFallbacks)
             {
-                globalFallbacks.Add(_fallbackFont);
+                globalFallbacks.Remove(managed);
             }
 
-            foreach (var supplementalFont in SupplementalFallbackFonts)
+            // Insert primary Chinese -> companion Chinese -> supplemental East Asian in exact priority order
+            // so switching locale/font never leaves Korean/Japanese ahead of Chinese.
+            for (var idx = orderedFallbacks.Count - 1; idx >= 0; idx--)
             {
-                if (supplementalFont != null && !globalFallbacks.Contains(supplementalFont))
-                {
-                    globalFallbacks.Add(supplementalFont);
-                }
+                globalFallbacks.Insert(0, orderedFallbacks[idx]);
             }
         }
+
+        EnsurePrimaryFallbackChain();
 
         foreach (var fontAsset in loadedFonts)
         {
@@ -905,6 +1190,44 @@ internal static class FontFallbackService
 
         _globalFallbackApplied = true;
         Plugin.Log.LogInfo($"Applied East Asian fallback fonts globally: {GetLoadedFallbackFontCount()}");
+    }
+
+    private static void EnsurePrimaryFallbackChain()
+    {
+        if (_fallbackFont == null)
+        {
+            return;
+        }
+
+        if (_fallbackFont.fallbackFontAssetTable == null)
+        {
+            _fallbackFont.fallbackFontAssetTable = new List<TMP_FontAsset>();
+        }
+
+        var table = _fallbackFont.fallbackFontAssetTable;
+        var secondary = new List<TMP_FontAsset>(1 + SupplementalFallbackFonts.Count);
+        if (_companionChineseFallbackFont != null && !ReferenceEquals(_companionChineseFallbackFont, _fallbackFont))
+        {
+            secondary.Add(_companionChineseFallbackFont);
+        }
+
+        foreach (var supplementalFont in SupplementalFallbackFonts)
+        {
+            if (supplementalFont != null && !ReferenceEquals(supplementalFont, _fallbackFont))
+            {
+                secondary.Add(supplementalFont);
+            }
+        }
+
+        foreach (var entry in secondary)
+        {
+            table.Remove(entry);
+        }
+
+        for (var idx = secondary.Count - 1; idx >= 0; idx--)
+        {
+            table.Insert(0, secondary[idx]);
+        }
     }
 
     private static void ApplyFallbackToFont(TMP_FontAsset? fontAsset)
@@ -928,16 +1251,21 @@ internal static class FontFallbackService
             fontAsset.fallbackFontAssetTable = new List<TMP_FontAsset>();
         }
 
-        if (_fallbackFont != null && !fontAsset.fallbackFontAssetTable.Contains(_fallbackFont))
+        var orderedFallbacks = GetLoadedFallbackFonts();
+        foreach (var managed in orderedFallbacks)
         {
-            fontAsset.fallbackFontAssetTable.Add(_fallbackFont);
+            if (managed != null)
+            {
+                fontAsset.fallbackFontAssetTable.Remove(managed);
+            }
         }
 
-        foreach (var supplementalFont in SupplementalFallbackFonts)
+        for (var idx = orderedFallbacks.Count - 1; idx >= 0; idx--)
         {
-            if (supplementalFont != null && !fontAsset.fallbackFontAssetTable.Contains(supplementalFont))
+            var managed = orderedFallbacks[idx];
+            if (managed != null)
             {
-                fontAsset.fallbackFontAssetTable.Add(supplementalFont);
+                fontAsset.fallbackFontAssetTable.Insert(0, managed);
             }
         }
 
@@ -1078,7 +1406,14 @@ internal static class FontFallbackService
             }
             else if (!string.IsNullOrEmpty(missingCharacters))
             {
-                Plugin.Log.LogWarning($"Chinese fallback font missing {missingCharacters.Length} prewarm characters.");
+                if (LocaleService.IsTraditionalChinese)
+                {
+                    Plugin.Log.LogDebug($"Traditional Chinese fallback font skipped {missingCharacters.Length} Simplified-only prewarm characters.");
+                }
+                else
+                {
+                    Plugin.Log.LogWarning($"Chinese fallback font missing {missingCharacters.Length} prewarm characters.");
+                }
             }
         }
         catch (Exception ex)
@@ -1104,10 +1439,15 @@ internal static class FontFallbackService
 
     private static List<TMP_FontAsset> GetLoadedFallbackFonts()
     {
-        var fallbackFonts = new List<TMP_FontAsset>(1 + SupplementalFallbackFonts.Count);
+        var fallbackFonts = new List<TMP_FontAsset>(2 + SupplementalFallbackFonts.Count);
         if (_fallbackFont != null)
         {
             fallbackFonts.Add(_fallbackFont);
+        }
+
+        if (_companionChineseFallbackFont != null)
+        {
+            fallbackFonts.Add(_companionChineseFallbackFont);
         }
 
         foreach (var supplementalFont in SupplementalFallbackFonts)
@@ -1124,6 +1464,11 @@ internal static class FontFallbackService
     private static int GetLoadedFallbackFontCount()
     {
         var count = _fallbackFont == null ? 0 : 1;
+        if (_companionChineseFallbackFont != null)
+        {
+            count++;
+        }
+
         foreach (var supplementalFont in SupplementalFallbackFonts)
         {
             if (supplementalFont != null)
@@ -1138,6 +1483,11 @@ internal static class FontFallbackService
     private static bool IsManagedFallbackFont(TMP_FontAsset fontAsset)
     {
         if (_fallbackFont != null && ReferenceEquals(fontAsset, _fallbackFont))
+        {
+            return true;
+        }
+
+        if (_companionChineseFallbackFont != null && ReferenceEquals(fontAsset, _companionChineseFallbackFont))
         {
             return true;
         }

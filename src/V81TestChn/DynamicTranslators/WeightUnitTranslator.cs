@@ -16,15 +16,18 @@ internal static partial class TranslationService
 
             var stripped = StripRichTextTagsCheap(source).Trim();
             if (stripped.Equals("lb", StringComparison.OrdinalIgnoreCase) ||
+                stripped.Equals("lbs", StringComparison.OrdinalIgnoreCase) ||
                 stripped.Equals("kg", StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
 
-            var unitLength = stripped.EndsWith("lb", StringComparison.OrdinalIgnoreCase) ||
-                             stripped.EndsWith("kg", StringComparison.OrdinalIgnoreCase)
-                ? 2
-                : 0;
+            var unitLength = stripped.EndsWith("lbs", StringComparison.OrdinalIgnoreCase)
+                ? 3
+                : stripped.EndsWith("lb", StringComparison.OrdinalIgnoreCase) ||
+                  stripped.EndsWith("kg", StringComparison.OrdinalIgnoreCase)
+                    ? 2
+                    : 0;
             if (unitLength == 0)
             {
                 return false;
@@ -54,50 +57,33 @@ internal static partial class TranslationService
             }
 
             StringBuilder? builder = null;
-            for (var i = 0; i < source.Length - 1; i++)
+            for (var i = 0; i < source.Length;)
             {
-                if (!TryGetUnitReplacement(source, i, out var replacement) ||
-                    HasAsciiLetterBefore(source, i) ||
-                    HasAsciiLetterAfter(source, i + 1))
+                if (TryGetUnitReplacement(source, i, out var unitLength, out var replacement) &&
+                    !HasAsciiLetterBefore(source, i) &&
+                    !HasAsciiLetterAfter(source, i + unitLength - 1))
                 {
-                    builder?.Append(source[i]);
+                    builder ??= new StringBuilder(source.Length);
+                    if (builder.Length == 0 && i > 0)
+                    {
+                        builder.Append(source, 0, i);
+                    }
+
+                    builder.Append(replacement);
+                    i += unitLength;
                     continue;
                 }
 
-                builder ??= new StringBuilder(source.Length);
-                if (builder.Length == 0 && i > 0)
-                {
-                    builder.Append(source, 0, i);
-                }
-
-                builder.Append(replacement);
+                builder?.Append(source[i]);
                 i++;
             }
 
-            if (builder == null)
-            {
-                return source;
-            }
-
-            if (source.Length > 0)
-            {
-                var last = source[^1];
-                if (source.Length < 2)
-                {
-                    builder.Append(last);
-                }
-                else if (!((source[^2] == 'l' || source[^2] == 'L') && (last == 'b' || last == 'B')) &&
-                         !((source[^2] == 'k' || source[^2] == 'K') && (last == 'g' || last == 'G')))
-                {
-                    builder.Append(last);
-                }
-            }
-
-            return builder.ToString();
+            return builder == null ? source : builder.ToString();
         }
 
-        private static bool TryGetUnitReplacement(string source, int index, out string replacement)
+        private static bool TryGetUnitReplacement(string source, int index, out int unitLength, out string replacement)
         {
+            unitLength = 0;
             replacement = string.Empty;
             if (index + 1 >= source.Length)
             {
@@ -108,12 +94,22 @@ internal static partial class TranslationService
             var second = source[index + 1];
             if ((first == 'l' || first == 'L') && (second == 'b' || second == 'B'))
             {
+                if (index + 2 < source.Length && (source[index + 2] == 's' || source[index + 2] == 'S'))
+                {
+                    unitLength = 3;
+                }
+                else
+                {
+                    unitLength = 2;
+                }
+
                 replacement = "\u78c5";
                 return true;
             }
 
             if ((first == 'k' || first == 'K') && (second == 'g' || second == 'G'))
             {
+                unitLength = 2;
                 replacement = "\u5343\u514b";
                 return true;
             }

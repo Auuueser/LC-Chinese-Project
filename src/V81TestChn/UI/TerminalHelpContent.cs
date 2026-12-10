@@ -9,6 +9,7 @@ namespace V81TestChn;
 internal static class TerminalHelpContent
 {
     internal const string Header = "\n<color=#F2C14E>中文帮助";
+    internal static string ActiveHeader => TraditionalChineseOutputAdapter.ConvertForActiveLocale(Header);
     private static string Input(string text) => "<color=#FF9E3D>" + text + "</color>";
     private static string Note(string text) => "<color=#A0A0A0>" + text + "</color>";
     private static string State(bool on) => on ? "<color=#91D18B>开启</color>" : "<color=#EF9A9A>关闭</color>";
@@ -36,7 +37,7 @@ internal static class TerminalHelpContent
             .Append(Input("zhhelp bestiary")).Append("  生物图鉴查询词表（分多页）\n")
             .Append(Input("zhhelp logs")).Append("  西格德日志查询词表（分多页）\n");
         if (destinations)
-            nav.Append(Input("zhhelp moons")).Append("  公司与卫星导航词表（分多页）\n");
+            nav.Append(Input("zhhelp moons")).Append("  公司与星球导航词表（分多页）\n");
         nav.Append(Input("zhhelp 查 关键词")).Append("  快速搜索任意词条写法\n\n")
             .Append("快速开始：\n")
             .Append(Input("商店")).Append(" 查看商品；")
@@ -62,7 +63,7 @@ internal static class TerminalHelpContent
             .Append("4. 发报：").Append(Input("fs 内容")).Append(" / ").Append(Input("发送 内容")).Append("；监控：").Append(Input("qh")).Append(" / ").Append(Input("qh 玩家名")).Append("。\n")
             .Append("支持中英混用（如 ").Append(Input("购买 flashlight 2")).Append("）；玩家名、正文、设施代码与第三方命令保持原样。\n");
         if (destinations)
-            rules.Append("5. 已开启原版公司与卫星导航（如 ").Append(Input("公司")).Append(" / ").Append(Input("gs")).Append(" / ").Append(Input("前往 泰坦")).Append("），仍需确认。\n");
+            rules.Append("5. 已开启原版公司与星球导航（如 ").Append(Input("公司")).Append(" / ").Append(Input("gs")).Append(" / ").Append(Input("前往 泰坦")).Append("），仍需确认。\n");
         else
             rules.Append("目的地名称及航线输入默认沿用原版规则（可在 LethalConfig → 02 终端输入 中开启）。\n");
         rules.Append(Back);
@@ -86,20 +87,28 @@ internal static class TerminalHelpContent
             var moons = TerminalInputRules.Definitions
                 .Where(d => d.Kind == TerminalInputRules.EntryKind.Destination)
                 .ToArray();
-            AddPages(pages, "moons", "公司与卫星导航", moons);
+            AddPages(pages, "moons", "公司与星球导航", moons);
+        }
+        if (LocaleService.IsTraditionalChinese)
+        {
+            foreach (var pageKey in pages.Keys.ToArray())
+            {
+                pages[pageKey] = TraditionalChineseOutputAdapter.ConvertForActiveLocale(pages[pageKey]);
+            }
         }
         return pages;
     }
 
     internal static string BuildSearchPage(string query, bool destinations)
     {
-        var normalized = TerminalInputRules.NormalizeFullWidth(query ?? string.Empty).Trim();
+        var rawDisplay = TerminalInputRules.NormalizeFullWidth(query ?? string.Empty).Trim();
+        var normalized = TerminalInputRules.NormalizeTraditionalChineseInput(rawDisplay);
         var compact = TerminalInputRules.Compact(normalized);
-        var text = new StringBuilder(Title("词表搜索：" + (normalized.Length > 24 ? normalized.Substring(0, 24) : normalized)));
+        var text = new StringBuilder(Title("词表搜索：" + (rawDisplay.Length > 24 ? rawDisplay.Substring(0, 24) : rawDisplay)));
         if (compact.Length == 0)
         {
             text.Append("请输入要查找的中文、拼音、首字母或英文，例如：").Append(Input("zhhelp 查 手电")).Append("\n").Append(Back);
-            return text.ToString();
+            return TraditionalChineseOutputAdapter.ConvertForActiveLocale(text.ToString());
         }
 
         var matches = new List<TerminalInputRules.AliasDefinition>();
@@ -115,10 +124,10 @@ internal static class TerminalHelpContent
 
         if (matches.Count == 0)
         {
-            text.Append("未找到与“").Append(normalized).Append("”匹配的词条。\n")
+            text.Append("未找到与“").Append(rawDisplay).Append("”匹配的词条。\n")
                 .Append(Note("可尝试更短的关键词，或输入 zhhelp 查看分类目录。\n"))
                 .Append(Back);
-            return text.ToString();
+            return TraditionalChineseOutputAdapter.ConvertForActiveLocale(text.ToString());
         }
 
         foreach (var def in matches)
@@ -126,7 +135,7 @@ internal static class TerminalHelpContent
             AppendDefinitionEntry(text, def);
         }
         text.Append(Note("最多显示前 8 条结果；仅当前游戏已登记的命令/商品可用。\n")).Append(Back);
-        return text.ToString();
+        return TraditionalChineseOutputAdapter.ConvertForActiveLocale(text.ToString());
     }
 
     internal static bool TryGetAdjacentPageKey(Dictionary<string, string> pages, string currentKey, int delta, out string nextKey)
@@ -149,7 +158,8 @@ internal static class TerminalHelpContent
     {
         if (def.English.IndexOf(raw, StringComparison.OrdinalIgnoreCase) >= 0) return true;
         if (TerminalInputRules.Compact(def.English).Contains(compact, StringComparison.OrdinalIgnoreCase)) return true;
-        if (def.Chinese.IndexOf(raw, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        foreach (var alias in TerminalInputRules.ChineseAliases(def))
+            if (alias.IndexOf(raw, StringComparison.OrdinalIgnoreCase) >= 0) return true;
         foreach (var py in def.Pinyin.Split('|'))
             if (TerminalInputRules.Compact(py).Contains(compact, StringComparison.OrdinalIgnoreCase)) return true;
         var initials = TerminalInputRules.GetInitials(def);

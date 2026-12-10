@@ -51,6 +51,11 @@ internal static class ChallengeLeaderboardLocalizationService
     {
         localized = string.Empty;
         var value = source?.Trim() ?? string.Empty;
+        if (value.Length == 0)
+        {
+            return false;
+        }
+
         if (value.StartsWith("Sort:", StringComparison.OrdinalIgnoreCase))
         {
             value = value.Substring("Sort:".Length).Trim();
@@ -61,12 +66,19 @@ internal static class ChallengeLeaderboardLocalizationService
             value = value.Substring(3).Trim();
         }
 
+        if ((string.Equals(value, "Similar rank", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(value, "Top 20", StringComparison.OrdinalIgnoreCase)) &&
+            TranslationService.TryTranslateContextualExact("challenge", "Sort: " + value, out localized))
+        {
+            return true;
+        }
+
         if (!FilterValues.TryGetValue(value, out var translatedValue))
         {
             return false;
         }
 
-        localized = "\u6392\u5e8f\uff1a" + translatedValue;
+        localized = TraditionalChineseOutputAdapter.ConvertForActiveLocale("\u6392\u5e8f\uff1a" + translatedValue);
         return true;
     }
 }

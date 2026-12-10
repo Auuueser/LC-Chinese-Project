@@ -29,12 +29,17 @@ internal static class GrenadeControlTipPolicy
         if (close <= 1 || binding.IndexOf('\n') >= 0 || binding.IndexOf('\r') >= 0) return false;
         var suffix = binding.Slice(close + 1).Trim();
         if (!suffix.IsEmpty && !suffix.Equals("(Hold)".AsSpan(), StringComparison.OrdinalIgnoreCase) &&
-            !suffix.SequenceEqual("（长按）".AsSpan()) && !suffix.SequenceEqual("(长按)".AsSpan())) return false;
+            !suffix.SequenceEqual("（长按）".AsSpan()) && !suffix.SequenceEqual("(长按)".AsSpan()) &&
+            !suffix.SequenceEqual("（長按）".AsSpan()) && !suffix.SequenceEqual("(長按)".AsSpan())) return false;
 
-        var action = pinPulled && !isHomemadeFlashbang ? "投掷眩晕手雷" : "拔出拉环";
+        var action = TraditionalChineseOutputAdapter.ConvertForActiveLocale(
+            pinPulled && !isHomemadeFlashbang ? "投掷眩晕手雷" : "拔出拉环");
         // Do not allocate or rewrite an already correct prompt on repeated writes.
         if (!text.Slice(0, colon).Trim().SequenceEqual(action.AsSpan()))
+        {
             translated = action + "：" + binding.ToString();
+            translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+        }
         return true;
     }
 
@@ -46,11 +51,19 @@ internal static class GrenadeControlTipPolicy
         action.Equals("Throw DIY-Flashbang".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
         action.Equals("扔出 grenade".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
         action.SequenceEqual("使用眩晕手雷".AsSpan()) || action.SequenceEqual("投掷眩晕手雷".AsSpan()) ||
+        action.SequenceEqual("使用眩暈手雷".AsSpan()) || action.SequenceEqual("投擲眩暈手雷".AsSpan()) ||
+        action.SequenceEqual("使用眩暈手榴彈".AsSpan()) || action.SequenceEqual("投擲眩暈手榴彈".AsSpan()) ||
         action.SequenceEqual("使用自制闪光弹".AsSpan()) || action.SequenceEqual("投掷自制闪光弹".AsSpan()) ||
+        action.SequenceEqual("使用自製閃光彈".AsSpan()) || action.SequenceEqual("投擲自製閃光彈".AsSpan()) ||
         action.SequenceEqual("使用手雷".AsSpan()) || action.SequenceEqual("使用雷".AsSpan()) ||
+        action.SequenceEqual("使用手榴彈".AsSpan()) || action.SequenceEqual("投擲手榴彈".AsSpan()) ||
         action.SequenceEqual("使用闪光弹".AsSpan()) || action.SequenceEqual("使用闪光震撼弹".AsSpan()) ||
+        action.SequenceEqual("使用閃光彈".AsSpan()) || action.SequenceEqual("使用閃光震撼彈".AsSpan()) ||
         action.SequenceEqual("拔出拉环".AsSpan()) || action.SequenceEqual("拔出保险销".AsSpan()) ||
+        action.SequenceEqual("拔出拉環".AsSpan()) || action.SequenceEqual("拔出保險銷".AsSpan()) ||
         action.SequenceEqual("拉保险针".AsSpan()) || action.SequenceEqual("投掷手雷".AsSpan()) ||
+        action.SequenceEqual("拉保險針".AsSpan()) || action.SequenceEqual("投擲手雷".AsSpan()) ||
         action.SequenceEqual("投掷雷".AsSpan()) || action.SequenceEqual("投掷闪光弹".AsSpan()) ||
-        action.SequenceEqual("投掷闪光震撼弹".AsSpan());
+        action.SequenceEqual("投擲雷".AsSpan()) || action.SequenceEqual("投擲閃光彈".AsSpan()) ||
+        action.SequenceEqual("投掷闪光震撼弹".AsSpan()) || action.SequenceEqual("投擲閃光震撼彈".AsSpan());
 }

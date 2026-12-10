@@ -62,6 +62,8 @@ internal static partial class TextPatches
     {
         ChatEmojiSpriteService.ApplyToText(__instance?.lobbyNameInputField?.textComponent);
         MenuSceneLocalizationService.ApplyMenuManager(__instance, "MenuManager.OnEnable");
+        MainMenuLocaleSwitcherUiService.AttachToMenuManager(__instance);
+        SpeechPackPromptUiService.TryShowOnMenuManager(__instance);
     }
 
     [HarmonyPatch(typeof(MenuManager), "DisplayMenuNotification")]

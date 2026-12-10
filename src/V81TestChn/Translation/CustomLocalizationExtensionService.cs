@@ -27,6 +27,8 @@ internal static class CustomLocalizationExtensionService
     private static readonly List<RegexEntry> RegexEntries = new();
     private static readonly List<StyleRule> StyleRules = new();
     private static readonly BoundedCache<int, CachedStyleLookup> StyleCache = new(StyleCacheLimit);
+    private static readonly Dictionary<Component, AppliedStyle> AppliedStyles = new();
+    public static bool HasAppliedStyles => AppliedStyles.Count > 0;
     private static ConfigEntry<bool>? _enabled;
     private static ConfigEntry<bool>? _preferCustomTranslations;
     private static ConfigEntry<bool>? _enableRegex;
@@ -127,6 +129,9 @@ internal static class CustomLocalizationExtensionService
         ExactEntries.Clear();
         ExactIgnoreCaseEntries.Clear();
         RegexEntries.Clear();
+        foreach (var entry in AppliedStyles)
+            if (entry.Key != null) entry.Value.Update(entry.Key, null);
+        AppliedStyles.Clear();
         StyleRules.Clear();
         ClearStyleCache();
         _warnedRegexDisabled = false;
@@ -144,9 +149,10 @@ internal static class CustomLocalizationExtensionService
             return false;
         }
 
-        if (ExactEntries.TryGetValue(source, out translated) ||
-            ExactIgnoreCaseEntries.TryGetValue(source, out translated))
+        if (ExactEntries.TryGetValue(source, out var match) ||
+            ExactIgnoreCaseEntries.TryGetValue(source, out match))
         {
+            translated = match;
             return !string.Equals(source, translated, StringComparison.Ordinal);
         }
 
@@ -202,73 +208,103 @@ internal static class CustomLocalizationExtensionService
         return false;
     }
 
-    public static void ApplyStyle(TMP_Text? text, string? value, bool allowRegexStyle = false)
+    public static void ApplyStyle(Component? text, string? value, bool allowRegexStyle = false)
     {
-        if (text == null || UiTextRoleRegistry.IsPhysicalKey(text) || !TryFindStyle(text, value, allowRegexStyle, out var style))
+        if (text == null || (!HasStyleRules && !HasAppliedStyles)) return;
+
+        AppliedStyles.TryGetValue(text, out var state);
+        if (text is TMP_Text tmp && UiTextRoleRegistry.IsPhysicalKey(tmp))
         {
+            if (state != null)
+            {
+                state.Update(text, null);
+                AppliedStyles.Remove(text);
+            }
+            return;
+        }
+        // A global setter must not undo the targeted scan's regex result
+        // while the same label still displays the same text.
+        if (!allowRegexStyle && state?.Regex == true && state.Value == value) return;
+        if (!TryFindStyle(text, value, allowRegexStyle, out var style))
+        {
+            if (state != null)
+            {
+                state.Update(text, null);
+                AppliedStyles.Remove(text);
+            }
             return;
         }
 
-        if (style.RichText.HasValue)
-        {
-            text.richText = style.RichText.Value;
-        }
+        if (state == null) AppliedStyles.Add(text, state = new AppliedStyle());
+        state.Value = value;
+        state.Regex = style.HasRegex;
+        state.Update(text, style);
+    }
 
-        if (style.Color.HasValue)
-        {
-            text.color = style.Color.Value;
-        }
+    // Some global hooks skip translated, empty or protected text. Relinquish
+    // the old label's properties even if those hooks skip its replacement.
+    public static void RestoreIfTextChanged(Component text, string? value)
+    {
+        if (!AppliedStyles.TryGetValue(text, out var state) || state.Value == value) return;
+        state.Update(text, null);
+        AppliedStyles.Remove(text);
+    }
 
-        if (style.FontSize.HasValue)
+    private struct OwnedProperty<T> where T : struct
+    {
+        private T _original;
+        private T? _last;
+
+        internal T Update(T current, T? requested)
         {
-            text.fontSize = style.FontSize.Value;
+            if (!_last.HasValue || !EqualityComparer<T>.Default.Equals(current, _last.Value))
+                _original = current;
+            _last = requested;
+            return requested ?? _original;
         }
     }
 
-    public static void ApplyStyle(Text? text, string? value, bool allowRegexStyle = false)
+    private sealed class AppliedStyle
     {
-        if (text == null || !TryFindStyle(text, value, allowRegexStyle, out var style))
+        internal string? Value;
+        internal bool Regex;
+        private OwnedProperty<bool> _rich;
+        private OwnedProperty<Color> _color;
+        private OwnedProperty<float> _size;
+
+        internal void Update(Component component, StyleRule? style)
         {
-            return;
+            switch (component)
+            {
+                case TMP_Text tmp:
+                    var rich = _rich.Update(tmp.richText, style?.RichText);
+                    var color = _color.Update(tmp.color, style?.Color);
+                    var size = _size.Update(tmp.fontSize, style?.FontSize);
+                    if (tmp.richText != rich) tmp.richText = rich;
+                    if (!tmp.color.Equals(color)) tmp.color = color;
+                    if (tmp.fontSize != size) tmp.fontSize = size;
+                    break;
+                case Text ui:
+                    rich = _rich.Update(ui.supportRichText, style?.RichText);
+                    color = _color.Update(ui.color, style?.Color);
+                    size = _size.Update(ui.fontSize, RoundFontSize(style));
+                    if (ui.supportRichText != rich) ui.supportRichText = rich;
+                    if (!ui.color.Equals(color)) ui.color = color;
+                    if (ui.fontSize != size) ui.fontSize = (int)size;
+                    break;
+                case TextMesh mesh:
+                    rich = _rich.Update(mesh.richText, style?.RichText);
+                    color = _color.Update(mesh.color, style?.Color);
+                    size = _size.Update(mesh.fontSize, RoundFontSize(style));
+                    if (mesh.richText != rich) mesh.richText = rich;
+                    if (!mesh.color.Equals(color)) mesh.color = color;
+                    if (mesh.fontSize != size) mesh.fontSize = (int)size;
+                    break;
+            }
         }
 
-        if (style.RichText.HasValue)
-        {
-            text.supportRichText = style.RichText.Value;
-        }
-
-        if (style.Color.HasValue)
-        {
-            text.color = style.Color.Value;
-        }
-
-        if (style.FontSize.HasValue)
-        {
-            text.fontSize = Mathf.RoundToInt(style.FontSize.Value);
-        }
-    }
-
-    public static void ApplyStyle(TextMesh? text, string? value, bool allowRegexStyle = false)
-    {
-        if (text == null || !TryFindStyle(text, value, allowRegexStyle, out var style))
-        {
-            return;
-        }
-
-        if (style.RichText.HasValue)
-        {
-            text.richText = style.RichText.Value;
-        }
-
-        if (style.Color.HasValue)
-        {
-            text.color = style.Color.Value;
-        }
-
-        if (style.FontSize.HasValue)
-        {
-            text.fontSize = Mathf.RoundToInt(style.FontSize.Value);
-        }
+        private static float? RoundFontSize(StyleRule? style) =>
+            style?.FontSize is float size ? Mathf.RoundToInt(size) : (float?)null;
     }
 
     private static void Load(string pluginDir)
@@ -644,6 +680,11 @@ internal static class CustomLocalizationExtensionService
 
     public static void ClearRuntimeCaches()
     {
+        List<Component>? dead = null;
+        foreach (var entry in AppliedStyles.Keys)
+            if (entry == null) (dead ??= new List<Component>()).Add(entry!);
+        if (dead != null)
+            foreach (var entry in dead) AppliedStyles.Remove(entry);
         ClearStyleCache();
     }
 

@@ -47,6 +47,13 @@ internal static partial class TextPatches
         CompanySubtitleService.OnAudioSourcePlay(__instance);
     }
 
+    [HarmonyPatch(typeof(AudioSource), nameof(AudioSource.PlayOneShot), typeof(AudioClip))]
+    [HarmonyPrefix]
+    private static void AudioSourcePlayOneShotSinglePrefix(AudioSource __instance, AudioClip clip)
+    {
+        CompanySubtitleService.OnAudioSourcePlayOneShot(__instance, clip);
+    }
+
     [HarmonyPatch(typeof(AudioSource), nameof(AudioSource.PlayOneShot), typeof(AudioClip), typeof(float))]
     [HarmonyPrefix]
     private static void AudioSourcePlayOneShotPrefix(AudioSource __instance, AudioClip clip)

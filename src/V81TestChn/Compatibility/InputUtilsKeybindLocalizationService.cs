@@ -29,9 +29,19 @@ internal static class InputUtilsKeybindLocalizationService
         internal string Token = string.Empty;
         internal string Display = string.Empty;
     }
-    private static readonly ConditionalWeakTable<Component, PreparedRoot> PreparedRoots = new();
+    private sealed class LocalizedTextState
+    {
+        internal string Source = string.Empty;
+        internal string Display = string.Empty;
+    }
+    private static ConditionalWeakTable<Component, PreparedRoot> PreparedRoots = new();
     private static readonly ConditionalWeakTable<TMP_Text, PreparedRoot> ScopedTexts = new();
     private static readonly ConditionalWeakTable<TMP_Text, TokenState> LabelTokens = new();
+    private static ConditionalWeakTable<TMP_Text, LocalizedTextState> LocalizedTexts = new();
+    private static EventInfo? _localeChangedEvent;
+    private static Delegate? _localeChangedHandler;
+    private static bool _localeChangedLookupAttempted;
+    private static bool _localeChangedSubscribed;
     private static IDictionary<string, string>? _installedLocaleEntries;
     // Keep the prepared asset alive across scene unloads, and recheck the actual
     // bundle asset before each newly created remap panel starts instantiating it.
@@ -51,8 +61,8 @@ internal static class InputUtilsKeybindLocalizationService
 
     private static readonly Dictionary<string, string> LocaleTokenEntries = new(StringComparer.Ordinal)
     {
-        ["Context.Global"] = "全局范围",
-        ["Context.Local"] = "本地模式",
+        ["Context.Global"] = "全局",
+        ["Context.Local"] = "本地",
         ["OverridePriority.PreferGlobal"] = "优先使用全局绑定",
         ["OverridePriority.PreferLocal"] = "优先使用本地绑定",
         ["OverridePriority.GlobalOnly"] = "仅使用全局绑定",
@@ -62,33 +72,33 @@ internal static class InputUtilsKeybindLocalizationService
         ["RebindButton.NotSupportedDeviceBind.PopOver"] = "此设备不支持该绑定",
         ["RebindButton.DisabledByOverride.PopOver"] =
             "此按键绑定正被[OppositeContext]设置覆盖。\n\n" +
-            "点击左上角的[OppositeContext]按钮可以查看对应设置。\n\n" +
+            "点击左上角的“[OppositeContext]”按钮可以查看对应设置。\n\n" +
             "也可以通过该按钮下方显示“[BindingOverridePriorityConfigValue]”的下拉框调整加载优先级。[OptionalPreferPriority]",
         ["RebindButton.DisabledByOverride.PopOver.Optional"] =
             "\n\n当前优先级为“[BindingOverridePriorityConfigValue]”。重新绑定此项（相同或不同按键）即可解决。",
         ["BindingOverrideContextSwitch.Info.PopOver"] =
             "你可以在这里切换当前查看或编辑的按键设置。\n\n" +
-            "全局范围 - 这些按键设置独立于当前模组包或配置文件保存。\n\n" +
-            "本地模式 - 这些按键设置随当前模组包、配置文件或手动安装保存，更新模组包或配置文件时可能被覆盖。\n\n" +
+            "全局 - 这些按键设置独立于当前模组包或配置档案保存。\n\n" +
+            "本地 - 这些按键设置随当前模组包、配置档案或手动安装保存，更新模组包或配置档案时可能被覆盖。\n\n" +
             "原版《致命公司》的按键设置始终按全局设置保存。",
         ["BindingOverridePriorityDropdown.Info.PopOver"] =
             "决定加载按键设置时的优先级。\n\n" +
-            "优先使用全局绑定 - 全局按键设置优先于模组包、配置文件或手动安装中的设置\n\n" +
-            "优先使用本地绑定 - 模组包、配置文件或手动安装中的按键设置优先于全局设置\n\n" +
+            "优先使用全局绑定 - 全局按键设置优先于模组包、配置档案或手动安装中的设置\n\n" +
+            "优先使用本地绑定 - 模组包、配置档案或手动安装中的按键设置优先于全局设置\n\n" +
             "仅使用全局绑定 - 只使用全局按键设置\n\n" +
-            "仅使用本地绑定 - 只使用模组包、配置文件或手动安装中的按键设置",
+            "仅使用本地绑定 - 只使用模组包、配置档案或手动安装中的按键设置",
         ["LegacyControls.Button.Label"] = "显示旧版按键（{0} 项）"
     };
 
     private static readonly Dictionary<string, string> ExactEntries = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["REMAP CONTROLS"] = "按键重映射",
+        ["REMAP CONTROLS"] = "修改按键绑定",
         ["Lethal Company"] = "致命公司",
         ["Keyboard/Mouse"] = "键盘/鼠标",
         ["Keyboard & Mouse"] = "键盘/鼠标",
         ["Controller"] = "手柄",
-        ["Global"] = "全局范围",
-        ["Local"] = "本地模式",
+        ["Global"] = "全局",
+        ["Local"] = "本地",
         ["Prefer Global"] = "优先使用全局绑定",
         ["Prefer Local"] = "优先使用本地绑定",
         ["Global Only"] = "仅使用全局绑定",
@@ -146,6 +156,7 @@ internal static class InputUtilsKeybindLocalizationService
 
     internal static bool PrewarmOptionalPrefabs(bool refreshAsset = false)
     {
+        EnsureLocaleChangedSubscribed();
         if (!refreshAsset && _preparedPrefab != null) return true;
         if (_loadPrefabMethod == null)
         {
@@ -249,15 +260,108 @@ internal static class InputUtilsKeybindLocalizationService
 
     internal static void ReleasePreparedTemplates()
     {
+        UnsubscribeLocaleChanged();
         _preparedPrefab = null;
         _loadPrefabMethod = null;
+        PreparedRoots = new();
         PreparedPanels = new();
         FirstKeyRenders = new();
         FinalRenderRoots = new();
+        LocalizedTexts = new();
+    }
+
+    internal static void EnsureLocaleChangedSubscribed()
+    {
+        if (_localeChangedSubscribed || Plugin.IsRuntimeShuttingDown)
+        {
+            return;
+        }
+
+        if (!_localeChangedLookupAttempted)
+        {
+            _localeChangedLookupAttempted = true;
+            var localeServiceType = typeof(InputUtilsKeybindLocalizationService).Assembly.GetType("V81TestChn.LocaleService");
+            var eventInfo = localeServiceType?.GetEvent("LocaleChanged", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+            var handlerType = eventInfo?.EventHandlerType;
+            var invokeParams = handlerType?.GetMethod("Invoke")?.GetParameters();
+            if (eventInfo != null && handlerType != null && invokeParams is { Length: 1 })
+            {
+                var genericHandler = typeof(InputUtilsKeybindLocalizationService).GetMethod(
+                    nameof(OnLocaleChangedBridge),
+                    BindingFlags.NonPublic | BindingFlags.Static);
+                if (genericHandler != null)
+                {
+                    var closedHandler = genericHandler.MakeGenericMethod(invokeParams[0].ParameterType);
+                    _localeChangedEvent = eventInfo;
+                    _localeChangedHandler = Delegate.CreateDelegate(handlerType, closedHandler);
+                }
+            }
+        }
+
+        if (_localeChangedEvent == null || _localeChangedHandler == null)
+        {
+            return;
+        }
+
+        _localeChangedEvent.RemoveEventHandler(null, _localeChangedHandler);
+        _localeChangedEvent.AddEventHandler(null, _localeChangedHandler);
+        _localeChangedSubscribed = true;
+    }
+
+    internal static void UnsubscribeLocaleChanged()
+    {
+        if (!_localeChangedSubscribed)
+        {
+            return;
+        }
+
+        try
+        {
+            if (_localeChangedEvent != null && _localeChangedHandler != null)
+            {
+                _localeChangedEvent.RemoveEventHandler(null, _localeChangedHandler);
+            }
+        }
+        finally
+        {
+            _localeChangedSubscribed = false;
+        }
+    }
+
+    private static void OnLocaleChangedBridge<TLocale>(TLocale _)
+    {
+        OnLocaleChanged();
+    }
+
+    internal static void OnLocaleChanged()
+    {
+        if (Plugin.IsRuntimeShuttingDown)
+        {
+            return;
+        }
+
+        try
+        {
+            PreparedRoots = new();
+            PreparedPanels = new();
+            _preparedPrefab = null;
+            InstallLocaleOverrides(force: true);
+            var currentContainer = ReadCurrentContainer();
+            if (currentContainer != null)
+            {
+                PrepareContainer(currentContainer);
+                LocalizeEnabledCaption(currentContainer);
+            }
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log?.LogWarning($"InputUtils locale refresh skipped: {ex.GetBaseException().Message}");
+        }
     }
 
     internal static void PreparePrefab(GameObject? prefab)
     {
+        EnsureLocaleChangedSubscribed();
         if (prefab == null || PreparedRoots.TryGetValue(prefab.transform, out _)) return;
         PreparedRoots.Add(prefab.transform, new PreparedRoot());
         try
@@ -274,6 +378,7 @@ internal static class InputUtilsKeybindLocalizationService
 
     internal static void PrepareContainer(Component? container)
     {
+        EnsureLocaleChangedSubscribed();
         if (container == null || PreparedRoots.TryGetValue(container, out _)) return;
         PreparedRoots.Add(container, new PreparedRoot());
         try
@@ -330,10 +435,14 @@ internal static class InputUtilsKeybindLocalizationService
         if (text == null || UiTextRoleRegistry.IsProtected(text) || string.IsNullOrEmpty(value)) return false;
         if (LabelTokens.TryGetValue(text, out var previous) && !LocaleTokenEntries.ContainsKey(value) &&
             !string.Equals(value, previous.Display, StringComparison.Ordinal)) LabelTokens.Remove(text);
+        if (LocalizedTexts.TryGetValue(text, out var previousLocalized) &&
+            !string.Equals(value, previousLocalized.Source, StringComparison.Ordinal) &&
+            !string.Equals(value, previousLocalized.Display, StringComparison.Ordinal)) LocalizedTexts.Remove(text);
         if (value.Length > 96 ||
             !TryTranslate(value, out var localized) || !IsScopedText(text) ||
             MenuFirstFrameLocalizationService.IsProtectedText(text)) return false;
         RememberToken(text, value);
+        RememberLocalizedText(text, value, localized);
         value = localized;
         return true;
     }
@@ -356,10 +465,19 @@ internal static class InputUtilsKeybindLocalizationService
         if (!LocaleTokenEntries.TryGetValue(source, out var display)) return;
         var state = LabelTokens.GetValue(text, CreateTokenState);
         state.Token = source;
-        state.Display = display;
+        state.Display = TraditionalChineseOutputAdapter.ConvertForActiveLocale(display);
     }
 
     private static TokenState CreateTokenState(TMP_Text _) => new();
+
+    private static void RememberLocalizedText(TMP_Text text, string source, string display)
+    {
+        var state = LocalizedTexts.GetValue(text, CreateLocalizedTextState);
+        state.Source = source;
+        state.Display = display;
+    }
+
+    private static LocalizedTextState CreateLocalizedTextState(TMP_Text _) => new();
 
     internal static void PrepareResolverForDisplay(object resolver)
     {
@@ -418,15 +536,39 @@ internal static class InputUtilsKeybindLocalizationService
             }
 
             seen++;
-            var source = text.text;
-            if (UiTextRoleRegistry.IsProtected(text) || !TryTranslate(source, out var localized) ||
-                string.Equals(source, localized, StringComparison.Ordinal) || VanillaKeybindLocalizationService.IsBindingValue(text) ||
+            var currentText = text.text;
+            if (UiTextRoleRegistry.IsProtected(text))
+            {
+                continue;
+            }
+
+            var source = currentText;
+            if (!TryTranslate(source, out var localized))
+            {
+                if (!LocalizedTexts.TryGetValue(text, out var previousState) ||
+                    !string.Equals(currentText, previousState.Display, StringComparison.Ordinal) ||
+                    !TryTranslate(previousState.Source, out localized))
+                {
+                    continue;
+                }
+
+                source = previousState.Source;
+            }
+
+            if (VanillaKeybindLocalizationService.IsBindingValue(text) ||
                 MenuFirstFrameLocalizationService.IsProtectedText(text))
             {
                 continue;
             }
 
+            if (string.Equals(currentText, localized, StringComparison.Ordinal))
+            {
+                RememberLocalizedText(text, source, localized);
+                continue;
+            }
+
             RememberToken(text, source);
+            RememberLocalizedText(text, source, localized);
             NativeKeyFontService.Prepare(text.font);
             text.SetText(localized, true);
             FontFallbackService.ApplyFallback(text, localized);
@@ -545,7 +687,7 @@ internal static class InputUtilsKeybindLocalizationService
             return;
         }
         UiTextRoleRegistry.Release(label);
-        sectionName = "致命公司";
+        sectionName = TraditionalChineseOutputAdapter.ConvertForActiveLocale("致命公司");
     }
 
     internal static void LocalizeToken(string token, ref string result)
@@ -553,11 +695,12 @@ internal static class InputUtilsKeybindLocalizationService
         // Placeholder expansion belongs to LocaleManager; override those templates
         // before lookup via LoadLocaleData/LoadUi, rather than returning raw tokens.
         if (LocaleTokenEntries.TryGetValue(token, out var translated) && translated.IndexOf('[') < 0)
-            result = translated;
+            result = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
     }
 
     public static void InstallLocaleOverrides(bool force = false)
     {
+        EnsureLocaleChangedSubscribed();
         if (!_localeFieldResolved)
         {
             var localeManagerType = AccessTools.TypeByName("LethalCompanyInputUtils.Localization.LocaleManager");
@@ -572,7 +715,7 @@ internal static class InputUtilsKeybindLocalizationService
 
         foreach (var entry in LocaleTokenEntries)
         {
-            localeEntries[entry.Key] = entry.Value;
+            localeEntries[entry.Key] = TraditionalChineseOutputAdapter.ConvertForActiveLocale(entry.Value);
         }
         _installedLocaleEntries = localeEntries;
     }
@@ -602,14 +745,14 @@ internal static class InputUtilsKeybindLocalizationService
         var trimmed = source.Trim();
         if (LocaleTokenEntries.TryGetValue(trimmed, out var tokenValue) && tokenValue.IndexOf('[') < 0)
         {
-            translated = tokenValue;
+            translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(tokenValue);
             return true;
         }
         var arrow = trimmed.StartsWith(">", StringComparison.Ordinal);
         var label = arrow ? trimmed.Substring(1).TrimStart() : trimmed;
         if (ExactEntries.TryGetValue(label, out var exact))
         {
-            var replacement = (arrow ? "> " : "") + exact;
+            var replacement = TraditionalChineseOutputAdapter.ConvertForActiveLocale((arrow ? "> " : "") + exact);
             translated = source.Length == trimmed.Length ? replacement : source.Replace(trimmed, replacement);
             return true;
         }
@@ -635,7 +778,7 @@ internal static class InputUtilsKeybindLocalizationService
             return false;
         }
 
-        translated = $"> 显示旧版按键（{count} 项）";
+        translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale($"> 显示旧版按键（{count} 项）");
         return true;
     }
 }

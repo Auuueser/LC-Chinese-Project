@@ -17,6 +17,7 @@ internal static class TerminalCommandLocalizationService
     private static readonly Dictionary<string, TerminalNode> GuideNodes = new(StringComparer.OrdinalIgnoreCase);
     private static TerminalNode? _searchGuideNode;
     private static Dictionary<string, string> _guidePages = TerminalHelpContent.BuildWithOptions(true, true, true, false);
+    private static LocalizationLocale _guidePagesLocale = LocalizationLocale.ZhCN;
 
     private sealed class Rules
     {
@@ -44,7 +45,7 @@ internal static class TerminalCommandLocalizationService
         RemoveRetiredInputSetting(config, section);
         _initials = config.Bind(section, "EnablePinyinInitials", true, "允许拼音首字母，例如 gm sd 2（购买手电）、sd2、qh（切换监控目标）。同名缩写显示编号候选，可输入数字选择。");
         LiveConfigRegistration.RegisterBool(_initials);
-        _destinations = config.Bind(section, "EnableDestinationCommands", false, "允许输入公司大楼与原版 11 颗卫星的中文、拼音和首字母（如 公司、gs、泰坦、tt、前往 泰坦）。默认关闭；开启后仍走原版确认流程，不影响第三方模组星球。");
+        _destinations = config.Bind(section, "EnableDestinationCommands", false, "允许输入公司大楼与原版 11 颗星球的中文、拼音和首字母（如 公司、gs、泰坦、tt、前往 泰坦）。默认关闭；开启后仍走原版确认流程，不影响第三方模组星球。");
         LiveConfigRegistration.RegisterBool(_destinations);
         _guide = config.Bind(section, "ShowChineseCommandGuide", true, "在终端帮助页显示中文教程命令入口，输入 中文教程 或 zhhelp 查看独立教程页。关闭后仍可使用已启用的输入方式。");
         LiveConfigRegistration.RegisterBool(_chinese);
@@ -54,7 +55,23 @@ internal static class TerminalCommandLocalizationService
         _pinyin.SettingChanged += RefreshGuidePages;
         _initials.SettingChanged += RefreshGuidePages;
         _destinations.SettingChanged += RefreshGuidePages;
+        LocaleService.LocaleChanged -= OnLocaleChanged;
+        LocaleService.LocaleChanged += OnLocaleChanged;
         RefreshGuidePages(null, EventArgs.Empty);
+    }
+
+    private static void OnLocaleChanged(LocalizationLocale _)
+    {
+        _rules = new ConditionalWeakTable<Terminal, Rules>();
+        RefreshGuidePages(null, EventArgs.Empty);
+    }
+
+    private static void EnsureGuidePagesCurrent()
+    {
+        if (_guidePagesLocale != LocaleService.CurrentLocale)
+        {
+            RefreshGuidePages(null, EventArgs.Empty);
+        }
     }
 
     internal static void Register(Terminal terminal)
@@ -393,9 +410,10 @@ internal static class TerminalCommandLocalizationService
             lines.Add($"{i + 1}. {display} <color=#A0A0A0>({key})</color>");
         }
         var range = candidates.Length == 1 ? "1" : $"1-{candidates.Length}";
-        return "\n输入有多个匹配项，请输入编号选择，或重新输入更完整的名称：\n\n" +
+        var feedback = "\n输入有多个匹配项，请输入编号选择，或重新输入更完整的名称：\n\n" +
             string.Join("\n", lines) +
             $"\n\n输入 {range} 执行对应命令，输入其他内容取消。\n";
+        return TraditionalChineseOutputAdapter.ConvertForActiveLocale(feedback);
     }
 
     private static string FormatCandidateName(string keyword)
@@ -430,35 +448,38 @@ internal static class TerminalCommandLocalizationService
     {
         if (!(_guide?.Value ?? true) || text.Contains(">中文教程", StringComparison.Ordinal) ||
             !(text.Contains("〈Moons〉", StringComparison.Ordinal) && text.Contains("〈Store〉", StringComparison.Ordinal) && text.Contains("〈Storage〉", StringComparison.Ordinal))) return text;
-        return text.TrimEnd() + "\n\n>中文教程 <color=#A0A0A0>（zhhelp）</color>\n输入“中文教程”查看中文、拼音与首字母输入规则。\n\n";
+        var entry = "\n\n>中文教程 <color=#A0A0A0>（zhhelp）</color>\n输入“中文教程”查看中文、拼音与首字母输入规则。\n\n";
+        return text.TrimEnd() + TraditionalChineseOutputAdapter.ConvertForActiveLocale(entry);
     }
 
     internal static bool IsGuideCommand(string source)
     {
-        var words = TerminalInputRules.NormalizeFullWidth(source).Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        var normalized = TerminalInputRules.NormalizeTraditionalChineseInput(TerminalInputRules.NormalizeFullWidth(source)).Trim();
+        var words = normalized.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
         if (words.Length == 0) return false;
         var head = words[0].ToLowerInvariant();
         if (head is not ("中文教程" or "中文帮助" or "zhhelp" or "zhongwenjiaocheng" or "zwjc")) return false;
         if (words.Length <= 2) return true;
         var sub = words[1].ToLowerInvariant();
-        return sub is "查" or "搜" or "搜索" or "find" or "search" or "?";
+        return sub is "查" or "搜" or "搜索" or "搜寻" or "find" or "search" or "?";
     }
 
     internal static bool TryGetGuideSearchQuery(string source, out string query)
     {
         query = string.Empty;
-        var words = TerminalInputRules.NormalizeFullWidth(source).Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length < 2) return false;
-        var sub = words[1].ToLowerInvariant();
-        if (sub is not ("查" or "搜" or "搜索" or "find" or "search" or "?")) return false;
-        query = words.Length > 2 ? string.Join(" ", words.Skip(2)) : string.Empty;
+        var rawWords = TerminalInputRules.NormalizeFullWidth(source).Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        if (rawWords.Length < 2) return false;
+        var sub = TerminalInputRules.NormalizeTraditionalChineseInput(rawWords[1]).ToLowerInvariant();
+        if (sub is not ("查" or "搜" or "搜索" or "搜寻" or "find" or "search" or "?")) return false;
+        query = rawWords.Length > 2 ? string.Join(" ", rawWords.Skip(2)) : string.Empty;
         return true;
     }
 
     internal static bool TryResolveGuideStep(string source, string currentKey, out string nextKey)
     {
         nextKey = string.Empty;
-        var normalized = TerminalInputRules.NormalizeFullWidth(source).Trim().ToLowerInvariant();
+        EnsureGuidePagesCurrent();
+        var normalized = TerminalInputRules.NormalizeTraditionalChineseInput(TerminalInputRules.NormalizeFullWidth(source)).Trim().ToLowerInvariant();
         var delta = normalized switch
         {
             "n" or "next" or "下一页" or "下页" => 1,
@@ -471,7 +492,9 @@ internal static class TerminalCommandLocalizationService
 
     internal static string GetGuidePageKey(string source)
     {
-        var words = TerminalInputRules.NormalizeFullWidth(source).Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        EnsureGuidePagesCurrent();
+        var words = TerminalInputRules.NormalizeTraditionalChineseInput(TerminalInputRules.NormalizeFullWidth(source))
+            .Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
         var key = words.Length == 2 ? words[1].ToLowerInvariant() : "";
         if (key == "规则") key = "rules";
         if (key.StartsWith("命令", StringComparison.Ordinal)) key = "commands" + key.Substring(2);
@@ -487,9 +510,11 @@ internal static class TerminalCommandLocalizationService
         return _guidePages.ContainsKey(key) ? key : "";
     }
 
-    internal static bool IsGuideText(string text) => text.StartsWith(TerminalHelpContent.Header, StringComparison.Ordinal);
-    internal static string BuildGuide() => _guidePages[""];
-    internal static string GetGuidePage(string key) => _guidePages[key];
+    internal static bool IsGuideText(string text)
+        => text.StartsWith(TerminalHelpContent.Header, StringComparison.Ordinal) ||
+           text.StartsWith(TerminalHelpContent.ActiveHeader, StringComparison.Ordinal);
+    internal static string BuildGuide() { EnsureGuidePagesCurrent(); return _guidePages[""]; }
+    internal static string GetGuidePage(string key) { EnsureGuidePagesCurrent(); return _guidePages[key]; }
 
     private static bool IsActiveGuideNode(TerminalNode? node)
     {
@@ -501,6 +526,7 @@ internal static class TerminalCommandLocalizationService
 
     private static TerminalNode GetOrPrepareGuideNode(string page)
     {
+        EnsureGuidePagesCurrent();
         if (!GuideNodes.TryGetValue(page, out var guideNode))
         {
             PrepareGuideNodes();
@@ -523,14 +549,18 @@ internal static class TerminalCommandLocalizationService
     }
 
     private static void RefreshGuidePages(object? sender, EventArgs args)
-        => _guidePages = TerminalHelpContent.BuildWithOptions(
+    {
+        _guidePagesLocale = LocaleService.CurrentLocale;
+        _guidePages = TerminalHelpContent.BuildWithOptions(
             _chinese?.Value ?? true,
             _pinyin?.Value ?? true,
             _initials?.Value ?? true,
             _destinations?.Value ?? false);
+    }
 
     private static void PrepareGuideNodes()
     {
+        EnsureGuidePagesCurrent();
         foreach (var pair in _guidePages)
         {
             if (!GuideNodes.TryGetValue(pair.Key, out var node))
@@ -586,6 +616,7 @@ internal static class TerminalCommandLocalizationService
         _searchGuideNode = null;
         foreach (var node in GuideNodes.Values) if (node != null) UnityEngine.Object.Destroy(node);
         GuideNodes.Clear();
+        LocaleService.LocaleChanged -= OnLocaleChanged;
         if (_chinese != null) _chinese.SettingChanged -= RefreshGuidePages;
         if (_pinyin != null) _pinyin.SettingChanged -= RefreshGuidePages;
         if (_initials != null) _initials.SettingChanged -= RefreshGuidePages;

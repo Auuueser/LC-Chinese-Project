@@ -143,8 +143,39 @@ internal static class HudScannerLocalizationService
         if (!isUpdateScanNodes &&
             ShouldTranslateHudScannerRoot(root, reason))
         {
+            // V81 serializes the title beside TotalNum. Only the amount is bound to HUDManager.
+            var amount = hud.totalValueText;
+            var title = amount?.transform.parent?.Find("TotalText")?.GetComponent<TMP_Text>();
+            if (title != null && amount != null)
+            {
+                ApplyHudScannerTextTranslation(title, reason);
+                FitTotalTitleBeforeAmount(title, amount);
+            }
             TargetedUiTranslator.TranslateRoot(root, reason);
         }
+    }
+
+    private static void FitTotalTitleBeforeAmount(TMP_Text title, TMP_Text amount)
+    {
+        // The vanilla title's rectangle extends behind the separate, animated amount.
+        // Reserve the amount's left edge in the title's local units.
+        var label = title.rectTransform;
+        var number = amount.rectTransform;
+        if (label.localScale.x <= 0f || number.localScale.x <= 0f) return;
+        var numberLeft = number.localPosition.x + number.rect.xMin * number.localScale.x;
+        var rightEdge = (numberLeft - label.localPosition.x) / label.localScale.x - 2f;
+        var margin = title.margin;
+        if (rightEdge <= label.rect.xMin + margin.x || rightEdge >= label.rect.xMax - margin.z) return;
+        margin.z = label.rect.xMax - rightEdge;
+        title.margin = margin;
+        if (!title.enableAutoSizing)
+        {
+            var size = title.fontSize;
+            title.fontSizeMin = size * 0.5f;
+            title.fontSizeMax = size;
+            title.enableAutoSizing = true;
+        }
+        title.enableWordWrapping = false;
     }
 
     public static void ApplyHudScannerBoundNodesIfDue(HUDManager? hud, string reason)
@@ -473,8 +504,7 @@ internal static class HudScannerLocalizationService
 
     private static bool TryTranslateHudScannerSourceText(string source, out string translated)
     {
-        return TranslationService.TryTranslateKnownDynamicTextTargeted(DynamicTextDomain.HudScanner, source, out translated) ||
-               TranslationService.TryTranslateFastExact(source, out translated);
+        return TranslationService.TryTranslateScannerText(source, out translated);
     }
 
     internal static bool TryTranslateHudScannerTextWrite(string source, out string translated)
@@ -619,7 +649,8 @@ internal static class HudScannerLocalizationService
         var value = text[(colonIndex + 1)..].Trim();
         return string.Equals(value, "???", StringComparison.Ordinal) &&
                (string.Equals(label, "Value", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(label, "\u4ef7\u503c", StringComparison.Ordinal));
+                string.Equals(label, "\u4ef7\u503c", StringComparison.Ordinal) ||
+                string.Equals(label, "\u50f9\u503c", StringComparison.Ordinal));
     }
 
     private static bool ApplyHudScannerTextTranslation(TMP_Text? text, string reason)
@@ -658,8 +689,7 @@ internal static class HudScannerLocalizationService
             }
         }
 
-        if (!TranslationService.TryTranslateKnownDynamicTextTargeted(DynamicTextDomain.HudScanner, original, out var translated) &&
-            !TranslationService.TryTranslateFastExact(original, out translated))
+        if (!TryTranslateHudScannerSourceText(original, out var translated))
         {
             CacheHudScannerText(id, original, null);
             ApplyFallbackIfCjk(text, original);

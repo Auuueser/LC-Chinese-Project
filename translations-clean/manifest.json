@@ -1,24 +1,25 @@
 {
-    "schema_version":  1,
-    "locale":  "zh-CN",
-    "generated_from":  "translations-source/clean-translation-draft.zh-CN.json",
-    "source_seed_path":  "translations-source/clean-source-seed.json",
-    "source_seed_sha256":  "8fbbd167e10c7d21e33f1932800c13d3fafb9266bd7dd90f635650804468d31b",
-    "draft_sha256":  "a91d0c7380ff7ad5d46c4abf9bc9ada18292b46e75b3bbf7cb429f8cdd40e903",
-    "runtime_packaged":  true,
-    "draft_entry_count":  1725,
-    "generated_json_entry_count":  1725,
-    "generated_cfg_entry_count":  1110,
-    "files":  [
-                  {
-                      "role":  "runtime-json",
-                      "path":  "translations-clean/zh-CN.runtime.json",
-                      "sha256":  "bb97e0466200eac2dc7c8fca849ee94e8b744c6981795d23239f5317bdd66819"
-                  },
-                  {
-                      "role":  "runtime-cfg",
-                      "path":  "translations-clean/cfg/zh-CN/clean-draft-runtime.cfg",
-                      "sha256":  "7d15be51be2425868fa412e35ccf3fc58ff07e2ebb8ff99bd3e9572c95810c3d"
-                  }
-              ]
+  "schema_version": 1,
+  "locale": "zh-CN",
+  "generated_from": "translations-source/clean-translation-draft.zh-CN.json",
+  "source_seed_path": "translations-source/clean-source-seed.json",
+  "source_seed_sha256": "8fbbd167e10c7d21e33f1932800c13d3fafb9266bd7dd90f635650804468d31b",
+  "draft_sha256": "489e17cdd28e6798cf73ad74d7e55eb4f673609c35c69e85d09db1a4ab450805",
+  "runtime_packaged": true,
+  "draft_entry_count": 1813,
+  "contextual_entry_count": 19,
+  "generated_json_entry_count": 1813,
+  "generated_cfg_entry_count": 1104,
+  "files": [
+    {
+      "role": "runtime-json",
+      "path": "translations-clean/zh-CN.runtime.json",
+      "sha256": "ea1defca3525142e35890d5f774a8aeb7af21dabceaf24cf5449304f15edfc41"
+    },
+    {
+      "role": "runtime-cfg",
+      "path": "translations-clean/cfg/zh-CN/clean-draft-runtime.cfg",
+      "sha256": "3e664b674d1775b8d9b150e29243ce1ce8358b9527f98c126fdf8e9a0a8a416c"
+    }
+  ]
 }

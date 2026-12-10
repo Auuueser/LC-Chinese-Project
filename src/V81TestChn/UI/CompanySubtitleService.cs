@@ -18,9 +18,13 @@ internal static class CompanySubtitleService
     private const float VerticalPaddingInFontSizes = 0.28f;
 
     private static readonly Dictionary<string, SubtitleTrack> Tracks = CreateTracks();
-    private static readonly HashSet<int> CompanySpeakerIds = new();
+    private static readonly Dictionary<int, AudioSource> CompanySpeakers = new();
     private static readonly Dictionary<int, TVScript> TvOwners = new();
     private static readonly List<ActivePlayback> ActivePlaybacks = new(4);
+    private static readonly List<int> PruneKeysBuffer = new(8);
+    private static int _lastOneShotFrame = -1;
+    private static int _lastOneShotSourceId;
+    private static string? _lastOneShotClipName;
 
     private static ConfigEntry<bool>? _enabled;
     private static ConfigEntry<bool>? _showTestSubtitle;
@@ -61,7 +65,7 @@ internal static class CompanySubtitleService
             "VerticalOffset",
             DefaultVerticalOffset,
             new ConfigDescription(
-                "字幕黑底距离屏幕底边的 UI 偏移。关闭 AvoidInventorySlots 后可下移并与物品槽位重叠。",
+                "字幕黑底距离屏幕底边的 UI 偏移。关闭“避开物品栏”后可下移并与物品槽位重叠。",
                 new AcceptableValueRange<float>(20f, 520f)));
         _backgroundOpacity = config.Bind(
             ConfigSections.CompanySubtitles,
@@ -74,7 +78,7 @@ internal static class CompanySubtitleService
             ConfigSections.CompanySubtitles,
             "AvoidInventorySlots",
             true,
-            "自动把字幕抬到物品槽位上方。关闭后 VerticalOffset 将直接控制位置，并允许与物品槽位重叠。");
+            "自动把字幕抬到物品槽位上方。关闭后“字幕垂直偏移”将直接控制位置，并允许与物品槽位重叠。");
 
         _enabledFast = _enabled.Value;
         SubscribeConfigChanges();
@@ -112,7 +116,7 @@ internal static class CompanySubtitleService
             return;
         }
 
-        CompanySpeakerIds.Add(desk.speakerAudio.GetInstanceID());
+        CompanySpeakers[desk.speakerAudio.GetInstanceID()] = desk.speakerAudio;
     }
 
     public static void RegisterTv(TVScript? tv)
@@ -139,13 +143,40 @@ internal static class CompanySubtitleService
 
     public static void OnAudioSourcePlay(AudioSource? source)
     {
-        if (!CanProcessAudio() || source == null || !TvOwners.TryGetValue(source.GetInstanceID(), out var tv))
+        if (!CanProcessAudio() || source == null)
         {
             return;
         }
 
+        var sourceId = source.GetInstanceID();
+        if (TvOwners.TryGetValue(sourceId, out var tv))
+        {
+            var tvClip = source.clip;
+            if (tvClip == null || !TryStartPlayback(source, tvClip, PlaybackKind.Tv, tv))
+            {
+                StopForSource(source);
+            }
+
+            return;
+        }
+
         var clip = source.clip;
-        if (clip == null || !TryStartPlayback(source, clip, PlaybackKind.Tv, tv))
+        if (clip == null)
+        {
+            return;
+        }
+
+        if (IsShipSpeaker(source))
+        {
+            if (!TryStartPlayback(source, clip, PlaybackKind.Ship, null))
+            {
+                StopForSource(source);
+            }
+
+            return;
+        }
+
+        if (IsCompanyDeskSpeaker(source, clip) && !TryStartPlayback(source, clip, PlaybackKind.CompanyDesk, null))
         {
             StopForSource(source);
         }
@@ -159,6 +190,19 @@ internal static class CompanySubtitleService
         }
 
         var sourceId = source.GetInstanceID();
+        var clipName = NormalizeClipName(clip.name);
+        var frame = Time.frameCount;
+        if (frame == _lastOneShotFrame &&
+            sourceId == _lastOneShotSourceId &&
+            string.Equals(clipName, _lastOneShotClipName, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _lastOneShotFrame = frame;
+        _lastOneShotSourceId = sourceId;
+        _lastOneShotClipName = clipName;
+
         if (TvOwners.ContainsKey(sourceId))
         {
             // TV switch clicks share tvSFX with the programme audio and must not replace its subtitle track.
@@ -175,7 +219,7 @@ internal static class CompanySubtitleService
             return;
         }
 
-        if (CompanySpeakerIds.Contains(sourceId) && !TryStartPlayback(source, clip, PlaybackKind.CompanyDesk, null))
+        if (IsCompanyDeskSpeaker(source, clip) && !TryStartPlayback(source, clip, PlaybackKind.CompanyDesk, null))
         {
             StopForSource(source);
         }
@@ -204,19 +248,76 @@ internal static class CompanySubtitleService
 
     public static void OnSceneUnloaded()
     {
-        CompanySpeakerIds.Clear();
+        // Lethal Company loads/unloads moon and CompanyBuilding scenes additively while
+        // SampleSceneRelay (HUDManager, StartOfRound ship speaker, TV) stays alive.
+        // Never wipe live playbacks or persistent speaker registrations on additive scene unloads.
+        if (HUDManager.Instance != null && _hud != null)
+        {
+            PruneDestroyedEntries();
+            if (ActivePlaybacks.Count == 0)
+            {
+                RefreshIdleSubtitle();
+            }
+
+            return;
+        }
+
+        CompanySpeakers.Clear();
         TvOwners.Clear();
         ClearPlaybackState();
         HideSubtitle();
+    }
+
+    private static void PruneDestroyedEntries()
+    {
+        PruneKeysBuffer.Clear();
+        foreach (var pair in CompanySpeakers)
+        {
+            if (pair.Value == null)
+            {
+                PruneKeysBuffer.Add(pair.Key);
+            }
+        }
+
+        for (var i = 0; i < PruneKeysBuffer.Count; i++)
+        {
+            CompanySpeakers.Remove(PruneKeysBuffer[i]);
+        }
+
+        PruneKeysBuffer.Clear();
+        foreach (var pair in TvOwners)
+        {
+            if (pair.Value == null || pair.Value.tvSFX == null)
+            {
+                PruneKeysBuffer.Add(pair.Key);
+            }
+        }
+
+        for (var i = 0; i < PruneKeysBuffer.Count; i++)
+        {
+            TvOwners.Remove(PruneKeysBuffer[i]);
+        }
+
+        for (var i = ActivePlaybacks.Count - 1; i >= 0; i--)
+        {
+            var playback = ActivePlaybacks[i];
+            if (playback.Source == null || playback.Clip == null || (playback.Kind == PlaybackKind.Tv && playback.Tv == null))
+            {
+                ActivePlaybacks.RemoveAt(i);
+            }
+        }
     }
 
     public static void Shutdown()
     {
         UnsubscribeConfigChanges();
         DestroyUi();
-        CompanySpeakerIds.Clear();
+        CompanySpeakers.Clear();
         TvOwners.Clear();
         ClearPlaybackState();
+        _lastOneShotFrame = -1;
+        _lastOneShotSourceId = 0;
+        _lastOneShotClipName = null;
         _hud = null;
         _enabled = null;
         _showTestSubtitle = null;
@@ -239,6 +340,7 @@ internal static class CompanySubtitleService
         }
 
         ActivePlayback? selected = null;
+        var selectedText = string.Empty;
         for (var i = ActivePlaybacks.Count - 1; i >= 0; i--)
         {
             var playback = ActivePlaybacks[i];
@@ -253,11 +355,7 @@ internal static class CompanySubtitleService
                 continue;
             }
 
-            if (selected == null || playback.Priority > selected.Priority ||
-                (playback.Priority == selected.Priority && playback.Sequence > selected.Sequence))
-            {
-                selected = playback;
-            }
+            SelectCurrentCue(playback, ref selected, ref selectedText);
         }
 
         if (ActivePlaybacks.Count == 0)
@@ -266,18 +364,33 @@ internal static class CompanySubtitleService
             return;
         }
 
-        if (selected == null || !TryGetCueText(selected, out var text))
+        if (selected == null)
         {
             HideSubtitle();
             return;
         }
 
-        ShowSubtitle(text);
+        ShowSubtitle(selectedText);
+    }
+
+    private static void SelectCurrentCue(ActivePlayback candidate, ref ActivePlayback? selected, ref string selectedText)
+    {
+        if (selected != null && (candidate.Priority < selected.Priority ||
+            (candidate.Priority == selected.Priority && candidate.Sequence <= selected.Sequence)))
+        {
+            return;
+        }
+
+        if (TryGetCueText(candidate, out var text))
+        {
+            selected = candidate;
+            selectedText = text;
+        }
     }
 
     private static bool TryStartPlayback(AudioSource source, AudioClip clip, PlaybackKind kind, TVScript? tv)
     {
-        if (!Tracks.TryGetValue(clip.name, out var track))
+        if (!TryResolveTrack(clip.name, out var track))
         {
             return false;
         }
@@ -294,6 +407,40 @@ internal static class CompanySubtitleService
         _driver.enabled = true;
         Tick(0f);
         return true;
+    }
+
+    internal static string NormalizeClipName(string? clipName)
+    {
+        if (string.IsNullOrWhiteSpace(clipName))
+        {
+            return string.Empty;
+        }
+
+        var trimmed = clipName.Trim();
+        const string cloneSuffix = "(Clone)";
+        if (trimmed.EndsWith(cloneSuffix, StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed = trimmed[..^cloneSuffix.Length].TrimEnd();
+        }
+
+        return trimmed;
+    }
+
+    internal static bool HasSubtitleTrack(string? clipName)
+    {
+        return TryResolveTrack(clipName, out _);
+    }
+
+    private static bool TryResolveTrack(string? clipName, out SubtitleTrack track)
+    {
+        var normalized = NormalizeClipName(clipName);
+        if (normalized.Length == 0)
+        {
+            track = null!;
+            return false;
+        }
+
+        return Tracks.TryGetValue(normalized, out track);
     }
 
     private static int _playbackSequence;
@@ -330,11 +477,27 @@ internal static class CompanySubtitleService
             return false;
         }
 
+        var round = StartOfRound.Instance;
         var player = GameNetworkManager.Instance?.localPlayerController;
-        if (source.spatialBlend > 0.01f && player != null)
+
+        if (playback.Kind == PlaybackKind.Ship)
         {
-            var maxDistance = Mathf.Max(source.minDistance, source.maxDistance) + 0.5f;
-            if ((source.transform.position - player.transform.position).sqrMagnitude > maxDistance * maxDistance)
+            if (round?.inShipPhase == true || player?.isInHangarShipRoom == true)
+            {
+                return true;
+            }
+        }
+
+        if (source.spatialBlend > 0.01f && TryGetListenerPosition(round, player, out var listenerPosition))
+        {
+            var baseMax = Mathf.Max(source.minDistance, source.maxDistance);
+            var maxDistance = playback.Kind switch
+            {
+                PlaybackKind.CompanyDesk => Mathf.Max(baseMax, 50f),
+                PlaybackKind.Ship => baseMax + 6f,
+                _ => baseMax + 1f
+            };
+            if ((source.transform.position - listenerPosition).sqrMagnitude > maxDistance * maxDistance)
             {
                 return false;
             }
@@ -347,6 +510,48 @@ internal static class CompanySubtitleService
 
         var tv = playback.Tv;
         return tv != null && tv.tvOn && player != null && !player.isInsideFactory;
+    }
+
+    private static bool TryGetListenerPosition(StartOfRound? round, GameNetcodeStuff.PlayerControllerB? player, out Vector3 position)
+    {
+        var listener = round?.audioListener;
+        if (listener != null)
+        {
+            position = listener.transform.position;
+            return true;
+        }
+
+        if (player != null)
+        {
+            position = player.transform.position;
+            return true;
+        }
+
+        position = Vector3.zero;
+        return false;
+    }
+
+    private static bool IsCompanyDeskSpeaker(AudioSource source, AudioClip clip)
+    {
+        var sourceId = source.GetInstanceID();
+        if (CompanySpeakers.ContainsKey(sourceId))
+        {
+            return true;
+        }
+
+        if (!TryResolveTrack(clip.name, out _))
+        {
+            return false;
+        }
+
+        var desk = source.GetComponentInParent<DepositItemsDesk>();
+        if (desk != null && (desk.speakerAudio == null || ReferenceEquals(desk.speakerAudio, source)))
+        {
+            CompanySpeakers[sourceId] = source;
+            return true;
+        }
+
+        return false;
     }
 
     private static bool TryGetCueText(ActivePlayback playback, out string text)
@@ -421,7 +626,9 @@ internal static class CompanySubtitleService
 
     private static void CreateUi(HUDManager hud)
     {
-        var parent = hud.HUDContainer.transform;
+        var parent = hud.HUDContainer.transform.parent is RectTransform parentRectTransform
+            ? parentRectTransform
+            : hud.HUDContainer.transform;
         var root = new GameObject(SubtitleRootName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
         root.transform.SetParent(parent, false);
         root.transform.SetAsLastSibling();
@@ -639,7 +846,9 @@ internal static class CompanySubtitleService
         var maxPanelWidth = Mathf.Max(160f, parentWidth * MaxPanelWidthFraction);
         var maxTextWidth = Mathf.Max(80f, maxPanelWidth - horizontalPadding * 2f);
         var preferred = _subtitleText.GetPreferredValues(_subtitleText.text, maxTextWidth, 0f);
-        var textWidth = Mathf.Clamp(Mathf.Ceil(preferred.x), 1f, maxTextWidth);
+        var estimatedWidth = (_subtitleText.text?.Length ?? 0) * fontSize * 1.05f;
+        var rawWidth = preferred.x > 1f ? preferred.x : estimatedWidth;
+        var textWidth = Mathf.Clamp(Mathf.Ceil(rawWidth), 1f, maxTextWidth);
         var textHeight = Mathf.Max(fontSize, Mathf.Ceil(preferred.y));
 
         rootRect.sizeDelta = new Vector2(
@@ -699,18 +908,26 @@ internal static class CompanySubtitleService
             return;
         }
 
-        if (!string.Equals(_displayedText, text, StringComparison.Ordinal))
+        if (LocaleService.IsTraditionalChinese)
+        {
+            text = TraditionalChineseOutputAdapter.ConvertForActiveLocale(text);
+        }
+
+        var wasHidden = !_subtitleRoot.activeSelf;
+        if (wasHidden)
+        {
+            _subtitleRoot.SetActive(true);
+            _subtitleRoot.transform.SetAsLastSibling();
+        }
+
+        if (wasHidden || !string.Equals(_displayedText, text, StringComparison.Ordinal))
         {
             _displayedText = text;
             _subtitleText.text = text;
             FontFallbackService.TryUseManagedFallbackAsPrimary(_subtitleText, text);
+            FontFallbackService.ApplyFallback(_subtitleText, text, candidateContainsEastAsianGlyph: true);
+            _subtitleText.ForceMeshUpdate(true, true);
             ResizePanelToContent();
-        }
-
-        if (!_subtitleRoot.activeSelf)
-        {
-            _subtitleRoot.SetActive(true);
-            _subtitleRoot.transform.SetAsLastSibling();
         }
     }
 
@@ -794,7 +1011,7 @@ internal static class CompanySubtitleService
                 Cue(21.69f, 23.70f, "要完成入职流程，"),
                 Cue(23.77f, 25.60f, "请查看操作手册，"),
                 Cue(25.65f, 28.20f, "并登录飞船上的电脑终端。"),
-                Cue(28.29f, 31.00f, "我们相信，你会成为公司的宝贵资产。"),
+                Cue(28.29f, 31.00f, "我们相信，你们会成为公司的宝贵资产。"),
                 Cue(31.035f, 32.75f, "宝贵……公司的宝贵资产……"),
                 Cue(32.83f, 35.10f, "资产……宝贵……宝贵……公司的宝贵资产……"),
                 Cue(35.235f, 37.129f, "宝贵……资……资产……")),
@@ -802,11 +1019,11 @@ internal static class CompanySubtitleService
                 Cue(0f, 4.8f, "[公司提示音]"),
                 Cue(4.969f, 7.10f, "请立即前往公司大楼，"),
                 Cue(7.189f, 9.60f, "出售废料和其他物品。"),
-                Cue(9.758f, 13.00f, "距离完成利润指标的期限只剩零天。"),
+                Cue(9.758f, 13.00f, "距离完成利润配额的期限只剩零天。"),
                 Cue(13.085f, 14.80f, "你可以通过终端，"),
                 Cue(14.874f, 17.061f, "让自动驾驶系统前往公司大楼。")),
             ["FiredVoiceline"] = new SubtitleTrack(
-                Cue(0.15f, 2.18f, "由于你们未能完成利润指标，"),
+                Cue(0.15f, 2.18f, "由于你们未能完成利润配额，"),
                 Cue(2.20f, 4.30f, "工作表现被评定为低于标准。"),
                 Cue(5.47f, 7.52f, "欢迎进入公司的惩戒流程。")),
             ["SnareFleaTipChannel"] = new SubtitleTrack(
@@ -824,7 +1041,7 @@ internal static class CompanySubtitleService
             ["Mic1"] = OneLine("你们的工作让公司十分满意。"),
             ["Mic2"] = OneLine("我们重视你们的投入。"),
             ["Mic4"] = OneLine("你们的辛勤工作对公司极具价值。"),
-            ["Mic9"] = OneLine("你们诚实的工作对公司极具价值。"),
+            ["Mic9"] = OneLine("你们踏实的工作对公司极具价值。"),
             ["Mic10"] = OneLine("你们是真正的专业人士。"),
             ["Mic3"] = OneLine("我们需要你们…… [信号故障]"),
             ["Mic6"] = OneLine("[失真的喊声]"),

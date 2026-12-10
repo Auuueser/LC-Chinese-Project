@@ -113,15 +113,10 @@ internal static class ExternalEnglishCompatibilityUiService
             return false;
         }
 
-        if (reason.StartsWith("LethalConfig.", StringComparison.Ordinal))
+        if (reason.StartsWith("LethalConfig.", StringComparison.Ordinal) &&
+            TryTranslateLethalConfigLabel(source, out var lethalConfigLabel))
         {
-            var label = source switch
-            {
-                "[Apply]" => "[应用]", "[Cancel]" => "[取消]", "[Confirm]" => "[确认]",
-                "[Close]" => "[关闭]", "[OK]" => "[确定]", "Color Picker" => "取色器",
-                "Hex:" => "色值：", "Search" => "搜索", _ => source
-            };
-            if (label != source) return ApplyTranslatedTmpText(text, source, label, reason);
+            return ApplyTranslatedTmpText(text, source, lethalConfigLabel, reason);
         }
 
         if (TryGetCachedTranslation(text, TmpTranslationCache, source, out var translated))
@@ -138,6 +133,29 @@ internal static class ExternalEnglishCompatibilityUiService
 
         CacheTranslation(text, TmpTranslationCache, source, translated);
         return ApplyTranslatedTmpText(text, source, translated, reason);
+    }
+
+    internal static bool TryTranslateLethalConfigLabel(string? source, out string translated)
+    {
+        translated = source ?? string.Empty;
+        if (source == null || source.Length == 0)
+        {
+            return false;
+        }
+
+        var label = source switch
+        {
+            "[Apply]" => "[应用]", "[Cancel]" => "[取消]", "[Confirm]" => "[确认]",
+            "[Close]" => "[关闭]", "[OK]" => "[确定]", "Color Picker" => "取色器",
+            "Hex:" => "色值：", "Search" => "搜索", _ => source
+        };
+        if (ReferenceEquals(label, source))
+        {
+            return false;
+        }
+
+        translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(label);
+        return true;
     }
 
     public static bool TranslateTmpTextKnownNonInput(TMP_Text? text, string reason)

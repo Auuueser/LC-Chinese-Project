@@ -25,16 +25,14 @@ internal static class ClipboardManualLocalizationService
 
     private sealed class RendererState
     {
-        public RendererState(Renderer renderer, Material[] originalMaterials, List<Material> localizedMaterials)
+        public RendererState(Renderer renderer, List<LocalizedItemMaterial> localizedMaterials)
         {
             Renderer = renderer;
-            OriginalMaterials = originalMaterials;
             LocalizedMaterials = localizedMaterials;
         }
 
         public Renderer Renderer { get; }
-        public Material[] OriginalMaterials { get; }
-        public List<Material> LocalizedMaterials { get; }
+        public List<LocalizedItemMaterial> LocalizedMaterials { get; }
     }
 
     private const int MaxTextureFileBytes = 8 * 1024 * 1024;
@@ -55,13 +53,43 @@ internal static class ClipboardManualLocalizationService
     private static readonly HashSet<string> FailedTextures = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<int, RendererState> RendererStates = new();
     private static string _textureDirectory = string.Empty;
+    private static LocalizationLocale _cachedTextureLocale = LocalizationLocale.ZhCN;
     private static bool _initialized;
 
     public static void Initialize(string pluginDir)
     {
         _textureDirectory = Path.Combine(pluginDir, "textures");
+        _cachedTextureLocale = LocaleService.CurrentLocale;
+        LocaleService.LocaleChanged -= OnLocaleChanged;
+        LocaleService.LocaleChanged += OnLocaleChanged;
         _initialized = true;
         FailedTextures.Clear();
+    }
+
+    private static void OnLocaleChanged(LocalizationLocale locale)
+    {
+        if (_cachedTextureLocale == locale)
+        {
+            return;
+        }
+
+        _cachedTextureLocale = locale;
+        var previous = new Dictionary<string, Texture2D>(Textures, StringComparer.OrdinalIgnoreCase);
+        Textures.Clear();
+        FailedTextures.Clear();
+        PruneDestroyedRendererStates();
+        foreach (var state in RendererStates.Values)
+        {
+            foreach (var item in state.LocalizedMaterials)
+            {
+                if (item.Original == null) continue;
+                var name = NormalizeMaterialName(item.Original.name);
+                if (!previous.TryGetValue(name, out var oldTexture)) continue;
+                TryResolveTexture(name, out var next);
+                item.ReplaceTexture(oldTexture, next);
+            }
+        }
+        foreach (var texture in previous.Values) DestroyUnityObject(texture);
     }
 
     public static void Apply(GrabbableObject? grabbableObject)
@@ -100,13 +128,14 @@ internal static class ClipboardManualLocalizationService
 
     public static void Shutdown()
     {
+        LocaleService.LocaleChanged -= OnLocaleChanged;
         foreach (var state in RendererStates.Values)
         {
             try
             {
                 if (state.Renderer != null)
                 {
-                    state.Renderer.sharedMaterials = state.OriginalMaterials;
+                    LocalizedItemMaterial.Restore(state.Renderer, state.LocalizedMaterials);
                 }
             }
             catch
@@ -116,7 +145,7 @@ internal static class ClipboardManualLocalizationService
 
             foreach (var material in state.LocalizedMaterials)
             {
-                DestroyUnityObject(material);
+                DestroyUnityObject(material.Clone);
             }
         }
 
@@ -157,7 +186,7 @@ internal static class ClipboardManualLocalizationService
         }
 
         var localizedMaterials = (Material[])originalMaterials.Clone();
-        var createdMaterials = new List<Material>();
+        var createdMaterials = new List<LocalizedItemMaterial>();
         for (var index = 0; index < originalMaterials.Length; index++)
         {
             var originalMaterial = originalMaterials[index];
@@ -172,7 +201,7 @@ internal static class ClipboardManualLocalizationService
             };
             SetTexture(localizedMaterial, texture);
             localizedMaterials[index] = localizedMaterial;
-            createdMaterials.Add(localizedMaterial);
+            createdMaterials.Add(new LocalizedItemMaterial(index, originalMaterial, localizedMaterial));
         }
 
         if (createdMaterials.Count == 0)
@@ -181,7 +210,7 @@ internal static class ClipboardManualLocalizationService
         }
 
         renderer.sharedMaterials = localizedMaterials;
-        RendererStates[rendererId] = new RendererState(renderer, originalMaterials, createdMaterials);
+        RendererStates[rendererId] = new RendererState(renderer, createdMaterials);
     }
 
     private static void PruneDestroyedRendererStates()
@@ -198,7 +227,7 @@ internal static class ClipboardManualLocalizationService
             destroyedRendererIds.Add(pair.Key);
             foreach (var material in pair.Value.LocalizedMaterials)
             {
-                DestroyUnityObject(material);
+                DestroyUnityObject(material.Clone);
             }
         }
 
@@ -215,6 +244,11 @@ internal static class ClipboardManualLocalizationService
 
     private static bool TryResolveTexture(string? materialName, out Texture2D texture)
     {
+        if (_cachedTextureLocale != LocaleService.CurrentLocale)
+        {
+            OnLocaleChanged(LocaleService.CurrentLocale);
+        }
+
         var normalized = NormalizeMaterialName(materialName);
         if (Textures.TryGetValue(normalized, out texture!))
         {
@@ -282,7 +316,7 @@ internal static class ClipboardManualLocalizationService
     private static Texture2D? LoadTexture(string materialName, TextureSpec spec)
     {
         var fileName = spec.FileName;
-        var filePath = Path.Combine(_textureDirectory, fileName);
+        var filePath = LocaleService.ResolveTexturePathInDirectory(_textureDirectory, fileName);
         Texture2D? texture = null;
         try
         {

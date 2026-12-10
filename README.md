@@ -1,18 +1,18 @@
-  <h1 align="center">LC Chinese Project</h1>
-  <p align="center">
-    <strong>面向 Lethal Company V81 的完整简体中文体验</strong><br>
-    文本、字体、字幕与烘焙贴图统一维护
-  </p>
-  <p align="center">
-    <a href="https://github.com/Auuueser/LC-Chinese-Project/releases"><img alt="模组版本 3.3.3" src="https://img.shields.io/badge/%E6%A8%A1%E7%BB%84%E7%89%88%E6%9C%AC-3.3.3-E35B18?style=flat-square"></a>
-    <a href="https://store.steampowered.com/app/1966720/Lethal_Company/"><img alt="支持游戏版本 V81" src="https://img.shields.io/badge/%E6%B8%B8%E6%88%8F%E7%89%88%E6%9C%AC-V81-E35B18?style=flat-square"></a>
-    <a href="https://bepinex.org/"><img alt="运行环境 BepInEx 5" src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E7%8E%AF%E5%A2%83-BepInEx%205-526D82?style=flat-square"></a>
-    <a href="https://github.com/Auuueser/LC-Chinese-Project/blob/main/LICENSE"><img alt="MIT 许可证" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-MIT-E35B18?style=flat-square"></a>
-  </p>
-  <p align="center">
-    <a href="https://github.com/Auuueser/LC-Chinese-Project"><img alt="GitHub 项目主页" src="https://img.shields.io/badge/GitHub-%E9%A1%B9%E7%9B%AE%E4%B8%BB%E9%A1%B5-24292F?style=flat-square&amp;logo=github"></a>
-    <a href="https://github.com/Auuueser/LC-Chinese-Project/issues"><img alt="问题反馈" src="https://img.shields.io/badge/%E9%97%AE%E9%A2%98%E5%8F%8D%E9%A6%88-GitHub%20Issues-E35B18?style=flat-square&amp;logo=github"></a>
-  </p>
+<h1 align="center">LC Chinese Project</h1>
+
+<p align="center">
+  <a href="https://github.com/Auuueser/LC-Chinese-Project/releases"><img alt="模组版本 3.4.0" src="https://img.shields.io/badge/%E6%A8%A1%E7%BB%84%E7%89%88%E6%9C%AC-3.4.0-E35B18?style=flat-square"></a>
+  <a href="https://store.steampowered.com/app/1966720/Lethal_Company/"><img alt="支持游戏版本 V81" src="https://img.shields.io/badge/%E6%B8%B8%E6%88%8F%E7%89%88%E6%9C%AC-V81-E35B18?style=flat-square"></a>
+  <a href="https://bepinex.org/"><img alt="运行环境 BepInEx 5" src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E7%8E%AF%E5%A2%83-BepInEx%205-526D82?style=flat-square"></a>
+  <a href="https://github.com/Auuueser/LC-Chinese-Project/blob/main/LICENSE"><img alt="MIT 许可证" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-MIT-E35B18?style=flat-square"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/Auuueser/LC-Chinese-Project"><img alt="GitHub 项目主页" src="https://img.shields.io/badge/GitHub-%E9%A1%B9%E7%9B%AE%E4%B8%BB%E9%A1%B5-24292F?style=flat-square&amp;logo=github"></a>
+  <a href="https://github.com/Auuueser/LC-Chinese-Project/issues"><img alt="问题反馈" src="https://img.shields.io/badge/%E9%97%AE%E9%A2%98%E5%8F%8D%E9%A6%88-GitHub%20Issues-E35B18?style=flat-square&amp;logo=github"></a>
+</p>
+
+<details>
+<summary><strong>简体中文（中国大陆）</strong></summary>
 
 ## 汉化不止是替换文字
 
@@ -24,7 +24,7 @@
 <td width="33.3333%" align="center"><strong>字幕与显示</strong></td>
 </tr>
 <tr>
-<td>汉化菜单、HUD、终端、扫描提示、商店、星球信息、设置和结算界面</td>
+<td>汉化菜单、HUD、终端、扫描、商店、星球和结算界面</td>
 <td>汉化飞船设施、载具、手册、工具和废料包装上的文字</td>
 <td>提供中文字体、公司广播字幕，支持 3943 个 Emoji</td>
 </tr>
@@ -36,7 +36,7 @@
 <tr>
 <td>补全常见模组界面的中文显示，保留玩家输入的原文</td>
 <td>支持中文、全拼和首字母输入，可快速购买、查询帮助</td>
-<td>离线识别普通话和英语，转为聊天文字</td>
+<td>支持按需下载离线语音包，本地识别普通话和英语并转为聊天文字</td>
 </tr>
 </tbody>
 </table>
@@ -168,23 +168,25 @@
 
 原版英文命令照常使用，星球和第三方模组命令沿用原来的写法。
 
-需要关闭中文输入时，可在 LethalConfig 的“06 终端 - 中文输入”中调整。
+需要关闭中文输入时，可在 LethalConfig 的“02 终端输入”中调整。
 
 </details>
 
-## 自定义字体
+## 自定义字体与地区切换
 
 <details>
-<summary><strong>自定义字体</strong></summary>
+<summary><strong>自定义字体与地区切换</strong></summary>
 
-1. 准备一份支持简体中文的 `.ttf`、`.otf` 或 `.ttc` 字体，放入下面的文件夹，无需改名或删除默认字体。
+- **地区切换**：在大厅主菜单右上角点击地区方块按钮（或在 LethalConfig 的“01 常用与外观 → 语言与地区”中），可在**中国大陆、中國香港、中國澳門、中國台灣**之间实时切换文字与默认字体（仅限主菜单切换，免重启立即生效）。
+- **自定义字体**：
+  1. 准备一份支持简体中文的 `.ttf`、`.otf` 或 `.ttc` 字体，放入下面的文件夹，无需改名或删除默认字体。
 
-   ```text
-   BepInEx/plugins/Aueser-LC_Chinese_Project/V81TestChn/fonts/
-   ```
+     ```text
+     BepInEx/plugins/Aueser-LC_Chinese_Project/V81TestChn/fonts/
+     ```
 
-2. 在游戏中打开 LethalConfig，进入本模组的“03 字体 - 字体兼容”。
-3. 在 `ChineseFont` 中选择新字体并应用，即可实时切换。
+  2. 在游戏中打开 LethalConfig，进入本模组的“01 常用与外观 → 中文字体”。
+  3. 在 `ChineseFont` 中选择新字体并应用，即可实时切换。
 
 游戏中新增字体后，重新打开模组配置即可刷新列表。选择“默认字体”可恢复；字体无法加载时会保留当前字体。
 
@@ -195,11 +197,11 @@
 <details>
 <summary><strong>语音转文字</strong></summary>
 
-使用 Paraformer-small INT8 模型，支持**普通话和英语**。
+使用 Paraformer-small INT8 离线模型，支持**普通话和英语**。主汉化包默认不附带语音模型，可在主菜单首次弹窗、主菜单右上角下拉栏底部「安装语音包」按钮或 LethalConfig 的“03 语音转文字”中按需下载安装（完成后重启游戏生效），也可随时一键卸载释放空间。
 
-按小键盘 `+` 键，或同时按住 `Shift` 和 `=` 键，可开始或结束录入；自动结束自动静音 1.5 秒；语音转文字录音时可正常操作游戏。 &#x20;
+按小键盘 `+` 键，或同时按住 `Shift` 和 `=` 键，可开始或结束录入；自动结束默认静音 1.5 秒；语音转文字录音时可正常操作游戏。
 
-可在 LethalConfig 的 “03 语音转文字” 调整键盘热键、静音结束时间、原声传送和状态提示。
+可在 LethalConfig 的“03 语音转文字”调整键盘热键、鼠标侧键、静音结束时间、原声传送和状态提示。
 
 </details>
 
@@ -233,3 +235,617 @@ BepInEx/config/V81TestChn/custom-localization/
 遇到漏译、误译或排版问题，请前往 [GitHub Issues](https://github.com/Auuueser/LC-Chinese-Project/issues)，并附上截图、模组列表及 `BepInEx/LogOutput.log`。
 
 项目采用 [MIT License](https://github.com/Auuueser/LC-Chinese-Project/blob/main/LICENSE)。字体与第三方资源归属见发布包中的 `THIRD_PARTY_LICENSES.md`。
+
+</details>
+
+<details>
+<summary><strong>繁體中文（中國香港）</strong></summary>
+
+## 漢化不止是替換文字
+
+<table width="100%">
+<tbody>
+<tr>
+<td width="33.3333%" align="center"><strong>原版內容</strong></td>
+<td width="33.3333%" align="center"><strong>視覺本地化</strong></td>
+<td width="33.3333%" align="center"><strong>字幕與顯示</strong></td>
+</tr>
+<tr>
+<td>漢化選單、HUD、終端、掃描、商店、星球和結算介面</td>
+<td>漢化飛船設施、載具、手冊、工具和廢料包裝上的文字</td>
+<td>提供繁體字體、公司廣播字幕，支援 3943 個 Emoji</td>
+</tr>
+<tr>
+<td width="33.3333%" align="center"><strong>模組相容</strong></td>
+<td width="33.3333%" align="center"><strong>中文指令</strong></td>
+<td width="33.3333%" align="center"><strong>語音轉文字</strong></td>
+</tr>
+<tr>
+<td>補全常見模組介面的繁體顯示，保留玩家輸入原文</td>
+<td>支援繁體中文、簡體中文、全拼與拼音首字母輸入，可快速購買與查詢幫助</td>
+<td>支援按需下載離線語音包，本地識別普通話與英語並轉為聊天文字</td>
+</tr>
+</tbody>
+</table>
+
+## 視覺預覽
+
+<p><img src="assets/readme/cruiser-localization-preview.zh-Hant.png" alt="公司巡航車繁體正常與損毀版本車門字標" width="100%"></p>
+
+<p><img src="assets/readme/primary-visual-localization-preview.zh-Hant.png" alt="船內海報、巡航車車載手冊、手持資料夾板與船內便籤繁體視覺預覽" width="100%"></p>
+
+### 環境、工具與廢料包裝
+
+<p><img src="assets/readme/localized-assets-showcase.zh-HK.png" alt="歡迎地墊、廁紙、土製閃光彈、氣喇叭、TZP、噴漆罐、香港停車牌與讓路牌等多種廢料模型包裝繁體成品" width="100%"></p>
+
+### 員工徽章
+
+<p><img src="assets/readme/player-badges-localization-preview.zh-Hant.png" alt="VIP 員工與五檔繁體員工等級徽章" width="100%"></p>
+
+### 配電箱
+
+<p><img src="assets/readme/powerbox-localization-preview.zh-Hant.png" alt="配電箱完整繁體中文 UV 貼圖預覽" width="100%"></p>
+
+### 核心裝置警示
+
+<p><img src="assets/readme/radiation-warning-preview.zh-Hant.svg" alt="核心裝置拔出後的繁體中文輻射警告與四幀故障效果" width="100%"></p>
+
+### 設施門
+
+<p><img src="assets/readme/facility-doors-localization-preview.zh-Hant.png" alt="消防出口與礦坑設施門繁體貼圖預覽" width="100%"></p>
+
+### 公司音頻中文字幕
+
+<p><img src="assets/readme/chinese-subtitles-preview.zh-Hant.jpg" alt="飛船廣播、電視節目與公司櫃台語音的繁體中文字幕預覽" width="100%"></p>
+
+<details>
+<summary><strong>查看完整中文字幕覆蓋內容</strong></summary>
+
+#### 飛船廣播
+
+##### 首次入職廣播
+
+觸發方式：開啟新存檔或首次進入飛船並播放公司入職廣播。
+
+> [公司提示音]<br>
+> 歡迎來到上班第一天！<br>
+> 這是配發給你們的自動駕駛飛船<br>
+> 合約期間，你們將在這裏用餐和休息<br>
+> [高速播放的模糊語音]<br>
+> 請把這裏當作自己的家<br>
+> 要完成入職流程<br>
+> 請查閱操作手冊<br>
+> 並登入飛船上的電腦終端<br>
+> 我們相信，你會成為公司的寶貴資產<br>
+> 寶貴……公司的寶貴資產……<br>
+> 資產……寶貴……寶貴……公司的寶貴資產……<br>
+> 寶貴……資……資產……
+
+##### 零天期限警告
+
+觸發方式：利潤指標剩餘時間歸零後，飛船廣播提醒前往公司大樓。
+
+> [公司提示音]<br>
+> 請立即前往公司大樓<br>
+> 出售廢料和其他物品<br>
+> 距離完成利潤指標的期限只剩零天<br>
+> 你可以透過終端<br>
+> 讓自動駕駛系統前往公司大樓
+
+##### 解僱與懲戒廣播
+
+觸發方式：未能完成利潤指標，觸發解僱及飛船懲戒流程。
+
+> 由於你們未能完成利潤指標<br>
+> 工作表現被評定為低於標準<br>
+> 歡迎進入公司的懲戒流程
+
+#### 電視節目
+
+##### 抱臉跳蚤安全提示
+
+觸發方式：購買並開啟電視，隨機播放對應的公司安全節目。
+
+> 如果某個實體接觸了船員<br>
+> 請不要立即採取自衛措施<br>
+> 請先詢問該船員以下問題：<br>
+> 「這個實體有攻擊性嗎？」<br>
+> 「你受傷了嗎？」<br>
+> 「你需要幫助嗎？」<br>
+> 如果這些問題的答案都是「是」<br>
+> 再開始採取自衛措施<br>
+> 如果船員感到緊張<br>
+> 可以問一句：「今天過得怎麼樣？」<br>
+> 感謝配合，祝你旅途愉快！
+
+#### 公司櫃檯咪高峰
+
+觸發方式：在公司大樓櫃檯售賣廢料後，老闆透過咪高峰隨機播放評價語音。
+
+- 你們的工作讓公司十分滿意
+- 我們重視你們的投入
+- 你們的辛勤工作對公司極具價值
+- 你們誠實的工作對公司極具價值
+- 你們是真正的專業人士
+- 我們需要你們…… [訊號故障]
+- [失真的喊聲]
+- 公司必須保持滿意……公司必…… [訊號中斷]
+- 這面牆無法困住…… [訊號故障]
+- 讓我們的投資者滿意
+
+</details>
+
+## 中文指令
+
+<details>
+<summary><strong>中文指令</strong></summary>
+
+終端支援繁體中文、簡體中文、完整拼音與拼音首字母，預設啓用。輸入 `中文幫助` 或 `zhhelp` 即可查看分類詞表與更多用法。
+
+| 想做甚麼 | 輸入範例（任選一種） |
+|:--|:--|
+| 查看商店 | `商店` / `shangdian` |
+| 購買兩支手電筒 | `購買 手電筒 2` / `goumai shoudiantong 2` / `2 sd` / `sd 2` |
+| 確認或取消訂單 | `確認` / `qr`；`取消` / `qx` |
+| 切換監控目標 | `切換` / `qh` |
+| 使用訊號翻譯器發報 | `發送 內容` / `fasong 內容` / `fs 內容` |
+| 查看倉庫或購買設施 | 直接輸入名稱，如 `倉庫` / `揚聲喇叭` / `yslb` |
+
+指令、物品和數量之間留一個空格，拼音不加聲調。原版英文指令照常使用；如需關閉中文輸入，可於 LethalConfig 的「02 終端輸入」調整。
+
+</details>
+
+## 自訂字體與地區切換
+
+<details>
+<summary><strong>自訂字體與地區切換</strong></summary>
+
+- **地區切換**：在大廳主選單右上角點擊地區方塊按鈕，選擇「中國香港」即可即時切換繁體文字與標準繁體字體（`NotoSansTC-VF.ttf`，並附帶簡體伴生回退避免聊天室顯示方塊字；僅限主選單切換，無需重啟遊戲）。
+- **自訂字體**：
+  1. 準備支援繁體中文的 `.ttf`、`.otf` 或 `.ttc` 字體，放入以下資料夾：
+
+     ```text
+     BepInEx/plugins/Aueser-LC_Chinese_Project/V81TestChn/fonts/
+     ```
+
+  2. 在遊戲內打開 LethalConfig，進入「01 常用與外觀 → 中文字體」。
+  3. 在 `ChineseFont` 選擇新字體並套用，即可即時切換。
+
+</details>
+
+## 語音轉文字
+
+<details>
+<summary><strong>語音轉文字</strong></summary>
+
+採用 Paraformer-small INT8 離線模型，支援**普通話與英語**。主漢化包預設不附帶語音模型，可在主選單首次彈窗、右上角下拉欄底部「安裝語音包」按鈕或 LethalConfig「03 語音轉文字」按需下載安裝（完成後重啟遊戲生效），亦可隨時一鍵卸載。
+
+按數字鍵盤 `+` 鍵，或同時按住 `Shift` 與 `=` 鍵開始／結束錄入，錄音期間可正常操作遊戲。
+
+</details>
+
+## 安裝與設定
+
+<p><img src="assets/readme/install-guide.zh-HK.svg" alt="安裝引導：安裝 BepInExPack、安裝本模組、啟動遊戲" width="100%"></p>
+
+在 r2modman 或 Thunderstore Mod Manager 點擊 **Install with Mod Manager**；`BepInExPack` 會作為依賴自動安裝。手動安裝請將發佈包中的 `BepInEx` 資料夾合併到遊戲或 profile 根目錄，設定檔位於：
+
+```text
+BepInEx/config/Aueser.LCChineseProject.cfg
+```
+
+## 回饋與授權
+
+遇到漏譯、誤譯或排版問題，請前往 [GitHub Issues](https://github.com/Auuueser/LC-Chinese-Project/issues) 並附上截圖、模組清單及 `BepInEx/LogOutput.log`。
+
+本專案採用 [MIT License](https://github.com/Auuueser/LC-Chinese-Project/blob/main/LICENSE)。字體與第三方資源歸屬見 `THIRD_PARTY_LICENSES.md`。
+
+</details>
+
+<details>
+<summary><strong>繁體中文（中國澳門）</strong></summary>
+
+## 漢化不止是替換文字
+
+<table width="100%">
+<tbody>
+<tr>
+<td width="33.3333%" align="center"><strong>原版內容</strong></td>
+<td width="33.3333%" align="center"><strong>視覺本地化</strong></td>
+<td width="33.3333%" align="center"><strong>字幕與顯示</strong></td>
+</tr>
+<tr>
+<td>漢化選單、HUD、終端、掃描、商店、星球和結算介面</td>
+<td>漢化飛船設施、載具、手冊、工具和廢料包裝上的文字</td>
+<td>提供繁體字體、公司廣播字幕，支援 3943 個 Emoji</td>
+</tr>
+<tr>
+<td width="33.3333%" align="center"><strong>模組相容</strong></td>
+<td width="33.3333%" align="center"><strong>中文指令</strong></td>
+<td width="33.3333%" align="center"><strong>語音轉文字</strong></td>
+</tr>
+<tr>
+<td>補全常見模組介面的繁體顯示，保留玩家輸入原文</td>
+<td>支援繁體中文、簡體中文、全拼與拼音首字母輸入，可快速購買與查詢幫助</td>
+<td>支援按需下載離線語音包，本地識別普通話與英語並轉為聊天文字</td>
+</tr>
+</tbody>
+</table>
+
+## 視覺預覽
+
+<p><img src="assets/readme/cruiser-localization-preview.zh-Hant.png" alt="公司巡航車繁體正常與損毀版本車門字標" width="100%"></p>
+
+<p><img src="assets/readme/primary-visual-localization-preview.zh-Hant.png" alt="船內海報、巡航車車載手冊、手持資料夾板與船內便籤繁體視覺預覽" width="100%"></p>
+
+### 環境、工具與廢料包裝
+
+<p><img src="assets/readme/localized-assets-showcase.zh-MO.png" alt="歡迎地墊、廁紙、土製閃光彈、氣喇叭、TZP、噴漆罐、停車牌與讓行牌等多種廢料模型包裝繁體成品" width="100%"></p>
+
+### 員工徽章
+
+<p><img src="assets/readme/player-badges-localization-preview.zh-Hant.png" alt="VIP 員工與五檔繁體員工等級徽章" width="100%"></p>
+
+### 配電箱
+
+<p><img src="assets/readme/powerbox-localization-preview.zh-Hant.png" alt="配電箱完整繁體中文 UV 貼圖預覽" width="100%"></p>
+
+### 核心裝置警示
+
+<p><img src="assets/readme/radiation-warning-preview.zh-Hant.svg" alt="核心裝置拔出後的繁體中文輻射警告與四幀故障效果" width="100%"></p>
+
+### 設施門
+
+<p><img src="assets/readme/facility-doors-localization-preview.zh-Hant.png" alt="消防出口與礦坑設施門繁體貼圖預覽" width="100%"></p>
+
+### 公司音頻中文字幕
+
+<p><img src="assets/readme/chinese-subtitles-preview.zh-Hant.jpg" alt="飛船廣播、電視節目與公司櫃台語音的繁體中文字幕預覽" width="100%"></p>
+
+<details>
+<summary><strong>查看完整中文字幕覆蓋內容</strong></summary>
+
+#### 飛船廣播
+
+##### 首次入職廣播
+
+觸發方式：開始新存檔或首次進入飛船並播放公司入職廣播。
+
+> [公司提示音]<br>
+> 歡迎來到上班第一天！<br>
+> 這是配發給你們的自動駕駛飛船<br>
+> 合約期間，你們將在這裏用餐和休息<br>
+> [高速播放的模糊語音]<br>
+> 請把這裏當作自己的家<br>
+> 要完成入職流程<br>
+> 請查閱操作手冊<br>
+> 並登入飛船上的電腦終端<br>
+> 我們相信，你會成為公司的寶貴資產<br>
+> 寶貴……公司的寶貴資產……<br>
+> 資產……寶貴……寶貴……公司的寶貴資產……<br>
+> 寶貴……資……資產……
+
+##### 零天期限警告
+
+觸發方式：利潤指標剩餘時間歸零後，飛船廣播提醒前往公司大樓。
+
+> [公司提示音]<br>
+> 請立即前往公司大樓<br>
+> 出售廢料和其他物品<br>
+> 距離完成利潤指標的期限只剩零天<br>
+> 你可以透過終端<br>
+> 讓自動駕駛系統前往公司大樓
+
+##### 解僱與懲戒廣播
+
+觸發方式：未能完成利潤指標，觸發解僱及飛船懲戒流程。
+
+> 由於你們未能完成利潤指標<br>
+> 工作表現被評定為低於標準<br>
+> 歡迎進入公司的懲戒流程
+
+#### 電視節目
+
+##### 抱臉跳蚤安全提示
+
+觸發方式：購買並打開電視，隨機播放對應的公司安全節目。
+
+> 如果某個實體接觸了船員<br>
+> 請不要立即採取自衛措施<br>
+> 請先詢問該船員以下問題：<br>
+> 「這個實體有攻擊性嗎？」<br>
+> 「你受傷了嗎？」<br>
+> 「你需要幫助嗎？」<br>
+> 如果這些問題的答案都是「是」<br>
+> 再開始採取自衛措施<br>
+> 如果船員感到緊張<br>
+> 可以問一句：「今天過得怎麼樣？」<br>
+> 感謝配合，祝你旅途愉快！
+
+#### 公司櫃檯咪高峰
+
+觸發方式：在公司大樓櫃檯售賣廢料後，老闆透過咪高峰隨機播放評價語音。
+
+- 你們的工作讓公司十分滿意
+- 我們重視你們的投入
+- 你們的辛勤工作對公司極具價值
+- 你們誠實的工作對公司極具價值
+- 你們是真正的專業人士
+- 我們需要你們…… [訊號故障]
+- [失真的喊聲]
+- 公司必須保持滿意……公司必…… [訊號中斷]
+- 這面牆無法困住…… [訊號故障]
+- 讓我們的投資者滿意
+
+</details>
+
+## 中文指令
+
+<details>
+<summary><strong>中文指令</strong></summary>
+
+終端支援繁體中文、簡體中文、完整拼音與拼音首字母，預設啓用。輸入 `中文幫助` 或 `zhhelp` 即可查看分類詞表與更多用法。
+
+| 想做甚麼 | 輸入範例（任選一種） |
+|:--|:--|
+| 查看商店 | `商店` / `shangdian` |
+| 購買兩支手電筒 | `購買 手電筒 2` / `goumai shoudiantong 2` / `2 sd` / `sd 2` |
+| 確認或取消訂單 | `確認` / `qr`；`取消` / `qx` |
+| 切換監控目標 | `切換` / `qh` |
+| 使用訊號翻譯器發報 | `發送 內容` / `fasong 內容` / `fs 內容` |
+| 查看倉庫或購買設施 | 直接輸入名稱，如 `倉庫` / `揚聲喇叭` / `yslb` |
+
+指令、物品和數量之間留一個空格，拼音不加聲調。原版英文指令照常使用；如需關閉中文輸入，可在 LethalConfig 的「02 終端輸入」調整。
+
+</details>
+
+## 自訂字體與地區切換
+
+<details>
+<summary><strong>自訂字體與地區切換</strong></summary>
+
+- **地區切換**：在大廳主選單右上角點擊地區方塊按鈕，選擇「中國澳門」即可即時切換繁體文字與標準繁體字體（`NotoSansTC-VF.ttf`，並附帶簡體伴生回退避免聊天室出現方塊字；僅限主選單切換，無需重啟遊戲）。
+- **自訂字體**：
+  1. 準備一份支援繁體中文的 `.ttf`、`.otf` 或 `.ttc` 字體，放入以下資料夾：
+
+     ```text
+     BepInEx/plugins/Aueser-LC_Chinese_Project/V81TestChn/fonts/
+     ```
+
+  2. 在遊戲內打開 LethalConfig，進入「01 常用與外觀 → 中文字體」。
+  3. 於 `ChineseFont` 選擇新字體並套用，即可即時切換。
+
+</details>
+
+## 語音轉文字
+
+<details>
+<summary><strong>語音轉文字</strong></summary>
+
+使用 Paraformer-small INT8 離線模型，支援**普通話與英語**。主漢化包預設不附帶語音模型，可在主選單首次彈窗、右上角下拉欄底部「安裝語音包」按鈕或 LethalConfig「03 語音轉文字」按需下載安裝（完成後重啟遊戲生效），亦可隨時一鍵卸載。
+
+按數字鍵盤 `+` 鍵，或同時按住 `Shift` 與 `=` 鍵開始／結束錄入，錄音期間可正常操作遊戲。
+
+</details>
+
+## 安裝與設定
+
+<p><img src="assets/readme/install-guide.zh-MO.svg" alt="安裝引導：安裝 BepInExPack、安裝本模組、啟動遊戲" width="100%"></p>
+
+在 r2modman 或 Thunderstore Mod Manager 點擊 **Install with Mod Manager**；`BepInExPack` 會作為依賴自動安裝。手動安裝請將發佈包中的 `BepInEx` 資料夾合併到遊戲或 profile 根目錄，設定檔位於：
+
+```text
+BepInEx/config/Aueser.LCChineseProject.cfg
+```
+
+## 回饋與授權
+
+遇到漏譯、誤譯或排版問題，請前往 [GitHub Issues](https://github.com/Auuueser/LC-Chinese-Project/issues) 並附上截圖、模組列表及 `BepInEx/LogOutput.log`。
+
+本專案採用 [MIT License](https://github.com/Auuueser/LC-Chinese-Project/blob/main/LICENSE)。字體與第三方資源歸屬見 `THIRD_PARTY_LICENSES.md`。
+
+</details>
+
+<details>
+<summary><strong>繁體中文（中國台灣）</strong></summary>
+
+## 漢化不只是替換文字
+
+<table width="100%">
+<tbody>
+<tr>
+<td width="33.3333%" align="center"><strong>原版內容</strong></td>
+<td width="33.3333%" align="center"><strong>視覺在地化</strong></td>
+<td width="33.3333%" align="center"><strong>字幕與顯示</strong></td>
+</tr>
+<tr>
+<td>翻譯選單、HUD、終端、掃描、商店、星球與結算介面</td>
+<td>翻譯飛船設施、載具、手冊、工具與廢料包裝上的文字</td>
+<td>提供繁體字型、公司廣播字幕，支援 3943 個 Emoji</td>
+</tr>
+<tr>
+<td width="33.3333%" align="center"><strong>模組相容</strong></td>
+<td width="33.3333%" align="center"><strong>中文指令</strong></td>
+<td width="33.3333%" align="center"><strong>語音轉文字</strong></td>
+</tr>
+<tr>
+<td>補齊常見模組介面的繁體中文顯示，保留玩家輸入原文</td>
+<td>支援繁體中文、簡體中文、全拼與拼音首字母輸入，可快速購買與查詢說明</td>
+<td>支援按需下載離線語音包，本機辨識中文與英語並轉成聊天文字</td>
+</tr>
+</tbody>
+</table>
+
+## 視覺預覽
+
+<p><img src="assets/readme/cruiser-localization-preview.zh-Hant.png" alt="公司巡航車繁體正常與損毀版本車門字標" width="100%"></p>
+
+<p><img src="assets/readme/primary-visual-localization-preview.zh-Hant.png" alt="船內海報、巡航車車載手冊、手持資料夾板與船內便籤繁體視覺預覽" width="100%"></p>
+
+### 環境、工具與廢料包裝
+
+<p><img src="assets/readme/localized-assets-showcase.zh-TW.png" alt="歡迎地墊、衛生紙、土製閃光彈、氣喇叭、TZP、噴漆罐、台灣停車標誌與讓行標誌等多種廢料模型包裝繁體成品" width="100%"></p>
+
+### 員工徽章
+
+<p><img src="assets/readme/player-badges-localization-preview.zh-Hant.png" alt="VIP 員工與五檔繁體員工等級徽章" width="100%"></p>
+
+### 配電箱
+
+<p><img src="assets/readme/powerbox-localization-preview.zh-Hant.png" alt="配電箱完整繁體中文 UV 貼圖預覽" width="100%"></p>
+
+### 核心裝置警示
+
+<p><img src="assets/readme/radiation-warning-preview.zh-Hant.svg" alt="核心裝置拔出後的繁體中文輻射警告與四幀故障效果" width="100%"></p>
+
+### 設施門
+
+<p><img src="assets/readme/facility-doors-localization-preview.zh-Hant.png" alt="消防出口與礦坑設施門繁體貼圖預覽" width="100%"></p>
+
+### 公司音訊中文字幕
+
+<p><img src="assets/readme/chinese-subtitles-preview.zh-Hant.jpg" alt="飛船廣播、電視節目與公司櫃台語音的繁體中文字幕預覽" width="100%"></p>
+
+<details>
+<summary><strong>檢視完整中文字幕涵蓋內容</strong></summary>
+
+#### 飛船廣播
+
+##### 首次入職廣播
+
+觸發方式：開始新存檔或首次進入飛船並播放公司入職廣播。
+
+> [公司提示音]<br>
+> 歡迎來到上班第一天！<br>
+> 這是配發給你們的自動駕駛飛船<br>
+> 合約期間，你們將在這裡用餐和休息<br>
+> [高速播放的模糊語音]<br>
+> 請把這裡當作自己的家<br>
+> 要完成入職流程<br>
+> 請查看操作手冊<br>
+> 並登入飛船上的電腦終端<br>
+> 我們相信，你會成為公司的寶貴資產<br>
+> 寶貴……公司的寶貴資產……<br>
+> 資產……寶貴……寶貴……公司的寶貴資產……<br>
+> 寶貴……資……資產……
+
+##### 零天期限警告
+
+觸發方式：利潤指標剩餘時間歸零後，飛船廣播提醒前往公司大樓。
+
+> [公司提示音]<br>
+> 請立即前往公司大樓<br>
+> 出售廢料和其他物品<br>
+> 距離完成利潤指標的期限只剩零天<br>
+> 你可以透過終端<br>
+> 讓自動駕駛系統前往公司大樓
+
+##### 解僱與懲戒廣播
+
+觸發方式：未完成利潤指標，觸發解僱及飛船懲戒流程。
+
+> 由於你們未能完成利潤指標<br>
+> 工作表現被評定為低於標準<br>
+> 歡迎進入公司的懲戒流程
+
+#### 電視節目
+
+##### 抱臉跳蚤安全提示
+
+觸發方式：購買並打開電視，隨機播放對應的公司安全節目。
+
+> 如果某個實體接觸了船員<br>
+> 請不要立即採取自衛措施<br>
+> 請先詢問該船員以下問題：<br>
+> 「這個實體有攻擊性嗎？」<br>
+> 「你受傷了嗎？」<br>
+> 「你需要幫忙嗎？」<br>
+> 如果這些問題的答案都是「是」<br>
+> 再開始採取自衛措施<br>
+> 如果船員感到緊張<br>
+> 可以問一句：「今天過得怎麼樣？」<br>
+> 感謝配合，祝你旅途愉快！
+
+#### 公司櫃檯麥克風
+
+觸發方式：在公司大樓櫃檯售賣廢料後，老闆透過麥克風隨機播放評價語音。
+
+- 你們的工作讓公司十分滿意
+- 我們重視你們的投入
+- 你們的辛勤工作對公司極具價值
+- 你們誠實的工作對公司極具價值
+- 你們是真正的專業人士
+- 我們需要你們…… [訊號故障]
+- [失真的喊聲]
+- 公司必須保持滿意……公司必…… [訊號中斷]
+- 這面牆無法困住…… [訊號故障]
+- 讓我們的投資者滿意
+
+</details>
+
+## 中文指令
+
+<details>
+<summary><strong>中文指令</strong></summary>
+
+終端機支援繁體中文、簡體中文、完整拼音與拼音首字母，預設啟用。輸入 `中文幫助` 或 `zhhelp` 即可查看分類詞表與更多用法。
+
+| 想做什麼 | 輸入範例（任選一種） |
+|:--|:--|
+| 查看商店 | `商店` / `shangdian` |
+| 購買兩支手電筒 | `購買 手電筒 2` / `goumai shoudiantong 2` / `2 sd` / `sd 2` |
+| 確認或取消訂單 | `確認` / `qr`；`取消` / `qx` |
+| 切換監控目標 | `切換` / `qh` |
+| 使用訊號翻譯器發報 | `發送 內容` / `fasong 內容` / `fs 內容` |
+| 查看儲藏室或購買設施 | 直接輸入名稱，如 `儲藏室` / `揚聲喇叭` / `yslb` |
+
+指令、物品與數量之間留一個空格，拼音不加聲調。原版英文指令照常使用；若需關閉中文輸入，可在 LethalConfig 的「02 終端輸入」調整。
+
+</details>
+
+## 自訂字型與地區切換
+
+<details>
+<summary><strong>自訂字型與地區切換</strong></summary>
+
+- **地區切換**：在大廳主選單右上角點擊地區方塊按鈕，選擇「中國台灣」即可即時切換繁體文字與標準繁體字型（`NotoSansTC-VF.ttf`，並內建簡體伴生回退避免聊天室出現方塊字；僅限主選單切換，無需重啟遊戲）。
+- **自訂字型**：
+  1. 準備一份支援繁體中文的 `.ttf`、`.otf` 或 `.ttc` 字型，放入以下資料夾：
+
+     ```text
+     BepInEx/plugins/Aueser-LC_Chinese_Project/V81TestChn/fonts/
+     ```
+
+  2. 在遊戲內開啟 LethalConfig，進入「01 常用與外觀 → 中文字體」。
+  3. 於 `ChineseFont` 選擇新字型並套用，即可即時切換。
+
+</details>
+
+## 語音轉文字
+
+<details>
+<summary><strong>語音轉文字</strong></summary>
+
+採用 Paraformer-small INT8 離線模型，支援**中文與英語**。主漢化包預設不附帶語音模型，可在主選單首次彈窗、右上角下拉選單底部「安裝語音包」按鈕或 LethalConfig「03 語音轉文字」按需下載安裝（完成後重啟遊戲生效），亦可隨時一鍵移除釋放空間。
+
+按數字鍵盤 `+` 鍵，或同時按住 `Shift` 與 `=` 鍵開始／結束錄音，錄音期間可正常操作遊戲。
+
+</details>
+
+## 安裝與設定
+
+<p><img src="assets/readme/install-guide.zh-TW.svg" alt="安裝引導：安裝 BepInExPack、安裝本模組、啟動遊戲" width="100%"></p>
+
+在 r2modman 或 Thunderstore Mod Manager 點擊 **Install with Mod Manager**；`BepInExPack` 會作為相依項目自動安裝。手動安裝請將發佈包中的 `BepInEx` 資料夾合併到遊戲或 profile 根目錄，設定檔位於：
+
+```text
+BepInEx/config/Aueser.LCChineseProject.cfg
+```
+
+## 問題回報與授權
+
+遇到漏譯、誤譯或排版問題，請前往 [GitHub Issues](https://github.com/Auuueser/LC-Chinese-Project/issues) 並附上截圖、模組清單與 `BepInEx/LogOutput.log`。
+
+本專案採用 [MIT License](https://github.com/Auuueser/LC-Chinese-Project/blob/main/LICENSE)。字型與第三方資源歸屬見 `THIRD_PARTY_LICENSES.md`。
+
+</details>

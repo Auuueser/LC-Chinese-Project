@@ -37,7 +37,7 @@ internal static class AlertTextureReplacementService
     private const string RelaySceneName = "SampleSceneRelay";
     private const string SystemOnlineLocalizedText = "\u7cfb\u7edf\u5728\u7ebf";
     private const string EnteringAtmosphereLocalizedText = "\u6b63\u5728\u8fdb\u5165\u5927\u6c14\u5c42...";
-    private const string HazardLevelLocalizedText = "\u98ce\u9669\u7ea7\u522b\uff1a";
+    private const string HazardLevelLocalizedText = "\u5371\u9669\u7b49\u7ea7\uff1a";
     private const string LifeSupportOfflineLocalizedText = "[\u751f\u547d\u7ef4\u6301\uff1a\u79bb\u7ebf]";
     private static Coroutine? _systemOnlineWatcher;
     private static Coroutine? _fixedSceneLabelWatcher;
@@ -52,10 +52,10 @@ internal static class AlertTextureReplacementService
         ["PERFORMANCE REPORT"] = "\u7ee9\u6548\u62a5\u544a",
         ["EMPLOYEE RANK"] = "\u5458\u5de5\u7b49\u7ea7",
         ["Fines"] = "\u7f5a\u6b3e",
-        ["(Dead)"] = "\uff08\u6b7b\u4ea1\uff09",
+        ["(Dead)"] = "\uff08\u5df2\u6b7b\u4ea1\uff09",
         ["Deceased"] = "\u6b7b\u4ea1",
         ["[LIFE SUPPORT: OFFLINE]"] = LifeSupportOfflineLocalizedText,
-        ["You will keep your employee rank. Your ship and credits will be reset."] = "\u4f60\u7684\u5458\u5de5\u7b49\u7ea7\u5c06\u88ab\u4fdd\u7559\uff0c\u4f46\u98de\u8239\u548c\u70b9\u6570\u5c06\u88ab\u91cd\u7f6e\u3002"
+        ["You will keep your employee rank. Your ship and credits will be reset."] = "\u4f60\u7684\u5458\u5de5\u7b49\u7ea7\u5c06\u88ab\u4fdd\u7559\uff0c\u4f46\u98de\u8239\u548c\u4f59\u989d\u5c06\u88ab\u91cd\u7f6e\u3002"
     };
     public static void Initialize(string pluginDir)
     {
@@ -514,18 +514,24 @@ internal static class AlertTextureReplacementService
             return;
         }
 
+        var isLifeSupportOffline = string.Equals(localized, LifeSupportOfflineLocalizedText, StringComparison.Ordinal);
+        if (LocaleService.IsTraditionalChinese)
+        {
+            localized = TraditionalChineseOutputAdapter.ConvertForActiveLocale(localized);
+        }
+
         if (!string.Equals(text.text, localized, StringComparison.Ordinal))
         {
             text.text = localized;
         }
 
         FontFallbackService.ApplyFallback(text, localized);
-        ApplyLifeSupportOfflineTypography(text, localized);
+        ApplyLifeSupportOfflineTypography(text, localized, isLifeSupportOffline);
     }
 
-    private static void ApplyLifeSupportOfflineTypography(TMP_Text text, string localized)
+    private static void ApplyLifeSupportOfflineTypography(TMP_Text text, string localized, bool isLifeSupportOffline = false)
     {
-        if (!string.Equals(localized, LifeSupportOfflineLocalizedText, StringComparison.Ordinal))
+        if (!isLifeSupportOffline && !string.Equals(localized, LifeSupportOfflineLocalizedText, StringComparison.Ordinal))
         {
             return;
         }
@@ -664,9 +670,14 @@ internal static class AlertTextureReplacementService
         var trimmed = text.Trim();
         return string.Equals(trimmed, "HAZARD LEVEL:", StringComparison.OrdinalIgnoreCase) ||
                string.Equals(trimmed, HazardLevelLocalizedText, StringComparison.Ordinal) ||
+               string.Equals(trimmed, "\u98ce\u9669\u7ea7\u522b\uff1a", StringComparison.Ordinal) ||
                string.Equals(trimmed, "\u98ce\u9669\u7ea7\u522b:", StringComparison.Ordinal) ||
                string.Equals(trimmed, "\u5371\u9669\u7b49\u7ea7\uff1a", StringComparison.Ordinal) ||
-               string.Equals(trimmed, "\u5371\u9669\u7b49\u7ea7:", StringComparison.Ordinal);
+               string.Equals(trimmed, "\u5371\u9669\u7b49\u7ea7:", StringComparison.Ordinal) ||
+               string.Equals(trimmed, "\u5371\u96aa\u7b49\u7d1a\uff1a", StringComparison.Ordinal) ||
+               string.Equals(trimmed, "\u5371\u96aa\u7b49\u7d1a:", StringComparison.Ordinal) ||
+               string.Equals(trimmed, "\u98a8\u96aa\u7d1a\u5225\uff1a", StringComparison.Ordinal) ||
+               string.Equals(trimmed, "\u98a8\u96aa\u7d1a\u5225:", StringComparison.Ordinal);
     }
 
     private static string ResolveLocalizedText(string? current, string fallback)

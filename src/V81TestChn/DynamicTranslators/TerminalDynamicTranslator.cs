@@ -26,6 +26,8 @@ internal static partial class TranslationService
                    trimmed.IndexOf(" OFF!", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                    trimmed.IndexOf(" UP!", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                    trimmed.EndsWith(" purchased vehicle on route.", System.StringComparison.OrdinalIgnoreCase) ||
+                   trimmed.EndsWith(" purchased vehicles on route.", System.StringComparison.OrdinalIgnoreCase) ||
+                   trimmed.EndsWith(" purchased item on route.", System.StringComparison.OrdinalIgnoreCase) ||
                    trimmed.EndsWith(" purchased items on route.", System.StringComparison.OrdinalIgnoreCase) ||
                    trimmed.StartsWith("You can't afford ", System.StringComparison.OrdinalIgnoreCase) ||
                    trimmed.StartsWith("You need at least ", System.StringComparison.OrdinalIgnoreCase) ||
@@ -47,7 +49,8 @@ internal static partial class TranslationService
                 return false;
             }
 
-            return TranslateOrderRequest(source, out translated) ||
+            return TryTranslateTerminalMoney(source, out translated) ||
+                   TranslateOrderRequest(source, out translated) ||
                    TranslateOrderedItemConfirmation(source, out translated) ||
                    TranslateTerminalStatus(source, out translated) ||
                    TranslateCompanyBuyingStatus(source, out translated) ||
@@ -102,22 +105,22 @@ internal static partial class TranslationService
             {
                 var item = BuildTerminalLocalizedItemName(saleMatch.Groups["item"].Value.Trim());
                 var direction = saleMatch.Groups["direction"].Value.Equals("OFF", System.StringComparison.OrdinalIgnoreCase)
-                    ? "\u5df2\u964d\u4ef7"
-                    : "\u5df2\u6da8\u4ef7";
-                translated = $"{item} ${saleMatch.Groups["price"].Value}\uff08{saleMatch.Groups["amount"].Value.Trim()} {direction}\uff01\uff09";
+                    ? "\u964d\u4ef7"
+                    : "\u6da8\u4ef7";
+                translated = $"{item} ${saleMatch.Groups["price"].Value}\uff08{direction} {saleMatch.Groups["amount"].Value.Trim()}\uff01\uff09";
                 return true;
             }
 
             var purchasedMatch = SafeRegexMatch(
                 trimmed,
-                @"^(?<name>[^\r\n]+?)\s+purchased\s+(?<kind>vehicle|items)\s+on\s+route\.$",
+                @"^(?<count>\d+)\s+purchased\s+(?<kind>vehicles?|items?)\s+on\s+route\.$",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (purchasedMatch.Success)
             {
-                var name = purchasedMatch.Groups["name"].Value.Trim();
-                translated = purchasedMatch.Groups["kind"].Value.Equals("vehicle", System.StringComparison.OrdinalIgnoreCase)
-                    ? $"{name} \u7684\u8f7d\u5177\u6b63\u5728\u914d\u9001\u3002"
-                    : $"{name} \u7684\u5df2\u8d2d\u7269\u54c1\u6b63\u5728\u914d\u9001\u3002";
+                var count = purchasedMatch.Groups["count"].Value;
+                translated = purchasedMatch.Groups["kind"].Value.StartsWith("vehicle", System.StringComparison.OrdinalIgnoreCase)
+                    ? $"\u6709 {count} \u8f86\u5df2\u8d2d\u8f7d\u5177\u6b63\u5728\u914d\u9001\u3002"
+                    : $"\u6709 {count} \u4ef6\u5df2\u8d2d\u7269\u54c1\u6b63\u5728\u914d\u9001\u3002";
                 return true;
             }
 
@@ -183,7 +186,7 @@ internal static partial class TranslationService
             var trimmed = source.Trim();
             if (trimmed.Equals("BG IG, A System-Act Ally", System.StringComparison.OrdinalIgnoreCase))
             {
-                translated = "BG IG，System-Act 助手";
+                translated = "BG IG，System-Act 盟友";
                 return true;
             }
 
@@ -299,7 +302,7 @@ internal static partial class TranslationService
                 RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
             if (routeMatch.Success)
             {
-                translated = $"\u516c\u53f8\u5f53\u524d\u6536\u8d2d\u6bd4\u4f8b\u4e3a {routeMatch.Groups["percent"].Value.Trim()}\u3002\u662f\u5426\u5c06\u81ea\u52a8\u9a7e\u9a76\u822a\u7ebf\u8bbe\u4e3a\u516c\u53f8\u5927\u697c\uff1f\n\u8bf7\u8f93\u5165 CONFIRM \u6216 DENY\u3002";
+                translated = $"\u516c\u53f8\u5f53\u524d\u6536\u8d2d\u4ef7\u4e3a {routeMatch.Groups["percent"].Value.Trim()}\u3002\u662f\u5426\u5c06\u81ea\u52a8\u9a7e\u9a76\u822a\u7ebf\u8bbe\u4e3a\u516c\u53f8\u5927\u697c\uff1f\n\u8bf7\u8f93\u5165 CONFIRM \u6216 DENY\u3002";
                 return true;
             }
 
@@ -312,7 +315,7 @@ internal static partial class TranslationService
                 return false;
             }
 
-            translated = $"\u516c\u53f8\u5f53\u524d\u6536\u8d2d\u6bd4\u4f8b\u4e3a {standaloneMatch.Groups["percent"].Value.Trim()}\u3002";
+            translated = $"\u516c\u53f8\u5f53\u524d\u6536\u8d2d\u4ef7\u4e3a {standaloneMatch.Groups["percent"].Value.Trim()}\u3002";
             return true;
         }
 
@@ -323,37 +326,43 @@ internal static partial class TranslationService
 
             var fullOrderMatch = SafeRegexMatch(
                 normalized,
-                @"^You have requested to order (?<item>.+?)\.\s*(?<warranty>You have a free warranty!\s*)?(?:(?:Total cost(?: of items?)?|商品总价)\s*:?\s*(?<cost>.+?)\.)\s*Please CONFIRM or DENY\.?\s*$",
+                @"^You have requested to order (?<item>[^.\r\n]+?)\.(?:\s*Amount:\s*(?<amount>\d+)\.)?\s*(?<warranty>You have a free warranty!\s*)?(?:(?:Total cost(?: of items?)?|商品总价)\s*:?\s*(?<cost>.+?)\.)\s*Please CONFIRM or DENY\.?\s*$",
                 RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
             if (fullOrderMatch.Success)
             {
-                var item = BuildTerminalLocalizedItemName(fullOrderMatch.Groups["item"].Value);
+                var item = BuildTerminalLocalizedItemName(ToSingularTerminalItem(fullOrderMatch.Groups["item"].Value));
+                var amount = fullOrderMatch.Groups["amount"].Success
+                    ? $"\u6570\u91cf\uff1a{fullOrderMatch.Groups["amount"].Value}\u3002"
+                    : string.Empty;
                 var warranty = fullOrderMatch.Groups["warranty"].Success ? "\n\u4f60\u4eab\u6709\u514d\u8d39\u4fdd\u4fee\uff01" : string.Empty;
                 var cost = NormalizeTransactionCost(fullOrderMatch.Groups["cost"].Value);
-                translated = $"\n\n\u4f60\u5df2\u8bf7\u6c42\u8ba2\u8d2d {item}\u3002{warranty}\n\u5546\u54c1\u603b\u4ef7\uff1a{cost}\u3002\n\n\u8bf7\u8f93\u5165 CONFIRM \u6216 DENY\u3002\n\n";
+                translated = $"\n\n你已请求订购 {item}。{amount}{warranty}\n总价：{cost}。\n\n请输入 CONFIRM 或 DENY。\n\n";
                 return true;
             }
 
             var localizedFullOrderMatch = SafeRegexMatch(
                 normalized,
-                @"^(?:\u60a8|\u4f60)\s*(?:\u5df2)?\u8bf7\u6c42\u8ba2\u8d2d\s*(?<item>.+?)[\u3002.]\s*(?<warranty>\u4f60\u4eab\u6709\u514d\u8d39\u4fdd\u4fee\uff01\s*)?(?:\u5546\u54c1\u603b\u4ef7|\u7269\u54c1\u603b\u4ef7|\u5355\u4ef6\u603b\u4ef7)\s*[:\uff1a.\s]*(?<cost>\$?\s*[+-]?\d+(?:\.\d+)?)(?:[\s:：.。]*)\s*\u8bf7\u8f93\u5165\s+CONFIRM\s+\u6216\s+DENY[\u3002.]?\s*$",
+                @"^(?:您|你)\s*(?:已)?请求订购\s*(?<item>[^。.\r\n]+?)[。.](?:\s*数量\s*[:：]\s*(?<amount>\d+)[。.]?)?\s*(?<warranty>你享有免费保修！\s*)?(?:商品总价|物品总价|单件总价|总价)\s*[:：.\s]*(?<cost>\$?\s*[+-]?\d+(?:\.\d+)?)(?:[\s:：.。]*)\s*请输入\s+CONFIRM\s+或\s+DENY[。.]?\s*$",
                 RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
             if (localizedFullOrderMatch.Success)
             {
-                var item = BuildTerminalLocalizedItemName(localizedFullOrderMatch.Groups["item"].Value);
-                var warranty = localizedFullOrderMatch.Groups["warranty"].Success ? "\n\u4f60\u4eab\u6709\u514d\u8d39\u4fdd\u4fee\uff01" : string.Empty;
+                var item = BuildTerminalLocalizedItemName(ToSingularTerminalItem(localizedFullOrderMatch.Groups["item"].Value));
+                var amount = localizedFullOrderMatch.Groups["amount"].Success
+                    ? $"数量：{localizedFullOrderMatch.Groups["amount"].Value}。"
+                    : string.Empty;
+                var warranty = localizedFullOrderMatch.Groups["warranty"].Success ? "\n你享有免费保修！" : string.Empty;
                 var cost = NormalizeTransactionCost(localizedFullOrderMatch.Groups["cost"].Value);
-                translated = $"\n\n\u4f60\u5df2\u8bf7\u6c42\u8ba2\u8d2d {item}\u3002{warranty}\n\u5546\u54c1\u603b\u4ef7\uff1a{cost}\u3002\n\n\u8bf7\u8f93\u5165 CONFIRM \u6216 DENY\u3002\n\n";
+                translated = $"\n\n你已请求订购 {item}。{amount}{warranty}\n总价：{cost}。\n\n请输入 CONFIRM 或 DENY。\n\n";
                 return true;
             }
 
             var warrantyCostMatch = SafeRegexMatch(
                 normalized,
-                @"^You have a free warranty!\s+(?:(?:Total cost(?: of items?)?|商品总价)\s*:?\s*(?<cost>.+?)\.)\s*$",
+                @"^You have a free warranty!\s+(?:(?:Total cost(?: of items?)?|商品总价|总价)\s*:?\s*(?<cost>.+?)\.)\s*$",
                 RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
             if (warrantyCostMatch.Success)
             {
-                translated = $"\u4f60\u4eab\u6709\u514d\u8d39\u4fdd\u4fee\uff01\n\u5546\u54c1\u603b\u4ef7\uff1a{NormalizeTransactionCost(warrantyCostMatch.Groups["cost"].Value)}\u3002";
+                translated = $"你享有免费保修！\n总价：{NormalizeTransactionCost(warrantyCostMatch.Groups["cost"].Value)}。";
                 return true;
             }
 
@@ -385,11 +394,11 @@ internal static partial class TranslationService
 
             var totalCostMatch = SafeRegexMatch(
                 normalized,
-                @"^(?:Total cost(?: of items?)?|商品总价)\s*:?\s*(?<cost>.+?)\.?\s*$",
-                RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
+                @"^(?:Total cost(?: of items?)?|商品总价|总价)(?:[ \t]*[:：][ \t]*|[ \t]+|(?=\$|[+-]?\d|\[totalCost\]))(?<cost>[^\s:：.。][^\r\n]*?)[.。]?$",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (totalCostMatch.Success)
             {
-                translated = $"\u5546\u54c1\u603b\u4ef7\uff1a{NormalizeTransactionCost(totalCostMatch.Groups["cost"].Value)}\u3002";
+                translated = $"总价：{NormalizeTransactionCost(totalCostMatch.Groups["cost"].Value)}。";
                 return true;
             }
 
@@ -480,35 +489,35 @@ internal static partial class TranslationService
             translated = ReplaceIgnoreCase(
                 translated,
                 "Press [B] to rearrange objects in your ship and [V] to confirm.",
-                "\u6309 [B] \u5728\u98de\u8239\u5185\u6574\u7406\u7269\u54c1\uff0c\u6309 [V] \u786e\u8ba4\u3002");
+                "按 [B] 调整飞船内物品位置，按 [V] 确认。");
             translated = ReplaceIgnoreCase(
                 translated,
                 "Press [B] to rearrange fish in your ship and [V] to confirm.",
-                "\u6309 [B] \u5728\u98de\u8239\u5185\u6574\u7406\u91d1\u9c7c\uff0c\u6309 [V] \u786e\u8ba4\u3002");
+                "按 [B] 调整飞船里的金鱼位置，按 [V] 确认。");
             translated = ReplaceIgnoreCase(
                 translated,
                 "Press the button to activate the teleporter. It will teleport whoever is currently being monitored on the ship's radar. You will not be able to keep any of your held items through the teleport. It takes about 10 seconds to recharge.",
-                "\u6309\u4e0b\u6309\u94ae\u5373\u53ef\u542f\u52a8\u4f20\u9001\u5668\u3002\u5b83\u4f1a\u4f20\u9001\u5f53\u524d\u5728\u98de\u8239\u96f7\u8fbe\u76d1\u89c6\u4e2d\u7684\u76ee\u6807\u3002\u4f20\u9001\u8fc7\u7a0b\u4e2d\u5c06\u65e0\u6cd5\u4fdd\u7559\u624b\u6301\u7269\u54c1\u3002\u51b7\u5374\u65f6\u95f4\u7ea6 10 \u79d2\u3002");
+                "按下按钮即可启动传送器。它会传送当前在飞船雷达监视中的目标。传送过程中将无法保留手持物品。冷却时间约 10 秒。");
             translated = ReplaceIgnoreCase(
                 translated,
                 "Press the button and step onto the inverse teleporter while it activates.",
-                "\u542f\u52a8\u65f6\u6309\u4e0b\u6309\u94ae\u5e76\u8e0f\u4e0a\u9006\u5411\u4f20\u9001\u5668\u3002");
+                "按下按钮，并在反向传送器启动时站上去。");
             translated = ReplaceIgnoreCase(
                 translated,
                 "Use the light switch to enable cozy lights.",
-                "\u4f7f\u7528\u706f\u5149\u5f00\u5173\u542f\u7528\u6e29\u99a8\u706f\u4e32\u3002");
+                "使用灯光开关即可开启暖光灯串。");
             translated = ReplaceIgnoreCase(
                 translated,
                 "Use the light switch to enable the disco.",
-                "\u4f7f\u7528\u706f\u5149\u5f00\u5173\u542f\u7528\u8fea\u65af\u79d1\u7403\u3002");
+                "使用灯光开关即可开启迪斯科球。");
             translated = ReplaceIgnoreCase(
                 translated,
                 "Your electric chair can be activated by any powerful source of voltage!",
-                "\u7535\u6905\u53ef\u7531\u4efb\u4f55\u5f3a\u5927\u7535\u538b\u6e90\u6fc0\u6d3b\uff01");
+                "你的电椅可由任何强大电压源激活！");
             translated = ReplaceIgnoreCase(
                 translated,
                 "Hold the cord to activate the loud horn.",
-                "\u62c9\u4f4f\u7ef3\u7d22\u5373\u53ef\u542f\u52a8\u626c\u58f0\u5587\u53ed\u3002");
+                "拉住绳索即可鸣响扬声喇叭。");
             translated = TranslateSignalTransmitterInstructions(translated, out var signalTranslated)
                 ? signalTranslated
                 : translated;
@@ -520,7 +529,7 @@ internal static partial class TranslationService
             translated = SafeRegexReplace(
                 SignalTransmitterInstructionsRegex,
                 source,
-                "\u4fe1\u53f7\u53d1\u5c04\u5668\u53ef\u901a\u8fc7 \"transmit\" \u547d\u4ee4\u6fc0\u6d3b\uff0c\u540e\u63a5\u4e0d\u8d85\u8fc7 10 \u4e2a\u5b57\u7b26\u7684\u6d88\u606f\u3002");
+                "\u4fe1\u53f7\u7ffb\u8bd1\u5668\u53ef\u901a\u8fc7 \"transmit\" \u547d\u4ee4\u6fc0\u6d3b\uff0c\u540e\u63a5\u4e0d\u8d85\u8fc7 10 \u4e2a\u5b57\u7b26\u7684\u6d88\u606f\u3002");
             return !string.Equals(translated, source, System.StringComparison.Ordinal);
         }
     }

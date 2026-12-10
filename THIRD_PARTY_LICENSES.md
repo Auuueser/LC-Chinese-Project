@@ -8,10 +8,11 @@ The runtime package includes the original font and generated TextMeshPro fallbac
 
 ```text
 fonts/NotoSansSC-VF.ttf
+fonts/NotoSansTC-VF.ttf
 fonts/zh-cn-tmp-font
 ```
 
-The original TTF is loaded dynamically at runtime to avoid Unity AssetBundle version coupling. The generated AssetBundle remains only as a final compatibility fallback. These assets provide Simplified Chinese glyph coverage in TextMeshPro UI and are not distributed as standalone font products.
+The original TTF fonts are loaded dynamically at runtime to avoid Unity AssetBundle version coupling. The generated AssetBundle remains only as a final compatibility fallback. These assets provide Simplified and Traditional Chinese glyph coverage in TextMeshPro UI and are not distributed as standalone font products.
 
 ### Noto Sans CJK SC
 
@@ -20,6 +21,14 @@ The original TTF is loaded dynamically at runtime to avoid Unity AssetBundle ver
 - License: SIL Open Font License 1.1
 - Source: https://github.com/notofonts/noto-cjk
 - Notes: The package includes `NotoSansSC-VF.ttf` (SHA-256 `763146584CF0710223441356B4395E279021B0806C196614377A7A0174AE074A`) and a fallback bundle generated from it. The full OFL text is included at `fonts/OFL-1.1.txt`.
+
+### Noto Sans CJK TC
+
+- Project: Noto Fonts / Noto Sans CJK
+- Publisher: Google / Noto project
+- License: SIL Open Font License 1.1
+- Source: https://github.com/notofonts/noto-cjk
+- Notes: The package includes `NotoSansTC-VF.ttf` (SHA-256 `AC091CC8CD19E848202AFC8FE6D3809B4526C8FDBDB4BE82DA20C4F785949591`) for Traditional Chinese (`zh-TW`, `zh-HK`, `zh-MO`) glyph coverage in TextMeshPro UI and localized Traditional Chinese texture generation. The full OFL text is included at `fonts/OFL-1.1.txt`.
 
 ### Source Han Sans SC / 思源黑体 SC
 
@@ -48,13 +57,26 @@ The original TTF is loaded dynamically at runtime to avoid Unity AssetBundle ver
 
 ## Generated Texture Assets
 
-The runtime package includes project-owned PNG UI textures under:
+The runtime package includes project-owned localized UI and prop textures (PNG images alongside precompressed `.bc3` and `.dxt1patch` textures), packaged at runtime under `BepInEx/plugins/V81TestChn/textures/` from the following source-repository directories:
 
 ```text
 assets/textures/zh-CN/Texture
+assets/textures/zh-Hant/Texture
+assets/textures/zh-TW/Texture
+assets/textures/zh-HK/Texture
 ```
 
-These localized textures are project-owned assets created from original drawing instructions and Chinese UI wording. Noto Sans SC is used for glyph rasterization; the full OFL text is included at `fonts/OFL-1.1.txt`.
+These localized textures are project-owned assets created from original drawing instructions and Chinese UI wording. Noto Sans SC and Noto Sans TC are used for glyph rasterization; the full OFL text is included at `fonts/OFL-1.1.txt`.
+
+## Traditional Chinese Conversion Dictionaries
+
+### OpenCC (Open Chinese Convert)
+
+- Project: OpenCC
+- Publisher: BYVoid / OpenCC contributors
+- License: Apache License 2.0
+- Source: https://github.com/BYVoid/OpenCC
+- Notes: Official OpenCC conversion dictionaries (`STCharacters`, `STPhrases`, `TWPhrases`, `TWVariantsPhrases`, `TWVariants`, `HKPhrases`, `HKVariantsPhrases`, `HKVariants`) are compiled into `translations-source/locales/sc2tc-tables.json` and used offline by `scripts/export-traditional-locales.py` to generate the Traditional Chinese runtime JSONs and compact runtime adaptation tables (`translations-clean/locale-rules.zh-{TW,HK,MO}.json`). The full Apache License 2.0 text is included at `licenses/Apache-2.0.txt`.
 
 ## Distribution Checklist
 
@@ -70,4 +92,4 @@ These localized textures are project-owned assets created from original drawing 
 - Paraformer-small INT8 (2024-03-09): Alibaba Group's [Chinese Paraformer model](https://modelscope.cn/models/damo/speech_paraformer_asr_nat-zh-cn-16k-common-vocab8358-tensorflow1/summary), converted to ONNX INT8 by [crazyant](https://modelscope.cn/models/crazyant/speech_paraformer_asr_nat-zh-cn-16k-common-vocab8358-onnx/summary) and distributed with sherpa-onnx metadata by [k2-fsa](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-paraformer/paraformer-models.html). The original model is listed under Apache 2.0; full terms: `licenses/Paraformer-MODEL-LICENSE.txt`. Archive attribution, model name, source chain and SHA-256 hashes are preserved in `source-manifest.json` and `licenses/Paraformer-README.md`.
 - ONNX Runtime 1.28.2: Microsoft, MIT. Supplied as an unmodified, separate `onnxruntime.dll` from sherpa-onnx's Windows x64 runtime package. Full text and third-party notices: `licenses/onnxruntime-MIT.txt` and `licenses/onnxruntime-THIRD-PARTY-NOTICES.txt`.
 
-Paths in this section are relative to the package's `BepInEx/plugins/V81TestChn/speech/` directory. r2modman adds its package-name directory below `BepInEx/plugins/`. The two native inference DLLs have no CLR entry and are skipped by BepInEx plugin discovery; inference still runs in a separate process. No speech file uses the `.mm.dll` patch suffix. The native C++ worker, two inference DLLs, model and notices are inventoried with their sizes and SHA-256 values in `files.json`; their pinned upstream sources are recorded in `source-manifest.json`. The complete release package supplies the engine and model directly; no runtime download, extra .NET installation or sign-in is required.
+Paths in this section are relative to the installed `BepInEx/plugins/V81TestChn/speech/` directory. r2modman adds its package-name directory below `BepInEx/plugins/`. The two native inference DLLs have no CLR entry and are skipped by BepInEx plugin discovery; inference still runs in a separate process. No speech file uses the `.mm.dll` patch suffix. The native C++ worker, two inference DLLs, model and notices are inventoried with their sizes and SHA-256 values in `files.json`; their pinned upstream sources are recorded in `source-manifest.json`. The default v3.4.0 main package ships without the speech engine or model and offers an optional on-demand download from the project's pinned GitHub Release (`speech-pack-v1`), while still requiring no extra .NET installation or sign-in (builds made with `-IncludeSpeech` bundle the same verified speech payload directly).

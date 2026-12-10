@@ -20,7 +20,8 @@ internal static class ItemTextureSettings
         Enabled = _entry.Value;
         if (Enabled) InitializeManuals();
         SceneManager.activeSceneChanged += OnSceneChanged;
-        LiveConfigRegistration.RegisterMainMenuBool(_entry);
+        LiveConfigRegistration.RegisterMainMenuBool(_entry, "物品贴图汉化", IsMainMenu,
+            "请返回游戏主菜单修改物品贴图。");
     }
 
     private static void OnSceneChanged(Scene previous, Scene current) => EnterScene(current.name);

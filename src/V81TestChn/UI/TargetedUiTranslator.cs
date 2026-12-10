@@ -47,7 +47,7 @@ internal static class TargetedUiTranslator
     private const float PlanetInfoSummaryMiddleThreshold = 0.68f;
     private const float PlanetInfoSummaryAutoSizeMinScale = 0.84f;
     private const string PlanetRiskTitleObjectName = "HazardLevel";
-    private const string PlanetRiskTitleLocalizedText = "\u98ce\u9669\u7ea7\u522b\uff1a";
+    private const string PlanetRiskTitleLocalizedText = "\u5371\u9669\u7b49\u7ea7\uff1a";
     private const string PlanetRiskValueObjectName = "HazardLevelLetter";
     private const int PlanetRiskMergeLogLimit = 6;
     private const string ChallengeSaveCollectedLabelObjectName = "V81TestChn_ChallengeCollectedLabel";
@@ -126,6 +126,7 @@ internal static class TargetedUiTranslator
             _sceneUnloadSubscribed = false;
         }
 
+        LiveLocaleRefreshService.Shutdown();
         ClearCaches();
     }
 
@@ -170,9 +171,10 @@ internal static class TargetedUiTranslator
 
     private static void OnSceneUnloaded(Scene scene)
     {
-        ClearCaches();
-        CustomLocalizationExtensionService.ClearRuntimeCaches();
-        TextPatches.ClearSceneRuntimeCaches();
+        Plugin.TryCleanup(nameof(LiveLocaleRefreshService), LiveLocaleRefreshService.OnSceneUnloaded);
+        Plugin.TryCleanup(nameof(CustomLocalizationExtensionService), CustomLocalizationExtensionService.ClearRuntimeCaches);
+        // This also clears our own UI caches via ClearHudRuntimeCaches.
+        Plugin.TryCleanup(nameof(TextPatches), TextPatches.ClearSceneRuntimeCaches);
     }
 
     public static (int translated, int seen) TranslateRoot(GameObject? root, string reason)
@@ -213,18 +215,24 @@ internal static class TargetedUiTranslator
         // alone permits one English frame, especially immediately after joining.
         foreach (var text in panel.GetComponentsInChildren<TMP_Text>(true))
         {
+            var source = text.text;
             if (MenuFirstFrameLocalizationService.IsProtectedText(text) ||
-                !TranslationService.TryTranslateFastExact(text.text, out var value) ||
-                string.Equals(text.text, value, StringComparison.Ordinal)) continue;
+                !TranslationService.TryTranslateFastExact(source, out var value) ||
+                string.Equals(source, value, StringComparison.Ordinal)) continue;
+            LiveLocaleRefreshService.CaptureOriginalText(text, source);
             text.text = value;
+            LiveLocaleRefreshService.RecordTranslatedText(text, value);
             FontFallbackService.ApplyFallback(text, value);
         }
         foreach (var text in panel.GetComponentsInChildren<Text>(true))
         {
+            var source = text.text;
             if (MenuFirstFrameLocalizationService.IsProtectedText(text) ||
-                !TranslationService.TryTranslateFastExact(text.text, out var value) ||
-                string.Equals(text.text, value, StringComparison.Ordinal)) continue;
+                !TranslationService.TryTranslateFastExact(source, out var value) ||
+                string.Equals(source, value, StringComparison.Ordinal)) continue;
+            LiveLocaleRefreshService.CaptureOriginalText(text, source);
             text.text = value;
+            LiveLocaleRefreshService.RecordTranslatedText(text, value);
         }
         return TranslateMenuPanelOnce(panel, reason);
     }
@@ -551,9 +559,10 @@ internal static class TargetedUiTranslator
         var isValueText = ReferenceEquals(text, valueText) || IsPlanetRiskValueObject(text);
         var isTitleText = ReferenceEquals(text, title) || IsPlanetRiskTitleObject(text) || IsPlanetRiskTitle(sourceValue);
         var sourceRiskValue = NormalizePlanetRiskValue(sourceValue);
+        var localizedRiskTitle = GetLocalizedPlanetRiskTitleText();
         if (isTitleText && !isValueText && string.IsNullOrWhiteSpace(sourceRiskValue))
         {
-            preparedValue = PlanetRiskTitleLocalizedText;
+            preparedValue = localizedRiskTitle;
             var titleText = title ?? text;
             ApplyPlanetRiskTitlePresentation(titleText);
             FontFallbackService.ApplyFallback(titleText, preparedValue);
@@ -571,7 +580,7 @@ internal static class TargetedUiTranslator
         {
             if (isTitleText && valueText != null)
             {
-                preparedValue = PlanetRiskTitleLocalizedText;
+                preparedValue = localizedRiskTitle;
                 return true;
             }
 
@@ -587,7 +596,7 @@ internal static class TargetedUiTranslator
         if (title != null)
         {
             ApplyPlanetRiskTitlePresentation(title);
-            var combinedText = PlanetRiskTitleLocalizedText + value;
+            var combinedText = localizedRiskTitle + value;
             if (ReferenceEquals(text, title))
             {
                 preparedValue = combinedText;
@@ -947,6 +956,8 @@ internal static class TargetedUiTranslator
                string.Equals(trimmed, "Risk level:", StringComparison.OrdinalIgnoreCase) ||
                trimmed.StartsWith("Risk level:", StringComparison.OrdinalIgnoreCase) ||
                trimmed.StartsWith(PlanetRiskTitleLocalizedText, StringComparison.Ordinal) ||
+               trimmed.StartsWith("\u5371\u96aa\u7b49\u7d1a\uff1a", StringComparison.Ordinal) ||
+               trimmed.StartsWith("\u5371\u96aa\u7b49\u7d1a:", StringComparison.Ordinal) ||
                trimmed.StartsWith("\u98ce\u9669\u7ea7\u522b:", StringComparison.Ordinal) ||
                string.Equals(trimmed, "\u98ce\u9669\u7ea7\u522b\uff1a", StringComparison.Ordinal) ||
                string.Equals(trimmed, "\u98ce\u9669\u7ea7\u522b:", StringComparison.Ordinal) ||
@@ -977,9 +988,16 @@ internal static class TargetedUiTranslator
         title.alignment = TextAlignmentOptions.MidlineLeft;
     }
 
+    private static string GetLocalizedPlanetRiskTitleText()
+    {
+        return LocaleService.IsTraditionalChinese
+            ? TraditionalChineseOutputAdapter.ConvertForActiveLocale(PlanetRiskTitleLocalizedText)
+            : PlanetRiskTitleLocalizedText;
+    }
+
     private static void SetPlanetRiskTitleText(TMP_Text title, string value)
     {
-        var combinedText = PlanetRiskTitleLocalizedText + value;
+        var combinedText = GetLocalizedPlanetRiskTitleText() + value;
         if (!string.Equals(title.text, combinedText, StringComparison.Ordinal))
         {
             _planetRiskTextMutationDepth++;
@@ -998,12 +1016,13 @@ internal static class TargetedUiTranslator
 
     private static void SetPlanetRiskTitleOnlyText(TMP_Text title)
     {
-        if (!string.Equals(title.text, PlanetRiskTitleLocalizedText, StringComparison.Ordinal))
+        var localizedTitle = GetLocalizedPlanetRiskTitleText();
+        if (!string.Equals(title.text, localizedTitle, StringComparison.Ordinal))
         {
             _planetRiskTextMutationDepth++;
             try
             {
-                title.text = PlanetRiskTitleLocalizedText;
+                title.text = localizedTitle;
             }
             finally
             {
@@ -1011,7 +1030,7 @@ internal static class TargetedUiTranslator
             }
         }
 
-        FontFallbackService.ApplyFallback(title, PlanetRiskTitleLocalizedText);
+        FontFallbackService.ApplyFallback(title, localizedTitle);
     }
 
     private static void SetPlanetRiskValueText(TMP_Text valueText, string value)
@@ -1083,6 +1102,8 @@ internal static class TargetedUiTranslator
         foreach (var label in new[]
                  {
                      PlanetRiskTitleLocalizedText,
+                     "\u5371\u96aa\u7b49\u7d1a\uff1a",
+                     "\u5371\u96aa\u7b49\u7d1a:",
                      "\u98ce\u9669\u7ea7\u522b:",
                      "\u5371\u9669\u7b49\u7ea7\uff1a",
                      "\u5371\u9669\u7b49\u7ea7:",
@@ -1532,6 +1553,7 @@ internal static class TargetedUiTranslator
         }
 
         var changed = false;
+        var inPlayerMessage = false;
         var lineStart = 0;
         System.Text.StringBuilder? builder = null;
         while (lineStart <= source.Length)
@@ -1545,7 +1567,11 @@ internal static class TargetedUiTranslator
 
             var lineLength = lineEnd - lineStart;
             var line = lineLength == 0 ? string.Empty : source.Substring(lineStart, lineLength);
-            if (TryTranslateChatLineCached(state, line, out var rewrittenLine) &&
+            inPlayerMessage |= TranslationService.ChatDynamicTranslator.IsPlayerMessage(line);
+            var authored = inPlayerMessage;
+            if (inPlayerMessage && line.TrimEnd().EndsWith("'</color>", StringComparison.OrdinalIgnoreCase))
+                inPlayerMessage = false;
+            if (!authored && TryTranslateChatLineCached(state, line, out var rewrittenLine) &&
                 !string.Equals(line, rewrittenLine, StringComparison.Ordinal))
             {
                 builder ??= new System.Text.StringBuilder(source.Length + 16);
@@ -1587,7 +1613,7 @@ internal static class TargetedUiTranslator
     private static bool TryTranslateChatLineCached(ChatOutputState state, string source, out string translated)
     {
         translated = source;
-        if (string.IsNullOrWhiteSpace(source))
+        if (string.IsNullOrWhiteSpace(source) || TranslationService.ChatDynamicTranslator.IsPlayerMessage(source))
         {
             return false;
         }
@@ -2114,9 +2140,12 @@ internal static class TargetedUiTranslator
             }
 
             totalSeen++;
-            if (TranslationService.TryTranslate(text.text, out var value))
+            var source = text.text;
+            if (TranslationService.TryTranslate(source, out var value))
             {
+                LiveLocaleRefreshService.CaptureOriginalText(text, source);
                 text.text = value;
+                LiveLocaleRefreshService.RecordTranslatedText(text, value);
                 FontFallbackService.ApplyFallback(text, value);
                 translated++;
                 Plugin.ReportTranslationHit();
@@ -2134,9 +2163,12 @@ internal static class TargetedUiTranslator
             }
 
             totalSeen++;
-            if (TranslationService.TryTranslate(text.text, out var value))
+            var source = text.text;
+            if (TranslationService.TryTranslate(source, out var value))
             {
+                LiveLocaleRefreshService.CaptureOriginalText(text, source);
                 text.text = value;
+                LiveLocaleRefreshService.RecordTranslatedText(text, value);
                 translated++;
                 Plugin.ReportTranslationHit();
             }
@@ -2272,10 +2304,21 @@ internal static class TargetedUiTranslator
                 continue;
             }
 
-            var localized = text.text switch
+            var source = text.text;
+            var enabledLocalized = LocaleService.IsTraditionalChinese
+                ? TraditionalChineseOutputAdapter.ConvertForActiveLocale("\u5df2\u542f\u7528")
+                : "\u5df2\u542f\u7528";
+            var disabledLocalized = LocaleService.IsTraditionalChinese
+                ? TraditionalChineseOutputAdapter.ConvertForActiveLocale("\u5df2\u7981\u7528")
+                : "\u5df2\u7981\u7528";
+            var localized = source switch
             {
-                "Enabled" => "\u5df2\u542f\u7528",
-                "Disabled" => "\u5df2\u7981\u7528",
+                "Enabled" => enabledLocalized,
+                "Disabled" => disabledLocalized,
+                "\u5df2\u542f\u7528" => enabledLocalized,
+                "\u5df2\u555f\u7528" => enabledLocalized,
+                "\u5df2\u5553\u7528" => enabledLocalized,
+                "\u5df2\u7981\u7528" => disabledLocalized,
                 _ => null
             };
 
@@ -2285,12 +2328,14 @@ internal static class TargetedUiTranslator
             }
 
             seen++;
-            if (string.Equals(text.text, localized, StringComparison.Ordinal))
+            if (string.Equals(source, localized, StringComparison.Ordinal))
             {
                 continue;
             }
 
+            LiveLocaleRefreshService.CaptureOriginalText(text, source);
             text.text = localized;
+            LiveLocaleRefreshService.RecordTranslatedText(text, localized);
             FontFallbackService.ApplyFallback(text, localized);
             MarkTranslationProcessed(text, localized);
             Plugin.ReportTranslationHit();
@@ -2388,12 +2433,21 @@ internal static class TargetedUiTranslator
     private static bool TryTranslateDebugMenuStateLabel(TMP_Text text, out bool changed)
     {
         changed = false;
-        var localized = text.text switch
+        var source = text.text;
+        var enabledLocalized = LocaleService.IsTraditionalChinese
+            ? TraditionalChineseOutputAdapter.ConvertForActiveLocale("\u5df2\u542f\u7528")
+            : "\u5df2\u542f\u7528";
+        var disabledLocalized = LocaleService.IsTraditionalChinese
+            ? TraditionalChineseOutputAdapter.ConvertForActiveLocale("\u5df2\u7981\u7528")
+            : "\u5df2\u7981\u7528";
+        var localized = source switch
         {
-            "Enabled" => "\u5df2\u542f\u7528",
-            "Disabled" => "\u5df2\u7981\u7528",
-            "\u5df2\u542f\u7528" => "\u5df2\u542f\u7528",
-            "\u5df2\u7981\u7528" => "\u5df2\u7981\u7528",
+            "Enabled" => enabledLocalized,
+            "Disabled" => disabledLocalized,
+            "\u5df2\u542f\u7528" => enabledLocalized,
+            "\u5df2\u555f\u7528" => enabledLocalized,
+            "\u5df2\u5553\u7528" => enabledLocalized,
+            "\u5df2\u7981\u7528" => disabledLocalized,
             _ => null
         };
 
@@ -2402,12 +2456,14 @@ internal static class TargetedUiTranslator
             return false;
         }
 
-        if (string.Equals(text.text, localized, StringComparison.Ordinal))
+        if (string.Equals(source, localized, StringComparison.Ordinal))
         {
             return true;
         }
 
+        LiveLocaleRefreshService.CaptureOriginalText(text, source);
         text.text = localized;
+        LiveLocaleRefreshService.RecordTranslatedText(text, localized);
         FontFallbackService.ApplyFallback(text, localized);
         MarkTranslationProcessed(text, localized);
         Plugin.ReportTranslationHit();
@@ -2429,13 +2485,16 @@ internal static class TargetedUiTranslator
             return;
         }
 
-        if (!TryTranslateFastUiText(text.text, out var translated) ||
-            string.Equals(text.text, translated, StringComparison.Ordinal))
+        var source = text.text;
+        if (!TryTranslateFastUiText(source, out var translated) ||
+            string.Equals(source, translated, StringComparison.Ordinal))
         {
             return;
         }
 
+        LiveLocaleRefreshService.CaptureOriginalText(text, source);
         text.text = translated;
+        LiveLocaleRefreshService.RecordTranslatedText(text, translated);
         FontFallbackService.ApplyFallback(text, translated);
         MarkTranslationProcessed(text, translated);
         Plugin.ReportTranslationHit();
@@ -2443,14 +2502,21 @@ internal static class TargetedUiTranslator
 
     private static void TranslateUiTextOpenFrameFast(Text? text)
     {
-        if (text == null ||
-            !TryTranslateFastUiText(text.text, out var translated) ||
-            string.Equals(text.text, translated, StringComparison.Ordinal))
+        if (text == null)
         {
             return;
         }
 
+        var source = text.text;
+        if (!TryTranslateFastUiText(source, out var translated) ||
+            string.Equals(source, translated, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        LiveLocaleRefreshService.CaptureOriginalText(text, source);
         text.text = translated;
+        LiveLocaleRefreshService.RecordTranslatedText(text, translated);
         MarkTranslationProcessed(text, translated);
         Plugin.ReportTranslationHit();
     }
@@ -2480,14 +2546,21 @@ internal static class TargetedUiTranslator
         for (var i = 0; i < dropdown.options.Count; i++)
         {
             var option = dropdown.options[i];
-            if (option == null ||
-                !TryTranslateFastUiText(option.text, out var translated) ||
-                string.Equals(option.text, translated, StringComparison.Ordinal))
+            if (option == null)
             {
                 continue;
             }
 
+            var source = option.text;
+            if (!TryTranslateFastUiText(source, out var translated) ||
+                string.Equals(source, translated, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            LiveLocaleRefreshService.CaptureDropdownOptionText(dropdown, i, source);
             option.text = translated;
+            LiveLocaleRefreshService.RecordDropdownOptionTranslatedText(dropdown, i, translated);
             changed = true;
             Plugin.ReportTranslationHit();
         }
@@ -2509,14 +2582,21 @@ internal static class TargetedUiTranslator
         for (var i = 0; i < dropdown.options.Count; i++)
         {
             var option = dropdown.options[i];
-            if (option == null ||
-                !TryTranslateFastUiText(option.text, out var translated) ||
-                string.Equals(option.text, translated, StringComparison.Ordinal))
+            if (option == null)
             {
                 continue;
             }
 
+            var source = option.text;
+            if (!TryTranslateFastUiText(source, out var translated) ||
+                string.Equals(source, translated, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            LiveLocaleRefreshService.CaptureDropdownOptionText(dropdown, i, source);
             option.text = translated;
+            LiveLocaleRefreshService.RecordDropdownOptionTranslatedText(dropdown, i, translated);
             changed = true;
             Plugin.ReportTranslationHit();
         }
@@ -2572,11 +2652,14 @@ internal static class TargetedUiTranslator
 
         totalSeen++;
         if (UiTextRoleRegistry.IsProtected(text)) return;
-        var alreadyProcessed = WasTranslationProcessed(text, text.text);
-        if (TranslationService.TryTranslateKnownDynamicTextTargeted(domain, text.text, out var value) &&
-            !string.Equals(text.text, value, StringComparison.Ordinal))
+        var source = text.text;
+        var alreadyProcessed = WasTranslationProcessed(text, source);
+        if (TranslationService.TryTranslateKnownDynamicTextTargeted(domain, source, out var value) &&
+            !string.Equals(source, value, StringComparison.Ordinal))
         {
+            LiveLocaleRefreshService.CaptureOriginalText(text, source);
             text.text = value;
+            LiveLocaleRefreshService.RecordTranslatedText(text, value);
             ApplyTmpStyleRepairs(text, value, $"TargetedUiTranslator.TMP.{domain}");
             translated++;
             Plugin.ReportTranslationHit();
@@ -2636,14 +2719,17 @@ internal static class TargetedUiTranslator
         }
 
         totalSeen++;
-        if (WasTranslationProcessed(text, text.text))
+        var source = text.text;
+        if (WasTranslationProcessed(text, source))
         {
             return;
         }
 
-        if (TryTranslateStaticUiText(text.text, out var value))
+        if (TryTranslateStaticUiText(source, out var value))
         {
+            LiveLocaleRefreshService.CaptureOriginalText(text, source);
             text.text = value;
+            LiveLocaleRefreshService.RecordTranslatedText(text, value);
             ApplyTmpStyleRepairs(text, value, "TargetedUiTranslator.TMP");
             translated++;
             Plugin.ReportTranslationHit();
@@ -2651,9 +2737,9 @@ internal static class TargetedUiTranslator
         }
         else
         {
-            ApplyTmpStyleRepairs(text, text.text, "TargetedUiTranslator.TMP");
-            RuntimeTextCollector.Record(text, text.text);
-            MarkTranslationProcessed(text, text.text);
+            ApplyTmpStyleRepairs(text, source, "TargetedUiTranslator.TMP");
+            RuntimeTextCollector.Record(text, source);
+            MarkTranslationProcessed(text, source);
         }
     }
 
@@ -2666,14 +2752,17 @@ internal static class TargetedUiTranslator
 
         totalSeen++;
         if (UiTextRoleRegistry.IsProtected(text)) return;
-        if (WasTranslationProcessed(text, text.text))
+        var source = text.text;
+        if (WasTranslationProcessed(text, source))
         {
             return;
         }
 
-        if (TryTranslateStaticUiText(text.text, out var value))
+        if (TryTranslateStaticUiText(source, out var value))
         {
+            LiveLocaleRefreshService.CaptureOriginalText(text, source);
             text.text = value;
+            LiveLocaleRefreshService.RecordTranslatedText(text, value);
             ApplyUiStyleRepairs(text, "TargetedUiTranslator.UI.Text", value);
             translated++;
             Plugin.ReportTranslationHit();
@@ -2681,9 +2770,9 @@ internal static class TargetedUiTranslator
         }
         else
         {
-            ApplyUiStyleRepairs(text, "TargetedUiTranslator.UI.Text", text.text);
-            RuntimeTextCollector.Record(text, text.text);
-            MarkTranslationProcessed(text, text.text);
+            ApplyUiStyleRepairs(text, "TargetedUiTranslator.UI.Text", source);
+            RuntimeTextCollector.Record(text, source);
+            MarkTranslationProcessed(text, source);
         }
     }
 
@@ -2851,6 +2940,7 @@ internal static class TargetedUiTranslator
         BoundedCache<int, List<int>> cache, Action refresh, TranslationCounts counts) where T : class
     {
         if (dropdown == null) yield break;
+        var dropdownComponent = dropdown as Component;
         var id = dropdown.GetInstanceID();
         yield return BudgetedMenuOptions.Run(() => dropdown != null, options, SpendMenuComponent,
             (option, index) =>
@@ -2861,7 +2951,9 @@ internal static class TargetedUiTranslator
                     AutomaticTranslationService.TryTranslateOrQueue(source, out translated);
                 if (changed)
                 {
+                    LiveLocaleRefreshService.CaptureDropdownOptionText(dropdownComponent, index, source);
                     write(option, translated);
+                    LiveLocaleRefreshService.RecordDropdownOptionTranslatedText(dropdownComponent, index, translated);
                     counts.Translated++;
                     Plugin.ReportTranslationHit();
                 }
@@ -2887,21 +2979,26 @@ internal static class TargetedUiTranslator
                 continue;
             }
 
-            if (WasDropdownOptionProcessed(TmpDropdownOptionTextCache, dropdownId, i, option.text))
+            var source = option.text;
+            if (WasDropdownOptionProcessed(TmpDropdownOptionTextCache, dropdownId, i, source))
             {
                 continue;
             }
 
-            if (TranslationService.TryTranslate(option.text, out var value))
+            if (TranslationService.TryTranslate(source, out var value))
             {
+                LiveLocaleRefreshService.CaptureDropdownOptionText(dropdown, i, source);
                 option.text = value;
+                LiveLocaleRefreshService.RecordDropdownOptionTranslatedText(dropdown, i, value);
                 translated++;
                 changed = true;
                 Plugin.ReportTranslationHit();
             }
-            else if (AutomaticTranslationService.TryTranslateOrQueue(option.text, out value))
+            else if (AutomaticTranslationService.TryTranslateOrQueue(source, out value))
             {
+                LiveLocaleRefreshService.CaptureDropdownOptionText(dropdown, i, source);
                 option.text = value;
+                LiveLocaleRefreshService.RecordDropdownOptionTranslatedText(dropdown, i, value);
                 translated++;
                 changed = true;
                 Plugin.ReportTranslationHit();
@@ -2933,21 +3030,26 @@ internal static class TargetedUiTranslator
                 continue;
             }
 
-            if (WasDropdownOptionProcessed(DropdownOptionTextCache, dropdownId, i, option.text))
+            var source = option.text;
+            if (WasDropdownOptionProcessed(DropdownOptionTextCache, dropdownId, i, source))
             {
                 continue;
             }
 
-            if (TranslationService.TryTranslate(option.text, out var value))
+            if (TranslationService.TryTranslate(source, out var value))
             {
+                LiveLocaleRefreshService.CaptureDropdownOptionText(dropdown, i, source);
                 option.text = value;
+                LiveLocaleRefreshService.RecordDropdownOptionTranslatedText(dropdown, i, value);
                 translated++;
                 changed = true;
                 Plugin.ReportTranslationHit();
             }
-            else if (AutomaticTranslationService.TryTranslateOrQueue(option.text, out value))
+            else if (AutomaticTranslationService.TryTranslateOrQueue(source, out value))
             {
+                LiveLocaleRefreshService.CaptureDropdownOptionText(dropdown, i, source);
                 option.text = value;
+                LiveLocaleRefreshService.RecordDropdownOptionTranslatedText(dropdown, i, value);
                 translated++;
                 changed = true;
                 Plugin.ReportTranslationHit();

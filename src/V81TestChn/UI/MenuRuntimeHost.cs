@@ -46,6 +46,9 @@ internal static class MenuRuntimeHost
     // One null/active check per rendered frame; no polling of menus or texts.
     private static void EnsureBeforeRender() { if (_driver == null || !_driver.isActiveAndEnabled) Ensure(); }
     private static void SceneLoaded(Scene scene, LoadSceneMode mode) => Ensure();
+    internal static bool IsCurrent(MenuRuntimeDriver driver) =>
+        !_stopped && !Plugin.IsRuntimeShuttingDown && ReferenceEquals(_driver, driver);
+
     internal static void Destroyed(MenuRuntimeDriver driver)
     {
         if (ReferenceEquals(_driver, driver))
@@ -74,8 +77,11 @@ internal sealed class MenuRuntimeDriver : MonoBehaviour
 {
     private void Update()
     {
-        // The plugin component can disappear during startup. Keep input and
-        // cancellation on this surviving main-thread host, with one pump owner.
+        if (!MenuRuntimeHost.IsCurrent(this)) return;
+        LocaleService.ApplyPendingLocaleChange();
+        FontSelectionService.ApplyPendingSelection();
+        SteamPlayerNameService.ApplyPending();
+        SpeechPackManagerService.PumpMainThread();
         SpeechInputService.Pump();
         EnvironmentTextureLocalizationService.PumpPendingLevelScan();
     }

@@ -34,15 +34,9 @@ internal static class ExternalEnglishCompatibilityService
         ["Spectate Previous Player"] = "\u5207\u6362\u4e0a\u4e00\u540d\u73a9\u5bb6",
         ["Open Admin UI"] = "\u6253\u5f00\u7ba1\u7406\u754c\u9762",
         ["Copy Lobby ID"] = "\u590d\u5236\u623f\u95f4 ID",
-        ["Enter tag or id..."] = "\u8f93\u5165\u6807\u7b7e\u6216 ID...",
-        ["Enter tag or ip..."] = "\u8f93\u5165\u6807\u7b7e\u6216 IP...",
         ["Search Mods"] = "\u641c\u7d22\u6a21\u7ec4",
         ["Search Configs"] = "\u641c\u7d22\u914d\u7f6e",
-        ["Close"] = "\u5173\u95ed",
-        ["Apply"] = "\u5e94\u7528",
-        ["Delete"] = "\u5220\u9664",
-        ["Go back"] = "\u8fd4\u56de",
-        ["OK"] = "\u786e\u8ba4",
+        ["OK"] = "确定",
         ["Some of the modified settings may require a restart to take effect."] = "\u90e8\u5206\u5df2\u4fee\u6539\u7684\u8bbe\u7f6e\u53ef\u80fd\u9700\u8981\u91cd\u542f\u6e38\u620f\u624d\u80fd\u751f\u6548\u3002",
         ["This is a test notification"] = "\u8fd9\u662f\u4e00\u6761\u6d4b\u8bd5\u901a\u77e5",
         ["Connection refused"] = "\u8fde\u63a5\u88ab\u62d2\u7edd",
@@ -54,18 +48,10 @@ internal static class ExternalEnglishCompatibilityService
         ["Validate Steam Sessions"] = "\u9a8c\u8bc1 Steam \u4f1a\u8bdd",
         ["Validate Steam Sessions is not currently usable in 'public' lobbies unless you set a custom lobby tag!"] = "\u9a8c\u8bc1 Steam \u4f1a\u8bdd\u5f53\u524d\u65e0\u6cd5\u7528\u4e8e\u201c\u516c\u5f00\u201d\u623f\u95f4\uff0c\u9664\u975e\u8bbe\u7f6e\u81ea\u5b9a\u4e49\u623f\u95f4\u6807\u7b7e\uff01",
         ["Password Protection is not currently usable in 'public' lobbies unless you set a custom lobby tag!"] = "\u5bc6\u7801\u4fdd\u62a4\u5f53\u524d\u65e0\u6cd5\u7528\u4e8e\u201c\u516c\u5f00\u201d\u623f\u95f4\uff0c\u9664\u975e\u8bbe\u7f6e\u81ea\u5b9a\u4e49\u623f\u95f4\u6807\u7b7e\uff01",
-        ["Loading server list..."] = "\u6b63\u5728\u52a0\u8f7d\u670d\u52a1\u5668\u5217\u8868...",
-        ["No available servers to join."] = "\u6ca1\u6709\u53ef\u52a0\u5165\u7684\u670d\u52a1\u5668\u3002",
         ["Crew Size:"] = "\u8239\u5458\u4eba\u6570\uff1a",
-        ["Sort: Friends"] = "\u6392\u5e8f\uff1a\u4ec5\u597d\u53cb",
-        ["Sort: Similar rank"] = "\u6392\u5e8f\uff1a\u76f8\u8fd1\u6392\u540d",
-        ["Sort: Top 20"] = "\u6392\u5e8f\uff1a\u524d 20 \u540d",
-        ["Loading ranking..."] = "\u6b63\u5728\u52a0\u8f7d\u6392\u540d...",
-        ["No entries to display!"] = "\u6ca1\u6709\u53ef\u663e\u793a\u7684\u6761\u76ee\uff01",
         ["Max Players"] = "\u6700\u5927\u4eba\u6570",
         ["Server Access"] = "\u623f\u95f4\u6743\u9650",
         ["Invite-only"] = "\u4ec5\u9650\u9080\u8bf7",
-        ["Friends-only"] = "\u4ec5\u9650\u597d\u53cb",
         ["Server Tag"] = "\u623f\u95f4\u6807\u7b7e",
         ["New File"] = "\u65b0\u5b58\u6863",
         ["Players"] = "\u73a9\u5bb6",
@@ -76,8 +62,7 @@ internal static class ExternalEnglishCompatibilityService
         ["CURES CANCER!"] = "\u6cbb\u6108\u764c\u75c7\uff01",
         ["NO WAY!"] = "\u4e0d\u4f1a\u5427\uff01",
         ["LIMITED TIME ONLY!"] = "\u9650\u65f6\u4f9b\u5e94\uff01",
-        ["GET YOURS TODAY!"] = "\u4eca\u5929\u5c31\u6765\u9886\u53d6\uff01",
-        ["Cannot return from storage while the ship is landing or leaving."] = "\u98de\u8239\u6b63\u5728\u964d\u843d\u6216\u79bb\u5f00\u65f6\uff0c\u65e0\u6cd5\u4ece\u4ed3\u50a8\u53d6\u56de\u7269\u54c1\u3002",
+        ["Cannot return from storage while the ship is landing or leaving."] = "飞船正在降落或离开时，无法从仓库取回物品。",
         ["Infection"] = "\u611f\u67d3",
         ["HUDScale"] = "HUD \u7f29\u653e",
         ["HideHealthbarAutomatically"] = "\u81ea\u52a8\u9690\u85cf\u751f\u547d\u6761",
@@ -103,20 +88,12 @@ internal static class ExternalEnglishCompatibilityService
         ["Target on ship"] = "\u98de\u8239\u4e0a\u7684\u76ee\u6807",
         ["Signal lost"] = "\u4fe1\u53f7\u4e22\u5931",
         ["Antenna stored"] = "\u5929\u7ebf\u5df2\u5b58\u653e",
-        ["PERFORMANCE REPORT"] = "\u7ee9\u6548\u62a5\u544a",
-        ["NO SURVIVORS"] = "没有幸存者",
-        ["NOTES"] = "\u5907\u6ce8",
-        ["DECEASED"] = "\u6b7b\u4ea1",
-        ["MISSING"] = "\u5931\u8e2a",
-        ["Collected"] = "\u5df2\u6536\u96c6",
-        ["Grade"] = "\u8bc4\u7ea7",
-        ["Rating"] = "\u8bc4\u7ea7",
         ["Lost 100% scrap"] = "\u635f\u5931 100% \u5e9f\u6599",
-        ["* Unknown"] = "* \u672a\u77e5\u539f\u56e0",
+        ["* Unknown"] = "* \u672a\u77e5",
         ["* Bludgeoning"] = "* \u949d\u51fb",
-        ["* Gravity"] = "* \u5760\u843d",
+        ["* Gravity"] = "* \u5760\u843d\u51b2\u51fb",
         ["* Blast"] = "* \u7206\u70b8",
-        ["* Strangulation"] = "* \u52d2\u6740",
+        ["* Strangulation"] = "* \u52d2\u9888",
         ["* Suffocation"] = "* \u7a92\u606f",
         ["* Mauling"] = "* \u6495\u54ac",
         ["* Gunshots"] = "* \u67aa\u51fb",
@@ -125,24 +102,20 @@ internal static class ExternalEnglishCompatibilityService
         ["* Abandoned"] = "* \u906d\u9057\u5f03",
         ["* Electrocution"] = "* \u89e6\u7535",
         ["* Kicking"] = "* \u8e22\u51fb",
-        ["* Burning"] = "* \u71c3\u70e7",
+        ["* Burning"] = "* \u70e7\u4f24",
         ["* Stabbing"] = "* \u523a\u4f24",
-        ["* Fan"] = "* \u98ce\u6247",
+        ["* Fan"] = "* 风扇致死",
         ["* Inertia"] = "* \u60ef\u6027\u649e\u51fb",
-        ["* Snipping"] = "* \u526a\u4f24",
+        ["* Snipping"] = "* 剪断",
         ["* Scratching"] = "* \u6293\u4f24",
-        ["* The laziest employee."] = "* \u6700\u61d2\u60f0\u7684\u5458\u5de5",
-        ["The laziest employee."] = "\u6700\u61d2\u60f0\u7684\u5458\u5de5",
-        ["* Most profitable"] = "* \u6700\u4f1a\u8d5a\u94b1\u7684\u5458\u5de5",
-        ["Most profitable"] = "\u6700\u4f1a\u8d5a\u94b1\u7684\u5458\u5de5",
         ["No items were found"] = "\u672a\u627e\u5230\u53ef\u552e\u7269\u54c1",
         ["Error selling items"] = "\u552e\u5356\u7269\u54c1\u65f6\u51fa\u9519",
         ["You can't afford to sell that amount"] = "\u53ef\u552e\u7269\u54c1\u4e0d\u8db3\uff0c\u65e0\u6cd5\u5356\u51fa\u8be5\u91d1\u989d",
         ["Successfully emptied temporary blacklist"] = "\u5df2\u6e05\u7a7a\u4e34\u65f6\u9ed1\u540d\u5355",
         ["Successfully emptied temporary priority set"] = "\u5df2\u6e05\u7a7a\u4e34\u65f6\u4f18\u5148\u5217\u8868",
         ["Item Blacklist"] = "\u7269\u54c1\u9ed1\u540d\u5355",
-        ["Priority Items"] = "\u4f18\u5148\u552e\u5356\u7269\u54c1",
-        ["Flag Prefix"] = "\u6807\u5fd7\u524d\u7f00",
+        ["Priority Items"] = "优先出售物品",
+        ["Flag Prefix"] = "参数前缀",
         ["Items to never sell by internal name (comma-separated)"] = "\u6c38\u4e0d\u51fa\u552e\u7684\u7269\u54c1\u5185\u90e8\u540d\u79f0\uff08\u9017\u53f7\u5206\u9694\uff09",
         ["Items which are prioritized when selling"] = "\u51fa\u552e\u65f6\u4f18\u5148\u9009\u62e9\u7684\u7269\u54c1",
         ["QUICKSELL"] = "\u5feb\u901f\u51fa\u552e",
@@ -156,35 +129,35 @@ internal static class ExternalEnglishCompatibilityService
         ["ITEM HELP PAGE"] = "\u7269\u54c1\u5e2e\u52a9\u9875\u9762",
         ["PRIORITY HELP PAGE"] = "\u4f18\u5148\u5217\u8868\u5e2e\u52a9\u9875\u9762",
         ["QUOTA HELP PAGE"] = "\u914d\u989d\u5e2e\u52a9\u9875\u9762",
-        ["FLAG HELP PAGE"] = "\u6807\u5fd7\u5e2e\u52a9\u9875\u9762",
-        ["OVERTIME HELP PAGE"] = "\u52a0\u73ed\u5956\u52b1\u5e2e\u52a9\u9875\u9762",
+        ["FLAG HELP PAGE"] = "参数帮助页面",
+        ["OVERTIME HELP PAGE"] = "加班奖金帮助页面",
         ["PAGES HELP PAGE"] = "\u9875\u9762\u5e2e\u52a9",
-        ["-A HELP PAGE"] = "-A \u6807\u5fd7\u5e2e\u52a9",
-        ["-E HELP PAGE"] = "-E \u6807\u5fd7\u5e2e\u52a9",
-        ["-N HELP PAGE"] = "-N \u6807\u5fd7\u5e2e\u52a9",
-        ["-O HELP PAGE"] = "-O \u6807\u5fd7\u5e2e\u52a9",
-        ["-P HELP PAGE"] = "-P \u6807\u5fd7\u5e2e\u52a9",
-        ["Combining flags"] = "\u7ec4\u5408\u6807\u5fd7",
+        ["-A HELP PAGE"] = "-A 参数帮助",
+        ["-E HELP PAGE"] = "-E 参数帮助",
+        ["-N HELP PAGE"] = "-N 参数帮助",
+        ["-O HELP PAGE"] = "-O 参数帮助",
+        ["-P HELP PAGE"] = "-P 参数帮助",
+        ["Combining flags"] = "组合参数",
         ["\"help\" to open this page or a specific help page"] = "\"help\"\uff1a\u6253\u5f00\u6b64\u9875\u6216\u6307\u5b9a\u5e2e\u52a9\u9875",
         ["\"quota\" to sell exactly for quota"] = "\"quota\"\uff1a\u6309\u914d\u989d\u7cbe\u786e\u51fa\u552e",
         ["\"all\" to sell all unfiltered scrap available"] = "\"all\"\uff1a\u51fa\u552e\u6240\u6709\u672a\u8fc7\u6ee4\u7684\u53ef\u7528\u5e9f\u6599",
         ["\"item\" to sell all items like the one you are holding or the one you specified"] = "\"item\"\uff1a\u51fa\u552e\u6240\u6301\u6709\u6216\u6307\u5b9a\u7684\u540c\u7c7b\u7269\u54c1",
         ["\"-a\" to ignore blacklist (used with quota, all, <amount>)"] = "\"-a\"\uff1a\u5ffd\u7565\u9ed1\u540d\u5355\uff08\u7528\u4e8e quota\u3001all\u3001<amount>\uff09",
-        ["\"-o\" to sell accounting for overtime (used with <amount>)"] = "\"-o\"\uff1a\u8ba1\u5165\u52a0\u73ed\u5956\u52b1\u540e\u51fa\u552e\uff08\u7528\u4e8e <amount>\uff09",
-        ["The symbol which is used as prefix in flags (aka \"-\" in \"-e\")"] = "\u547d\u4ee4\u6807\u5fd7\u4f7f\u7528\u7684\u524d\u7f00\u7b26\u53f7\uff08\u4f8b\u5982 -e \u4e2d\u7684 -\uff09",
+        ["\"-o\" to sell accounting for overtime (used with <amount>)"] = "\"-o\"：计入加班奖金后出售（用于 <amount>）",
+        ["The symbol which is used as prefix in flags (aka \"-\" in \"-e\")"] = "命令参数使用的前缀符号（例如 -e 中的 -）",
         ["Command variations"] = "\u547d\u4ee4\u7528\u6cd5",
         ["The sell command was initiated"] = "\u552e\u5356\u547d\u4ee4\u5df2\u5f00\u59cb",
         ["The sell command completed it's job, terminating"] = "\u552e\u5356\u547d\u4ee4\u5df2\u5b8c\u6210\uff0c\u6b63\u5728\u7ed3\u675f",
-        ["The overtime command was initiated"] = "\u52a0\u73ed\u5956\u52b1\u547d\u4ee4\u5df2\u5f00\u59cb",
-        ["Use \"/sell help flags\" to see info on important flags"] = "\u8f93\u5165 \"/sell help flags\" \u67e5\u770b\u91cd\u8981\u6807\u5fd7\u8bf4\u660e",
-        ["Use \"/sell help <flag>\" to see info on specific flag"] = "\u8f93\u5165 \"/sell help <flag>\" \u67e5\u770b\u6307\u5b9a\u6807\u5fd7\u8bf4\u660e",
+        ["The overtime command was initiated"] = "加班奖金命令已开始",
+        ["Use \"/sell help flags\" to see info on important flags"] = "输入 \"/sell help flags\" 查看重要参数说明",
+        ["Use \"/sell help <flag>\" to see info on specific flag"] = "输入 \"/sell help <flag>\" 查看指定参数说明",
         ["Use \"/sell help <variation>\" to see info on specific command"] = "\u8f93\u5165 \"/sell help <variation>\" \u67e5\u770b\u6307\u5b9a\u547d\u4ee4\u8bf4\u660e",
         ["Use \"/sell help pages\" to see info on all pages"] = "\u8f93\u5165 \"/sell help pages\" \u67e5\u770b\u6240\u6709\u5e2e\u52a9\u9875\u9762",
-        ["Use \"/sell help overtime\" to see info on the \"/ot\" (overtime command)"] = "\u8f93\u5165 \"/sell help overtime\" \u67e5\u770b \"/ot\"\uff08\u52a0\u73ed\u5956\u52b1\u547d\u4ee4\uff09\u8bf4\u660e",
+        ["Use \"/sell help overtime\" to see info on the \"/ot\" (overtime command)"] = "输入 \"/sell help overtime\" 查看 \"/ot\"（加班奖金命令）说明",
         ["The value must be positive"] = "\u6570\u503c\u5fc5\u987b\u4e3a\u6b63",
         ["Cannot find terminal!"] = "\u672a\u627e\u5230\u7ec8\u7aef\uff01",
         ["Cannot find terminal?!"] = "\u672a\u627e\u5230\u7ec8\u7aef\uff01",
-        ["Quota is already fulfilled"] = "\u5229\u6da6\u6307\u6807\u5df2\u5b8c\u6210",
+        ["Quota is already fulfilled"] = "\u5229\u6da6\u914d\u989d\u5df2\u5b8c\u6210",
         ["No item is held and no item was specified"] = "\u672a\u6301\u6709\u7269\u54c1\uff0c\u4e5f\u672a\u6307\u5b9a\u7269\u54c1",
         ["No items on the desk"] = "\u67dc\u53f0\u4e0a\u6ca1\u6709\u7269\u54c1",
         ["Door already open"] = "\u95e8\u5df2\u7ecf\u6253\u5f00",
@@ -206,20 +179,65 @@ internal static class ExternalEnglishCompatibilityService
         ["Raycast unsuccessful"] = "\u5c04\u7ebf\u68c0\u6d4b\u672a\u6210\u529f",
         ["The ship must be in orbit"] = "\u98de\u8239\u5fc5\u987b\u5904\u4e8e\u8f68\u9053\u4e2d",
         ["You can't pick anything up while sorting items."] = "\u6574\u7406\u7269\u54c1\u65f6\u65e0\u6cd5\u62fe\u53d6\u4efb\u4f55\u7269\u54c1\u3002",
-        ["Toggles automatic item sorting when leaving a planet"] = "\u5207\u6362\u79bb\u5f00\u661f\u7403\u65f6\u662f\u5426\u81ea\u52a8\u6574\u7406\u7269\u54c1",
-        ["* The most paranoid employee."] = "* \u6700\u591a\u7591\u7684\u5458\u5de5",
-        ["The most paranoid employee."] = "\u6700\u591a\u7591\u7684\u5458\u5de5",
-        ["* Sustained the most injuries."] = "* 受伤最多的员工",
-        ["Sustained the most injuries."] = "受伤最多的员工",
-        ["* Dislikes smoke."] = "* \u8ba8\u538c\u70df\u96fe",
-        ["Dislikes smoke."] = "\u8ba8\u538c\u70df\u96fe",
-        ["* The least likely to die next time."] = "* 下次最有可能生还",
-        ["The least likely to die next time."] = "下次最有可能生还",
-        ["* I think this one's a serial killer."] = "* \u6211\u89c9\u5f97\u8fd9\u4eba\u50cf\u4e2a\u8fde\u73af\u6740\u624b",
-        ["I think this one's a serial killer."] = "\u6211\u89c9\u5f97\u8fd9\u4eba\u50cf\u4e2a\u8fde\u73af\u6740\u624b",
-        ["* Go! Freaky on a Friday night."] = "* \u5468\u4e94\u591c\u665a\u5c3d\u60c5\u75af\u72c2",
-        ["Go! Freaky on a Friday night."] = "\u5468\u4e94\u591c\u665a\u5c3d\u60c5\u75af\u72c2"
+        ["Toggles automatic item sorting when leaving a planet"] = "\u5207\u6362\u79bb\u5f00\u661f\u7403\u65f6\u662f\u5426\u81ea\u52a8\u6574\u7406\u7269\u54c1"
     };
+
+    private static readonly HashSet<string> RuntimeDelegatedExactKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Enter tag or id...",
+        "Enter tag or ip...",
+        "Close",
+        "Apply",
+        "Delete",
+        "Go back",
+        "Loading server list...",
+        "No available servers to join.",
+        "Sort: Friends",
+        "Loading ranking...",
+        "No entries to display!",
+        "Friends-only",
+        "GET YOURS TODAY!",
+        "PERFORMANCE REPORT",
+        "NO SURVIVORS",
+        "NOTES",
+        "DECEASED",
+        "MISSING",
+        "Collected",
+        "Grade",
+        "Rating"
+    };
+
+    private static bool IsChallengeSortContextualKey(string key) =>
+        string.Equals(key, "Sort: Similar rank", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(key, "Sort: Top 20", StringComparison.OrdinalIgnoreCase);
+
+    private static bool HasExactEntry(string key) =>
+        ExactEntries.ContainsKey(key) ||
+        RuntimeDelegatedExactKeys.Contains(key) ||
+        IsChallengeSortContextualKey(key);
+
+    private static bool TryGetExactEntry(string key, out string translated)
+    {
+        if (ExactEntries.TryGetValue(key, out translated))
+        {
+            return true;
+        }
+
+        if (IsChallengeSortContextualKey(key) &&
+            TranslationService.TryTranslateContextualExact("challenge", key, out translated))
+        {
+            return true;
+        }
+
+        if (RuntimeDelegatedExactKeys.Contains(key) &&
+            TranslationService.TryTranslateFastExact(key, out translated))
+        {
+            return true;
+        }
+
+        translated = key;
+        return false;
+    }
 
     private static readonly Dictionary<string, string> KeyTokenEntries = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -247,8 +265,8 @@ internal static class ExternalEnglishCompatibilityService
         ["Clear"] = "\u6674\u6717",
         ["DustClouds"] = "\u6c99\u5c18",
         ["Rainy"] = "\u591a\u96e8",
-        ["Stormy"] = "\u66b4\u98ce\u96e8",
-        ["Foggy"] = "\u96fe\u5929",
+        ["Stormy"] = "\u96f7\u66b4",
+        ["Foggy"] = "\u5927\u96fe",
         ["Flooded"] = "\u6d2a\u6c34",
         ["Eclipsed"] = "\u65e5\u98df",
         ["Hell"] = "\u5730\u72f1"
@@ -256,11 +274,24 @@ internal static class ExternalEnglishCompatibilityService
 
     private static readonly BoundedCache<string, bool> CanHandleCache = new(RuntimeCacheLimit, StringComparer.Ordinal);
     private static readonly BoundedCache<string, string?> TranslationCache = new(RuntimeCacheLimit, StringComparer.Ordinal);
+    private static LocalizationLocale _cachedLocale = LocalizationLocale.ZhCN;
 
     public static void ClearRuntimeCaches()
     {
         CanHandleCache.Clear();
         TranslationCache.Clear();
+        _cachedLocale = LocaleService.CurrentLocale;
+    }
+
+    private static void EnsureCacheMatchesActiveLocale()
+    {
+        var activeLocale = LocaleService.CurrentLocale;
+        if (_cachedLocale != activeLocale)
+        {
+            CanHandleCache.Clear();
+            TranslationCache.Clear();
+            _cachedLocale = activeLocale;
+        }
     }
 
     public static bool CanHandleCheap(string? source)
@@ -333,7 +364,7 @@ internal static class ExternalEnglishCompatibilityService
             content = content[..^1].TrimEnd();
         }
 
-        return ExactEntries.ContainsKey(content);
+        return HasExactEntry(content);
     }
 
     private static bool CanHandleCheapCore(string source)
@@ -363,7 +394,7 @@ internal static class ExternalEnglishCompatibilityService
 
         if (ContainsCjk(source))
         {
-            return false;
+            return CanHandleMixedCjkSingleLineCheap(source);
         }
 
         return CanHandleSingleLineCheap(source);
@@ -382,8 +413,7 @@ internal static class ExternalEnglishCompatibilityService
                 lineSpan = lineSpan[..^1];
             }
 
-            if (LineMightNeedExternalCompatibilityCheck(lineSpan) &&
-                CanHandleSingleLineCheap(lineSpan.ToString()))
+            if (CanHandleLineSpanCheap(lineSpan))
             {
                 return true;
             }
@@ -399,7 +429,7 @@ internal static class ExternalEnglishCompatibilityService
         return false;
     }
 
-    private static bool LineMightNeedExternalCompatibilityCheck(ReadOnlySpan<char> line)
+    private static bool CanHandleLineSpanCheap(ReadOnlySpan<char> line)
     {
         line = line.Trim();
         if (line.Length == 0 || line.Length > MaxSourceLength)
@@ -407,13 +437,14 @@ internal static class ExternalEnglishCompatibilityService
             return false;
         }
 
-        if (RuntimeCommandFeedbackLocalizer.CanHandle(line.ToString())) return true;
         var hasAsciiLetter = false;
+        var hasCjk = false;
         foreach (var ch in line)
         {
             if (IsCjk(ch))
             {
-                return false;
+                hasCjk = true;
+                continue;
             }
 
             if (IsAsciiLetter(ch))
@@ -422,7 +453,71 @@ internal static class ExternalEnglishCompatibilityService
             }
         }
 
-        return hasAsciiLetter;
+        if (!hasAsciiLetter)
+        {
+            return false;
+        }
+
+        var text = line.ToString();
+        return hasCjk
+            ? CanHandleMixedCjkSingleLineCheap(text)
+            : CanHandleSingleLineCheap(text);
+    }
+
+    private static bool LineMightNeedExternalCompatibilityCheck(ReadOnlySpan<char> line)
+    {
+        line = line.Trim();
+        if (line.Length == 0 || line.Length > MaxSourceLength)
+        {
+            return false;
+        }
+
+        var hasAsciiLetter = false;
+        var hasCjk = false;
+        foreach (var ch in line)
+        {
+            if (IsCjk(ch))
+            {
+                hasCjk = true;
+                continue;
+            }
+
+            if (IsAsciiLetter(ch))
+            {
+                hasAsciiLetter = true;
+            }
+        }
+
+        if (!hasAsciiLetter)
+        {
+            return false;
+        }
+
+        if (!hasCjk)
+        {
+            return true;
+        }
+
+        return CanHandleMixedCjkSingleLineCheap(line.ToString());
+    }
+
+    private static bool CanHandleMixedCjkSingleLineCheap(string source)
+    {
+        var stripped = StripMenuSelectionPrefix(source.Trim());
+        var text = StripLeadingSimpleRichTextTags(StripOuterSimpleRichTextEnvelope(stripped)).Trim();
+        if (text.Length == 0 || !ContainsAsciiLetter(text))
+        {
+            return false;
+        }
+
+        var content = StripMenuSelectionPrefix(text);
+        return RuntimeCommandFeedbackLocalizer.CanHandle(content) ||
+               LooksLikeShipLootPlusHudText(content) ||
+               LooksLikeVersionedServerListLoadingText(content) ||
+               LooksLikeChallengeLeaderboardHeader(content) ||
+               LooksLikeDeleteFilePrompt(content) ||
+               LooksLikeKnownExternalUiLabel(content) ||
+               LooksLikeChatCommandCompatibilityText(content);
     }
 
     private static bool MightContainDeleteFilePrompt(string source) =>
@@ -460,14 +555,15 @@ internal static class ExternalEnglishCompatibilityService
             return true;
         }
 
-        var text = StripLeadingSimpleRichTextTags(StripOuterSimpleRichTextEnvelope(source)).Trim();
+        var stripped = StripMenuSelectionPrefix(source.Trim());
+        var text = StripLeadingSimpleRichTextTags(StripOuterSimpleRichTextEnvelope(stripped)).Trim();
         if (text.Length == 0)
         {
             return false;
         }
 
         var content = StripMenuSelectionPrefix(text);
-        if (RuntimeCommandFeedbackLocalizer.CanHandle(content) || ExactEntries.ContainsKey(content) ||
+        if (RuntimeCommandFeedbackLocalizer.CanHandle(content) || HasExactEntry(content) ||
             LooksLikeShipLootPlusHudText(content) ||
             LooksLikeVersionedServerListLoadingText(content) ||
             LooksLikeChallengeLeaderboardHeader(content) ||
@@ -505,7 +601,7 @@ internal static class ExternalEnglishCompatibilityService
     private static bool MightTranslateStatusLikeSingleLineCheap(string source)
     {
         var text = StripLeadingSimpleRichTextTags(StripOuterSimpleRichTextEnvelope(source)).Trim();
-        if (text.Length == 0 || ContainsCjk(text))
+        if (text.Length == 0 || !ContainsAsciiLetter(text))
         {
             return false;
         }
@@ -525,7 +621,17 @@ internal static class ExternalEnglishCompatibilityService
             return false;
         }
 
-        if (TranslationService.EndGameDynamicTranslator.TranslatePlayerNotes(source!, out translated)) return true;
+        EnsureCacheMatchesActiveLocale();
+
+        if (TranslationService.EndGameDynamicTranslator.TranslatePlayerNotes(source!, out translated))
+        {
+            if (LocaleService.IsTraditionalChinese)
+            {
+                translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+            }
+
+            return true;
+        }
 
         if (TryGetCachedTranslation(source, out translated, out var hasTranslation))
         {
@@ -539,9 +645,20 @@ internal static class ExternalEnglishCompatibilityService
         }
 
         if (TryTranslateLobbyControlNotification(source!, out translated) ||
-            TryTranslateDiscountAlertNoDiscountText(source!, out translated) ||
+            RuntimeCommandFeedbackLocalizer.TryTranslateFeedbackField(source!, out translated))
+        {
+            CacheTranslationResult(source, translated);
+            return true;
+        }
+
+        if (TryTranslateDiscountAlertNoDiscountText(source!, out translated) ||
             TryTranslateDeleteFilePrompt(source!, out translated))
         {
+            if (LocaleService.IsTraditionalChinese)
+            {
+                translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+            }
+
             CacheTranslationResult(source, translated);
             return true;
         }
@@ -571,8 +688,7 @@ internal static class ExternalEnglishCompatibilityService
             return TryTranslateFast(source, out translated);
         }
 
-        return ContainsLineBreak(source) &&
-               TryTranslateDisplayTipLines(source, out translated);
+        return ContainsLineBreak(source) && TryTranslateDisplayTipLines(source, out translated);
     }
 
     public static bool MightContainDisplayTipCompatibilityText(string? source)
@@ -616,7 +732,7 @@ internal static class ExternalEnglishCompatibilityService
             var client = trimmed.Substring(clientPrefix.Length, trimmed.Length - clientPrefix.Length - queueFullSuffix.Length).Trim();
             if (client.Length > 0)
             {
-                translated = $"客户端 {client} 请求连接，但加入队列已满！";
+                translated = string.Format(TraditionalChineseOutputAdapter.ConvertForActiveLocale("客户端 {0} 请求连接，但加入队列已满！"), client);
                 return true;
             }
         }
@@ -629,7 +745,7 @@ internal static class ExternalEnglishCompatibilityService
             var player = trimmed.Substring(playerPrefix.Length, trimmed.Length - playerPrefix.Length - requestSuffix.Length).Trim();
             if (player.Length > 0)
             {
-                translated = $"玩家 {player} 请求连接";
+                translated = string.Format(TraditionalChineseOutputAdapter.ConvertForActiveLocale("玩家 {0} 请求连接"), player);
                 return true;
             }
         }
@@ -641,7 +757,7 @@ internal static class ExternalEnglishCompatibilityService
             var player = trimmed.Substring(playerPrefix.Length, trimmed.Length - playerPrefix.Length - disconnectedSuffix.Length).Trim();
             if (player.Length > 0)
             {
-                translated = $"玩家 {player}\n已断开连接";
+                translated = string.Format(TraditionalChineseOutputAdapter.ConvertForActiveLocale("玩家 {0}\n已断开连接"), player);
                 return true;
             }
         }
@@ -660,7 +776,7 @@ internal static class ExternalEnglishCompatibilityService
                 var timeout = trimmed.Substring(timeoutStart, trimmed.Length - timeoutStart - lobbySuffix.Length).Trim();
                 if (elapsed.Length > 0 && timeout.Length > 0)
                 {
-                    translated = $"房间加载耗时 {elapsed} 毫秒，但当前连接超时仅设置为 {timeout} 毫秒";
+                    translated = string.Format(TraditionalChineseOutputAdapter.ConvertForActiveLocale("房间加载耗时 {0} 毫秒，但当前连接超时仅设置为 {1} 毫秒"), elapsed, timeout);
                     return true;
                 }
             }
@@ -818,9 +934,11 @@ internal static class ExternalEnglishCompatibilityService
         var leading = leadingLength > 0 ? source[..leadingLength] : string.Empty;
         var trailing = trailingLength > 0 ? source[^trailingLength..] : string.Empty;
         var core = source.Substring(leadingLength, coreLength);
-        if (!TryTranslateSingleLineCore(core, out var rewrittenCore))
+        if (!TryTranslateLobbyControlNotification(core, out var rewrittenCore) &&
+            !RuntimeCommandFeedbackLocalizer.TryTranslateFeedbackField(core, out rewrittenCore))
         {
-            return false;
+            if (!TryTranslateSingleLineCore(core, out rewrittenCore)) return false;
+            rewrittenCore = TraditionalChineseOutputAdapter.ConvertForActiveLocale(rewrittenCore);
         }
 
         translated = leading + rewrittenCore + trailing;
@@ -836,6 +954,13 @@ internal static class ExternalEnglishCompatibilityService
         }
 
         var text = source.Trim();
+        var outerMenuPrefix = string.Empty;
+        if (text.StartsWith(">", StringComparison.Ordinal))
+        {
+            outerMenuPrefix = "> ";
+            text = StripMenuSelectionPrefix(text);
+        }
+
         var richPrefix = string.Empty;
         var richSuffix = string.Empty;
         while (TryExtractOuterSimpleRichTextEnvelope(text, out var envelopePrefix, out var inner, out var envelopeSuffix))
@@ -846,10 +971,10 @@ internal static class ExternalEnglishCompatibilityService
         }
 
         richPrefix += ExtractLeadingSimpleRichTextPrefix(ref text);
-        var menuPrefix = string.Empty;
-        if (text.StartsWith(">", StringComparison.Ordinal))
+        var innerMenuPrefix = string.Empty;
+        if (outerMenuPrefix.Length == 0 && text.StartsWith(">", StringComparison.Ordinal))
         {
-            menuPrefix = "> ";
+            innerMenuPrefix = "> ";
             text = StripMenuSelectionPrefix(text);
         }
 
@@ -876,7 +1001,7 @@ internal static class ExternalEnglishCompatibilityService
             TryTranslateChatCommandCompatibilityText(text, out translated) ||
             TryTranslateExactUiText(text, out translated))
         {
-            translated = menuPrefix + richPrefix + translated + richSuffix;
+            translated = outerMenuPrefix + richPrefix + innerMenuPrefix + translated + richSuffix;
             return true;
         }
 
@@ -909,7 +1034,7 @@ internal static class ExternalEnglishCompatibilityService
                 if (shipValue.StartsWith("$", StringComparison.Ordinal) &&
                     moonValue.StartsWith("$", StringComparison.Ordinal))
                 {
-                    translated = $"\u98de\u8239\uff1a{shipValue} / \u6708\u7403\uff1a{TranslateShipLootPlusWeather(moonValue)}";
+                    translated = $"飞船：{shipValue} / 星球：{TranslateShipLootPlusWeather(moonValue)}";
                     return true;
                 }
             }
@@ -944,13 +1069,40 @@ internal static class ExternalEnglishCompatibilityService
                 var dayValue = text.Substring(separatorIndex + deadlineSeparator.Length).Trim();
                 if (deadlineValue.Length > 0 && TryParseShipLootPlusOrdinalDay(dayValue, out var dayNumber))
                 {
-                    translated = $"\u671f\u9650\uff1a{deadlineValue} - \u7b2c {dayNumber} \u5929";
+                    translated = $"期限：{TranslateShipLootPlusDeadlineValue(deadlineValue)} - 第 {dayNumber} 天";
                     return true;
                 }
             }
         }
 
         return false;
+    }
+
+    private static string TranslateShipLootPlusDeadlineValue(string value)
+    {
+        if (string.Equals(value, "NOW", StringComparison.OrdinalIgnoreCase))
+        {
+            return "现在";
+        }
+
+        if (value.EndsWith("Days", StringComparison.OrdinalIgnoreCase))
+        {
+            var count = value[..^4].TrimEnd();
+            if (LooksLikeSimpleNumber(count))
+            {
+                return $"{count} 天";
+            }
+        }
+        else if (value.EndsWith("Day", StringComparison.OrdinalIgnoreCase))
+        {
+            var count = value[..^3].TrimEnd();
+            if (LooksLikeSimpleNumber(count))
+            {
+                return $"{count} 天";
+            }
+        }
+
+        return value;
     }
 
     private static string TranslateShipLootPlusWeather(string source)
@@ -972,6 +1124,12 @@ internal static class ExternalEnglishCompatibilityService
         if (!ShipLootPlusWeatherEntries.TryGetValue(weather, out var localizedWeather))
         {
             return source;
+        }
+
+        var label = source.Substring(openBracket + 1, separator - openBracket - 1).Trim();
+        if (string.Equals(label, "Weather", StringComparison.OrdinalIgnoreCase))
+        {
+            return source.Substring(0, openBracket + 1) + "天气：" + localizedWeather + source.Substring(closeBracket);
         }
 
         return source.Substring(0, separator + 1) + localizedWeather + source.Substring(closeBracket);
@@ -1046,7 +1204,7 @@ internal static class ExternalEnglishCompatibilityService
             return false;
         }
 
-        translated = $"\u6311\u6218\u536b\u661f {moon} \u7ed3\u679c";
+        translated = $"\u6311\u6218\u661f\u7403 {moon} \u7ed3\u679c";
         return true;
     }
 
@@ -1169,10 +1327,8 @@ internal static class ExternalEnglishCompatibilityService
             return true;
         }
 
-        if (LooksLikeUsesRemainingText(trimmed))
+        if (TryExtractUsesRemaining(trimmed, out var count))
         {
-            const string Suffix = " uses remaining)";
-            var count = trimmed.Substring(1, trimmed.Length - 1 - Suffix.Length).Trim();
             translated = $"\uff08\u5269\u4f59 {count} \u6b21\uff09";
             return true;
         }
@@ -1216,15 +1372,7 @@ internal static class ExternalEnglishCompatibilityService
         }
 
         var suffix = trimmed[(percentIndex + 1)..].TrimStart();
-        const string UsesSuffix = " uses remaining)";
-        if (!suffix.StartsWith("(", StringComparison.Ordinal) ||
-            !suffix.EndsWith(UsesSuffix, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        remainingUses = suffix.Substring(1, suffix.Length - 1 - UsesSuffix.Length).Trim();
-        return LooksLikeSimpleNumber(remainingUses);
+        return TryExtractUsesRemaining(suffix, out remainingUses);
     }
 
     private static bool TryExtractPercentageTimeRemaining(string text, out string percent, out string remainingTime)
@@ -1262,15 +1410,35 @@ internal static class ExternalEnglishCompatibilityService
 
     private static bool LooksLikeUsesRemainingText(string text)
     {
-        const string Suffix = " uses remaining)";
-        if (!text.StartsWith("(", StringComparison.Ordinal) ||
-            !text.EndsWith(Suffix, StringComparison.OrdinalIgnoreCase))
+        return TryExtractUsesRemaining(text, out _);
+    }
+
+    private static bool TryExtractUsesRemaining(string text, out string remainingUses)
+    {
+        remainingUses = string.Empty;
+        if (!text.StartsWith("(", StringComparison.Ordinal))
         {
             return false;
         }
 
-        var count = text.Substring(1, text.Length - 1 - Suffix.Length).Trim();
-        return LooksLikeSimpleNumber(count);
+        const string PluralSuffix = " uses remaining)";
+        const string SingularSuffix = " use remaining)";
+        int suffixLength;
+        if (text.EndsWith(PluralSuffix, StringComparison.OrdinalIgnoreCase))
+        {
+            suffixLength = PluralSuffix.Length;
+        }
+        else if (text.EndsWith(SingularSuffix, StringComparison.OrdinalIgnoreCase))
+        {
+            suffixLength = SingularSuffix.Length;
+        }
+        else
+        {
+            return false;
+        }
+
+        remainingUses = text.Substring(1, text.Length - 1 - suffixLength).Trim();
+        return LooksLikeSimpleNumber(remainingUses);
     }
 
     private static bool LooksLikeTimeRemainingText(string text)
@@ -1308,7 +1476,7 @@ internal static class ExternalEnglishCompatibilityService
         translated = text;
         if (TryExtractDeleteFileAlias(text, out var alias))
         {
-            translated = "\u8981\u5220\u9664 " + alias + " \u5417";
+            translated = "要删除 " + alias + " 吗？";
             return true;
         }
 
@@ -1317,7 +1485,7 @@ internal static class ExternalEnglishCompatibilityService
             return false;
         }
 
-        translated = "\u8981\u5220\u9664 " + fileNumber + " \u53f7\u5b58\u6863\u5417";
+        translated = "要删除 " + fileNumber + " 号存档吗？";
         return true;
     }
 
@@ -1326,7 +1494,7 @@ internal static class ExternalEnglishCompatibilityService
         translated = text;
         var value = text.Trim();
         return TryTranslateCommandItemLabel(value, "Item to sell:", "\u8981\u552e\u5356\u7684\u7269\u54c1", out translated) ||
-               TryTranslateCommandItemLabel(value, "Items with priority:", "\u4f18\u5148\u552e\u5356\u7269\u54c1", out translated) ||
+               TryTranslateCommandItemLabel(value, "Items with priority:", "优先出售物品", out translated) ||
                TryTranslateNoItemsCalled(value, out translated) ||
                TryTranslateThereIsScrapOnShip(value, out translated) ||
                TryTranslateItemsCouldNotBeSorted(value, out translated) ||
@@ -1334,7 +1502,7 @@ internal static class ExternalEnglishCompatibilityService
                TryTranslateMovingAllItemsOfType(value, out translated) ||
                TryTranslateSellingItemsSummary(value, out translated) ||
                TryTranslateSoldRequestedSummary(value, out translated) ||
-               TryTranslateCommandValueLabel(value, "Overtime:", "\u52a0\u73ed\u5956\u52b1", out translated) ||
+               TryTranslateCommandValueLabel(value, "Overtime:", "加班奖金", out translated) ||
                TryTranslateCommandValueLabel(value, "Money after takeoff:", "\u8d77\u98de\u540e\u8d44\u91d1", out translated) ||
                TryTranslateMoneyInTerminal(value, out translated);
     }
@@ -1584,9 +1752,11 @@ internal static class ExternalEnglishCompatibilityService
 
     private static string LocalizeCommandResultValueTail(string value)
     {
-        var result = value
-            .Replace(" overtime", " \u52a0\u73ed\u5956\u52b1", StringComparison.OrdinalIgnoreCase)
-            .Replace(", sold every unblacklisted item", "\uff0c\u5df2\u51fa\u552e\u6240\u6709\u672a\u5217\u5165\u9ed1\u540d\u5355\u7684\u7269\u54c1", StringComparison.OrdinalIgnoreCase);
+        var result = LocalizeCommandValueParenthetical(value
+            .Replace(" overtime", " 加班奖金", StringComparison.OrdinalIgnoreCase)
+            .Replace(" existing money", " 已有资金", StringComparison.OrdinalIgnoreCase)
+            .Replace(", sold every unblacklisted item", "，已出售全部未列入黑名单的物品", StringComparison.OrdinalIgnoreCase)
+            .Replace(", sold every item", "，已出售全部物品", StringComparison.OrdinalIgnoreCase));
         return TryTranslateSoldRequestedResultTail(result, out var localized)
             ? localized
             : result;
@@ -1629,20 +1799,71 @@ internal static class ExternalEnglishCompatibilityService
         const string Suffix = " requested";
         text = text.Trim();
         var marker = text.IndexOf(Marker, StringComparison.OrdinalIgnoreCase);
-        if (marker <= 0 || !text.EndsWith(Suffix, StringComparison.OrdinalIgnoreCase))
+        if (marker <= 0)
+        {
+            return false;
+        }
+
+        var suffixIndex = text.IndexOf(Suffix, marker + Marker.Length, StringComparison.OrdinalIgnoreCase);
+        if (suffixIndex <= marker + Marker.Length)
+        {
+            return false;
+        }
+
+        var trailing = text[(suffixIndex + Suffix.Length)..].Trim();
+        if (trailing.Length > 0 && !IsParentheticalToken(trailing))
         {
             return false;
         }
 
         var sold = text[..marker].Trim();
-        var requested = text.Substring(marker + Marker.Length, text.Length - marker - Marker.Length - Suffix.Length).Trim();
-        if (!LooksLikeSimpleNumber(sold) || !LooksLikeSimpleNumber(requested))
+        var requested = text.Substring(marker + Marker.Length, suffixIndex - marker - Marker.Length).Trim();
+        if (!LooksLikeSimpleNumber(sold) || !LooksLikeNumberWithOptionalParenthetical(requested))
         {
             return false;
         }
 
-        translated = "\u5df2\u51fa\u552e " + sold + " / \u76ee\u6807 " + requested;
+        var localizedRequested = LocalizeCommandValueParenthetical(requested);
+        var localizedTrailing = trailing.Length > 0
+            ? (trailing[0] == '\uff08' ? trailing : LocalizeCommandValueParenthetical(" " + trailing))
+            : string.Empty;
+        translated = "已出售 " + sold + " / 目标 " + localizedRequested + localizedTrailing;
         return true;
+    }
+
+    private static bool IsParentheticalToken(string value)
+    {
+        return (value.StartsWith("(", StringComparison.Ordinal) && value.EndsWith(")", StringComparison.Ordinal)) ||
+               (value.StartsWith("（", StringComparison.Ordinal) && value.EndsWith("）", StringComparison.Ordinal));
+    }
+
+    private static bool LooksLikeNumberWithOptionalParenthetical(string value)
+    {
+        if (LooksLikeSimpleNumber(value))
+        {
+            return true;
+        }
+
+        var openParen = value.IndexOf('(');
+        if (openParen > 0 && value.EndsWith(")", StringComparison.Ordinal))
+        {
+            return LooksLikeSimpleNumber(value[..openParen].TrimEnd());
+        }
+
+        var fullOpenParen = value.IndexOf('（');
+        if (fullOpenParen > 0 && value.EndsWith("）", StringComparison.Ordinal))
+        {
+            return LooksLikeSimpleNumber(value[..fullOpenParen].TrimEnd());
+        }
+
+        return false;
+    }
+
+    private static string LocalizeCommandValueParenthetical(string value)
+    {
+        return value
+            .Replace(" (unreachable right now)", "（当前无法达到）", StringComparison.OrdinalIgnoreCase)
+            .Replace("(unreachable right now)", "（当前无法达到）", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool TryTranslateCommandValueLabel(string text, string prefix, string localizedLabel, out string translated)
@@ -1659,7 +1880,7 @@ internal static class ExternalEnglishCompatibilityService
             return false;
         }
 
-        translated = localizedLabel + "\uff1a" + value;
+        translated = localizedLabel + "\uff1a" + LocalizeCommandValueParenthetical(value);
         return true;
     }
 
@@ -1685,9 +1906,10 @@ internal static class ExternalEnglishCompatibilityService
             return false;
         }
 
+        var localizedValue = LocalizeCommandValueParenthetical(value);
         translated = label.IndexOf("desk", StringComparison.OrdinalIgnoreCase) >= 0
-            ? "\u7ec8\u7aef\u8d44\u91d1\uff08\u542b\u67dc\u53f0\uff09\uff1a" + value
-            : "\u7ec8\u7aef\u8d44\u91d1\uff1a" + value;
+            ? "终端余额与柜台物品：" + localizedValue
+            : "终端余额：" + localizedValue;
         return true;
     }
 
@@ -1778,7 +2000,7 @@ internal static class ExternalEnglishCompatibilityService
 
         if (TryExtractDeleteFileAlias(source, out var alias))
         {
-            translated = "\u8981\u5220\u9664 " + alias + " \u5417";
+            translated = "要删除 " + alias + " 吗？";
             return true;
         }
 
@@ -1788,14 +2010,14 @@ internal static class ExternalEnglishCompatibilityService
             return false;
         }
 
-        translated = "\u8981\u5220\u9664 " + fileToDelete.ToString(System.Globalization.CultureInfo.InvariantCulture) + " \u53f7\u5b58\u6863\u5417";
+        translated = "要删除 " + fileToDelete.ToString(System.Globalization.CultureInfo.InvariantCulture) + " 号存档吗？";
         return true;
     }
 
     private static bool TryTranslateExactUiText(string text, out string translated)
     {
         translated = text;
-        if (ExactEntries.TryGetValue(text, out translated))
+        if (TryGetExactEntry(text, out translated))
         {
             return true;
         }
@@ -1803,7 +2025,7 @@ internal static class ExternalEnglishCompatibilityService
         if (text.EndsWith(":", StringComparison.Ordinal))
         {
             var label = text[..^1].TrimEnd();
-            if (ExactEntries.TryGetValue(label, out var localizedLabel))
+            if (TryGetExactEntry(label, out var localizedLabel))
             {
                 translated = localizedLabel + "\uff1a";
                 return true;
@@ -1834,7 +2056,7 @@ internal static class ExternalEnglishCompatibilityService
         }
 
         var inner = text.Substring(1, text.Length - 2).Trim();
-        if (!ExactEntries.TryGetValue(inner, out var localized))
+        if (!TryGetExactEntry(inner, out var localized))
         {
             return false;
         }
@@ -1852,7 +2074,7 @@ internal static class ExternalEnglishCompatibilityService
         }
 
         var token = text.Substring(start, length).Trim();
-        if (!ExactEntries.TryGetValue(token, out var localized))
+        if (!TryGetExactEntry(token, out var localized))
         {
             return false;
         }
@@ -1871,7 +2093,7 @@ internal static class ExternalEnglishCompatibilityService
         }
 
         var action = text.Substring(0, colon).Trim();
-        if (!ExactEntries.TryGetValue(action, out var localizedAction))
+        if (!TryGetExactEntry(action, out var localizedAction))
         {
             return false;
         }
@@ -1896,7 +2118,7 @@ internal static class ExternalEnglishCompatibilityService
         }
 
         var label = text.Substring(0, colon).Trim();
-        if (!ExactEntries.TryGetValue(label, out var localizedLabel))
+        if (!TryGetExactEntry(label, out var localizedLabel))
         {
             return false;
         }
@@ -1944,7 +2166,7 @@ internal static class ExternalEnglishCompatibilityService
             return false;
         }
 
-        translated = prefix + localizedItemAndPrice + " \uff08" + percent + (isDiscount ? " \u6298\u6263\uff09" : " \u6da8\u4ef7\uff09");
+        translated = prefix + localizedItemAndPrice + (isDiscount ? $"（立减 {percent}）" : $"（涨价 {percent}）");
         return true;
     }
 
@@ -1997,7 +2219,14 @@ internal static class ExternalEnglishCompatibilityService
         var builder = value;
         foreach (var entry in KeyTokenEntries)
         {
-            builder = builder.Replace("[" + entry.Key + "]", "[" + entry.Value + "]", StringComparison.OrdinalIgnoreCase);
+            if (entry.Key.EndsWith("#", StringComparison.Ordinal))
+            {
+                builder = builder.Replace("[" + entry.Key, "[" + entry.Value, StringComparison.OrdinalIgnoreCase);
+            }
+            else
+            {
+                builder = builder.Replace("[" + entry.Key + "]", "[" + entry.Value + "]", StringComparison.OrdinalIgnoreCase);
+            }
         }
 
         return builder;
@@ -2023,7 +2252,7 @@ internal static class ExternalEnglishCompatibilityService
         if (text.EndsWith(":", StringComparison.Ordinal))
         {
             var label = text[..^1].TrimEnd();
-            return ExactEntries.ContainsKey(label);
+            return HasExactEntry(label);
         }
 
         var colon = FindTopLevelColon(text);
@@ -2033,7 +2262,7 @@ internal static class ExternalEnglishCompatibilityService
         }
 
         var labelBeforeColon = text.Substring(0, colon).Trim();
-        return ExactEntries.ContainsKey(labelBeforeColon);
+        return HasExactEntry(labelBeforeColon);
     }
 
     private static string StripMenuSelectionPrefix(string text)
@@ -2052,7 +2281,7 @@ internal static class ExternalEnglishCompatibilityService
         }
 
         var inner = text.Substring(1, text.Length - 2).Trim();
-        return ExactEntries.ContainsKey(inner);
+        return HasExactEntry(inner);
     }
 
     private static bool LooksLikeDecoratedKnownExternalUiToken(string text)
@@ -2063,7 +2292,7 @@ internal static class ExternalEnglishCompatibilityService
         }
 
         var token = text.Substring(start, length).Trim();
-        return ExactEntries.ContainsKey(token);
+        return HasExactEntry(token);
     }
 
     private static bool TryGetDecoratedKnownExternalUiTokenSpan(string text, out int start, out int length)
@@ -2214,15 +2443,29 @@ internal static class ExternalEnglishCompatibilityService
     private static bool LooksLikeLocalizedDeleteFileNumberPrompt(string text)
     {
         var normalized = NormalizeAsciiWhitespace(StripLeadingSimpleRichTextTags(StripOuterSimpleRichTextEnvelope(text)));
-        const string Prefix = "\u8981\u5220\u9664 ";
-        const string Suffix = " \u53f7\u5b58\u6863\u5417";
-        if (!normalized.StartsWith(Prefix, StringComparison.Ordinal) ||
-            !normalized.EndsWith(Suffix, StringComparison.Ordinal))
+        const string Prefix = "要删除 ";
+        const string SuffixWithMark = " 号存档吗？";
+        const string SuffixWithoutMark = " 号存档吗";
+        if (!normalized.StartsWith(Prefix, StringComparison.Ordinal))
         {
             return false;
         }
 
-        var number = normalized.Substring(Prefix.Length, normalized.Length - Prefix.Length - Suffix.Length);
+        int suffixLength;
+        if (normalized.EndsWith(SuffixWithMark, StringComparison.Ordinal))
+        {
+            suffixLength = SuffixWithMark.Length;
+        }
+        else if (normalized.EndsWith(SuffixWithoutMark, StringComparison.Ordinal))
+        {
+            suffixLength = SuffixWithoutMark.Length;
+        }
+        else
+        {
+            return false;
+        }
+
+        var number = normalized.Substring(Prefix.Length, normalized.Length - Prefix.Length - suffixLength);
         if (number.Length == 0)
         {
             return false;
@@ -2569,6 +2812,19 @@ internal static class ExternalEnglishCompatibilityService
     }
 
     private static bool IsCjk(char ch) => ch >= 0x3400 && ch <= 0x9FFF;
+
+    private static bool ContainsAsciiLetter(string value)
+    {
+        foreach (var ch in value)
+        {
+            if (IsAsciiLetter(ch))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static bool IsAsciiLetter(char ch) => (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z');
 }

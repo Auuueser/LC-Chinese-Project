@@ -9,16 +9,14 @@ internal static class StickyNoteLocalizationService
 {
     private sealed class RendererState
     {
-        public RendererState(MeshRenderer renderer, Material[] originalMaterials, List<Material> localizedMaterials)
+        public RendererState(MeshRenderer renderer, List<LocalizedItemMaterial> localizedMaterials)
         {
             Renderer = renderer;
-            OriginalMaterials = originalMaterials;
             LocalizedMaterials = localizedMaterials;
         }
 
         public MeshRenderer Renderer { get; }
-        public Material[] OriginalMaterials { get; }
-        public List<Material> LocalizedMaterials { get; }
+        public List<LocalizedItemMaterial> LocalizedMaterials { get; }
     }
 
     private const string ItemName = "StickyNoteItem";
@@ -29,16 +27,46 @@ internal static class StickyNoteLocalizationService
     private const int ExpectedTextureHeight = 512;
 
     private static readonly Dictionary<int, RendererState> RendererStates = new();
+    private static string _pluginDir = string.Empty;
     private static string _texturePath = string.Empty;
     private static Texture2D? _localizedTexture;
+    private static LocalizationLocale _cachedTextureLocale = LocalizationLocale.ZhCN;
     private static bool _initialized;
     private static bool _loadAttempted;
 
     public static void Initialize(string pluginDir)
     {
-        _texturePath = Path.Combine(pluginDir, "textures", TextureFileName);
+        _pluginDir = pluginDir;
+        _texturePath = LocaleService.ResolveTexturePath(pluginDir, TextureFileName);
+        _cachedTextureLocale = LocaleService.CurrentLocale;
+        LocaleService.LocaleChanged -= OnLocaleChanged;
+        LocaleService.LocaleChanged += OnLocaleChanged;
         _initialized = true;
         _loadAttempted = false;
+    }
+
+    private static void OnLocaleChanged(LocalizationLocale locale)
+    {
+        if (_cachedTextureLocale == locale)
+        {
+            return;
+        }
+
+        _cachedTextureLocale = locale;
+        var previous = _localizedTexture;
+        _localizedTexture = null;
+        _loadAttempted = false;
+        _texturePath = LocaleService.ResolveTexturePath(_pluginDir, TextureFileName);
+        PruneDestroyedRendererStates();
+        if (previous == null) return;
+        if (RendererStates.Count > 0)
+        {
+            EnsureTextureLoaded();
+            foreach (var state in RendererStates.Values)
+                foreach (var item in state.LocalizedMaterials)
+                    item.ReplaceTexture(previous, _localizedTexture);
+        }
+        DestroyUnityObject(previous);
     }
 
     public static void Apply(GrabbableObject? grabbableObject)
@@ -58,13 +86,14 @@ internal static class StickyNoteLocalizationService
 
     public static void Shutdown()
     {
+        LocaleService.LocaleChanged -= OnLocaleChanged;
         foreach (var state in RendererStates.Values)
         {
             try
             {
                 if (state.Renderer != null)
                 {
-                    state.Renderer.sharedMaterials = state.OriginalMaterials;
+                    LocalizedItemMaterial.Restore(state.Renderer, state.LocalizedMaterials);
                 }
             }
             catch
@@ -74,13 +103,14 @@ internal static class StickyNoteLocalizationService
 
             foreach (var material in state.LocalizedMaterials)
             {
-                DestroyUnityObject(material);
+                DestroyUnityObject(material.Clone);
             }
         }
 
         RendererStates.Clear();
         DestroyUnityObject(_localizedTexture);
         _localizedTexture = null;
+        _pluginDir = string.Empty;
         _texturePath = string.Empty;
         _initialized = false;
         _loadAttempted = false;
@@ -94,6 +124,11 @@ internal static class StickyNoteLocalizationService
 
     private static bool EnsureTextureLoaded()
     {
+        if (_cachedTextureLocale != LocaleService.CurrentLocale)
+        {
+            OnLocaleChanged(LocaleService.CurrentLocale);
+        }
+
         if (_loadAttempted)
         {
             return _localizedTexture != null;
@@ -149,7 +184,7 @@ internal static class StickyNoteLocalizationService
         }
 
         var localizedMaterials = (Material[])originalMaterials.Clone();
-        var createdMaterials = new List<Material>();
+        var createdMaterials = new List<LocalizedItemMaterial>();
         for (var index = 0; index < originalMaterials.Length; index++)
         {
             var originalMaterial = originalMaterials[index];
@@ -165,7 +200,7 @@ internal static class StickyNoteLocalizationService
             };
             SetTexture(localizedMaterial, _localizedTexture);
             localizedMaterials[index] = localizedMaterial;
-            createdMaterials.Add(localizedMaterial);
+            createdMaterials.Add(new LocalizedItemMaterial(index, originalMaterial, localizedMaterial));
         }
 
         if (createdMaterials.Count == 0)
@@ -174,7 +209,7 @@ internal static class StickyNoteLocalizationService
         }
 
         renderer.sharedMaterials = localizedMaterials;
-        RendererStates[renderer.GetInstanceID()] = new RendererState(renderer, originalMaterials, createdMaterials);
+        RendererStates[renderer.GetInstanceID()] = new RendererState(renderer, createdMaterials);
     }
 
     private static void PruneDestroyedRendererStates()
@@ -191,7 +226,7 @@ internal static class StickyNoteLocalizationService
             destroyedIds.Add(pair.Key);
             foreach (var material in pair.Value.LocalizedMaterials)
             {
-                DestroyUnityObject(material);
+                DestroyUnityObject(material.Clone);
             }
         }
 
@@ -205,6 +240,8 @@ internal static class StickyNoteLocalizationService
             RendererStates.Remove(id);
         }
     }
+
+    public static void OnSceneUnloaded() => PruneDestroyedRendererStates();
 
     private static string NormalizeMaterialName(string? materialName)
     {

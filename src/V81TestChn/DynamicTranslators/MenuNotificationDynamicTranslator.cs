@@ -13,7 +13,7 @@ internal static class MenuNotificationDynamicTranslator
         ["Failed to get SteamID"] = "无法获取 Steam ID",
         ["You disconnected!"] = "你已断开连接！",
         ["Ship has landed!"] = "飞船已经着陆！",
-        ["Host has disconnected!"] = "主机已断开连接！",
+        ["Host has disconnected!"] = "房主已断开连接！",
         ["Ship has already landed!"] = "飞船已经着陆！",
         ["Lobby has been closed!"] = "房间已经关闭！",
         ["This lobby requires steam authentication."] = "此房间要求进行 Steam 身份验证。",
@@ -94,7 +94,7 @@ internal static class MenuNotificationDynamicTranslator
             return false;
         }
 
-        translated = $"游戏版本不匹配！主机版本：{theirVersion}；你的版本：{yourVersion}";
+        translated = $"游戏版本不匹配！房主版本：{theirVersion}；你的版本：{yourVersion}";
         return true;
     }
 
@@ -133,18 +133,22 @@ internal static class MenuNotificationDynamicTranslator
         const string queueSuffix = "\nPlease Wait a bit before retrying";
         translated = source;
 
-        if (source.Equals(connectingPrefix + "Please Wait a bit before retrying", StringComparison.OrdinalIgnoreCase))
+        var usesCrLf = source.IndexOf("\r\n", StringComparison.Ordinal) >= 0;
+        var normalized = usesCrLf ? source.Replace("\r\n", "\n", StringComparison.Ordinal) : source;
+        var newline = usesCrLf ? "\r\n" : "\n";
+
+        if (normalized.Equals(connectingPrefix + "Please Wait a bit before retrying", StringComparison.OrdinalIgnoreCase))
         {
-            translated = "另一名玩家正在连接\n请稍后重试";
+            translated = $"另一名玩家正在连接{newline}请稍后重试";
             return true;
         }
 
-        if (!TryExtractBetween(source, queuePrefix, queueSuffix, out var count))
+        if (!TryExtractBetween(normalized, queuePrefix, queueSuffix, out var count))
         {
             return false;
         }
 
-        translated = $"加入队列已满！\n排队中的连接：{count}\n请稍后重试";
+        translated = $"加入队列已满！{newline}排队中的连接：{count}{newline}请稍后重试";
         return true;
     }
 
@@ -158,7 +162,7 @@ internal static class MenuNotificationDynamicTranslator
             return false;
         }
 
-        translated = $"玩家容量不一致！主机容量：{theirSize}；你的容量：{yourSize}";
+        translated = $"玩家容量不一致！房主容量：{theirSize}；你的容量：{yourSize}";
         return true;
     }
 

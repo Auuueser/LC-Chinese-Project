@@ -7,13 +7,74 @@ internal static partial class TranslationService
 {
     public static bool TryTranslateKnownDynamicTextFast(string? source, out string translated)
     {
+        return TryPreferredExact(source, out translated) ||
+               TryTranslateKnownDynamicTextFastCore(source, includeExternalCompatibility: true, out translated);
+    }
+
+    internal static bool TryTranslateGlobalTextFast(string? source, out string translated)
+    {
+        translated = string.Empty;
+        if (string.IsNullOrEmpty(source))
+        {
+            return false;
+        }
+
+        if (CustomLocalizationExtensionService.PreferCustomTranslations &&
+            CustomLocalizationExtensionService.TryTranslateFastExact(source, out translated))
+        {
+            translated = SanitizeTranslatedText(translated);
+            return true;
+        }
+
+        if (TryTranslateKnownDynamicTextFastCore(source, includeExternalCompatibility: false, out translated))
+        {
+            return true;
+        }
+
+        if (TryTranslateFastExactCore(
+                source,
+                skipPreferCustom: true,
+                includeCustomFallback: false,
+                cacheMiss: false,
+                out translated))
+        {
+            return true;
+        }
+
+        if (ExternalEnglishCompatibilityService.CanHandleCheap(source) &&
+            ExternalEnglishCompatibilityService.TryTranslateFast(source, out translated))
+        {
+            return FinishLocalizedDynamicTranslation(source, ref translated, "ExternalEnglishCompatibility.Fast");
+        }
+
+        if (!CustomLocalizationExtensionService.PreferCustomTranslations &&
+            CustomLocalizationExtensionService.TryTranslateFastExact(source, out translated))
+        {
+            translated = SanitizeTranslatedText(translated);
+            return true;
+        }
+
+        CacheFastExactMiss(source);
+        return false;
+    }
+
+    private static bool TryTranslateKnownDynamicTextFastCore(string? source, bool includeExternalCompatibility, out string translated)
+    {
         translated = source ?? string.Empty;
         if (string.IsNullOrWhiteSpace(source))
         {
             return false;
         }
 
-        if (EndGameDynamicTranslator.TranslatePlayerNotes(source!, out translated)) return true;
+        if (EndGameDynamicTranslator.TranslatePlayerNotes(source!, out translated))
+        {
+            if (LocaleService.IsTraditionalChinese)
+            {
+                translated = TraditionalChineseOutputAdapter.ConvertForActiveLocale(translated);
+            }
+
+            return true;
+        }
 
         if (LooksLikeHostModWarningTextCheap(source) &&
             TryTranslateHostModWarning(source, out translated))
@@ -32,6 +93,30 @@ internal static partial class TranslationService
             {
                 return FinishKnownDynamicTranslation(source, ref translated, "InfectionHazardStatus.Fast");
             }
+        }
+
+        if (LooksLikeAirFilterHealthRiskTextCheap(source) &&
+            TryTranslateAirFilterHealthRiskStatus(source, out translated))
+        {
+            return FinishKnownDynamicTranslation(source, ref translated, "AirFilterHealthRisk.Fast");
+        }
+
+        if (LooksLikeVisibilityLowSteamLeakTextCheap(source) &&
+            TryTranslateVisibilityLowSteamLeakStatus(source, out translated))
+        {
+            return FinishKnownDynamicTranslation(source, ref translated, "VisibilityLowSteamLeak.Fast");
+        }
+
+        if (LooksLikeLobbySortStatusTextCheap(source) &&
+            TryTranslateLobbySortStatus(source, out translated))
+        {
+            return FinishKnownDynamicTranslation(source, ref translated, "LobbySortStatus.Fast");
+        }
+
+        if (LooksLikeServerHostDisconnectedPopupTextCheap(source) &&
+            TryTranslateServerHostDisconnectedPopup(source, out translated))
+        {
+            return FinishKnownDynamicTranslation(source, ref translated, "ServerHostDisconnectedPopup.Fast");
         }
 
         if (WeightUnitTranslator.Translate(source, out translated))
@@ -70,10 +155,11 @@ internal static partial class TranslationService
             return FinishKnownDynamicTranslation(source, ref translated, "ControlTip.Full.Fast");
         }
 
-        if (ExternalEnglishCompatibilityService.CanHandleCheap(source) &&
+        if (includeExternalCompatibility &&
+            ExternalEnglishCompatibilityService.CanHandleCheap(source) &&
             ExternalEnglishCompatibilityService.TryTranslateFast(source, out translated))
         {
-            return FinishKnownDynamicTranslation(source, ref translated, "ExternalEnglishCompatibility.Fast");
+            return FinishLocalizedDynamicTranslation(source, ref translated, "ExternalEnglishCompatibility.Fast");
         }
 
         if (TryTranslateStandaloneControlTextFast(source, out translated))
@@ -81,9 +167,11 @@ internal static partial class TranslationService
             return FinishKnownDynamicTranslation(source, ref translated, "ControlTip.Fast");
         }
 
-        if (HudDynamicTranslator.Translate(DynamicTextDomain.GeneralFast, source, out translated))
+        if (HudDynamicTranslator.TranslateWithLocaleStatus(DynamicTextDomain.GeneralFast, source, out translated, out var hudAlreadyLocalized))
         {
-            return FinishKnownDynamicTranslation(source, ref translated, "Hud.Fast");
+            return hudAlreadyLocalized
+                ? FinishLocalizedDynamicTranslation(source, ref translated, "Hud.Fast")
+                : FinishKnownDynamicTranslation(source, ref translated, "Hud.Fast");
         }
 
         if (TryTranslateSaveFileStatsTextFast(source, out translated))
@@ -121,16 +209,18 @@ internal static partial class TranslationService
             return false;
         }
 
+        if (domain == DynamicTextDomain.ChatOutput && ChatDynamicTranslator.IsPlayerMessage(source)) return false;
+        if (TryPreferredExact(source, out translated)) return true;
         if (domain == DynamicTextDomain.GeneralFast)
         {
-            return TryTranslateKnownDynamicTextFast(source, out translated);
+            return TryTranslateKnownDynamicTextFastCore(source, includeExternalCompatibility: true, out translated);
         }
 
         if (domain == DynamicTextDomain.ChatOutput &&
             source.IndexOf('\n') >= 0 &&
             TryTranslateKnownDynamicLinesTargeted(domain, source, out translated))
         {
-            return FinishKnownDynamicTranslation(source, ref translated, "ChatOutput.Lines");
+            return FinishLocalizedDynamicTranslation(source, ref translated, "ChatOutput.Lines");
         }
 
         bool matched;
@@ -145,20 +235,42 @@ internal static partial class TranslationService
                           ControlTipTranslator.TranslateStandalone(source, out translated);
                 break;
             case DynamicTextDomain.HudScanner:
-                matched = HudDynamicTranslator.Translate(domain, source, out translated) ||
-                          TryTranslateKnownDynamicTextFast(source, out translated);
+                if (HudDynamicTranslator.TranslateWithLocaleStatus(domain, source, out translated, out var scannerAlreadyLocalized))
+                {
+                    return scannerAlreadyLocalized
+                        ? FinishLocalizedDynamicTranslation(source, ref translated, kind)
+                        : FinishKnownDynamicTranslation(source, ref translated, kind);
+                }
+
+                matched = false;
                 break;
             case DynamicTextDomain.HudRewards:
-                matched = HudDynamicTranslator.Translate(domain, source, out translated) ||
-                          TryTranslateKnownDynamicTextFast(source, out translated);
+                if (LooksLikeHudStatusOrNotificationTextCheap(source) &&
+                    HudDynamicTranslator.TranslateWithLocaleStatus(DynamicTextDomain.GeneralFast, source, out translated, out var rewardFastAlreadyLocalized))
+                {
+                    return rewardFastAlreadyLocalized
+                        ? FinishLocalizedDynamicTranslation(source, ref translated, kind)
+                        : FinishKnownDynamicTranslation(source, ref translated, kind);
+                }
+
+                if (HudDynamicTranslator.TranslateWithLocaleStatus(domain, source, out translated, out var rewardAlreadyLocalized))
+                {
+                    return rewardAlreadyLocalized
+                        ? FinishLocalizedDynamicTranslation(source, ref translated, kind)
+                        : FinishKnownDynamicTranslation(source, ref translated, kind);
+                }
+
+                matched = false;
                 break;
             case DynamicTextDomain.ChatOutput:
-                matched = ChatDynamicTranslator.Translate(source, out translated) ||
-                          ExternalEnglishCompatibilityService.TryTranslateFast(source, out translated);
-                break;
+                return (ChatDynamicTranslator.Translate(source, out translated) ||
+                        ExternalEnglishCompatibilityService.TryTranslateFast(source, out translated)) &&
+                       FinishLocalizedDynamicTranslation(source, ref translated, kind);
             case DynamicTextDomain.EndGame:
-                matched = EndGameDynamicTranslator.Translate(source, out translated) ||
-                          TryTranslateKnownDynamicTextFast(source, out translated);
+                if (EndGameDynamicTranslator.TranslatePlayerStatus(source, out translated))
+                    return FinishLocalizedDynamicTranslation(source, ref translated, kind);
+                matched = HudDynamicTranslator.TranslateRewardTotal(source, out translated) ||
+                          EndGameDynamicTranslator.Translate(source, out translated);
                 break;
             case DynamicTextDomain.PlanetInfo:
                 matched = source.IndexOf('\n') >= 0
@@ -172,20 +284,25 @@ internal static partial class TranslationService
                           MenuNotificationDynamicTranslator.Translate(source, out translated);
                 break;
             case DynamicTextDomain.SpectateStatus:
-                matched = EndGameDynamicTranslator.TranslatePlayerStatus(source, out translated);
+                if (EndGameDynamicTranslator.TranslatePlayerStatus(source, out translated))
+                    return FinishLocalizedDynamicTranslation(source, ref translated, kind);
+                matched = false;
                 break;
             default:
                 matched = false;
                 break;
         }
 
+        if (!matched && domain is DynamicTextDomain.HudScanner or DynamicTextDomain.HudRewards or DynamicTextDomain.EndGame &&
+            TryTranslateKnownDynamicTextFastCore(source, includeExternalCompatibility: true, out translated))
+            return true;
+
         if (!matched &&
             source.IndexOf('\n') >= 0 &&
             domain is DynamicTextDomain.HudRewards or DynamicTextDomain.EndGame or DynamicTextDomain.PlanetInfo or DynamicTextDomain.SpectateStatus &&
             TryTranslateKnownDynamicLinesTargeted(domain, source, out translated))
         {
-            matched = true;
-            kind += ".Lines";
+            return FinishLocalizedDynamicTranslation(source, ref translated, kind + ".Lines");
         }
 
         return matched && FinishKnownDynamicTranslation(source, ref translated, kind);
@@ -205,13 +322,18 @@ internal static partial class TranslationService
 
         return WeightUnitTranslator.CanHandleCheap(source) ||
                LooksLikeInfectionStatusTextCheap(source) ||
+               LooksLikeAirFilterHealthRiskTextCheap(source) ||
+               LooksLikeVisibilityLowSteamLeakTextCheap(source) ||
+               LooksLikeLobbySortStatusTextCheap(source) ||
+               LooksLikeServerHostDisconnectedPopupTextCheap(source) ||
                LooksLikeVoteTextCheap(source) ||
                LooksLikeDaysLeftTextCheap(source) ||
                LooksLikeLoadingInfoTextCheap(source) ||
                LooksLikeRandomSeedTextCheap(source) ||
                LooksLikeEndgameStatTextCheap(source) ||
-               LooksLikeControlTipTextCheap(source) ||
+               ControlTipTranslator.CanHandleCheap(source) ||
                LooksLikeShipLeaveEarlyWarningTextCheap(source) ||
+               LooksLikeHudStatusOrNotificationTextCheap(source) ||
                ExternalEnglishCompatibilityService.CanHandleCheap(source) ||
                LooksLikeClockTextCheap(source) ||
                LooksLikeShipMonitorTextCheap(source) ||
@@ -221,9 +343,9 @@ internal static partial class TranslationService
                LooksLikeHostModWarningTextCheap(source);
     }
 
-    private static bool LooksLikeInfectionStatusTextCheap(string source)
+    internal static bool LooksLikeInfectionStatusTextCheap(string? source)
     {
-        if (source.Length > 192)
+        if (source == null || string.IsNullOrWhiteSpace(source) || source.Length > 192)
         {
             return false;
         }
@@ -231,6 +353,85 @@ internal static partial class TranslationService
         return source.IndexOf("FEVER", StringComparison.OrdinalIgnoreCase) >= 0 ||
                source.IndexOf("FOREIGN BODIES", StringComparison.OrdinalIgnoreCase) >= 0 ||
                source.IndexOf("BRAINWAVE", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    internal static bool LooksLikeAirFilterHealthRiskTextCheap(string? source)
+    {
+        return source != null &&
+               !string.IsNullOrWhiteSpace(source) &&
+               source.Length <= 192 &&
+               MayBeAirFilterHealthRiskStatus(source);
+    }
+
+    internal static bool LooksLikeVisibilityLowSteamLeakTextCheap(string? source)
+    {
+        return source != null &&
+               !string.IsNullOrWhiteSpace(source) &&
+               source.Length <= 160 &&
+               source.IndexOf("VISIBILITY", StringComparison.OrdinalIgnoreCase) >= 0 &&
+               source.IndexOf("STEAM", StringComparison.OrdinalIgnoreCase) >= 0 &&
+               source.IndexOf("LEAK", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    internal static bool LooksLikeLobbySortStatusTextCheap(string? source)
+    {
+        return source != null &&
+               !string.IsNullOrWhiteSpace(source) &&
+               source.Length <= 48 &&
+               (source.IndexOf("Sort", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                source.IndexOf("\u6392\u5e8f", StringComparison.Ordinal) >= 0) &&
+               (source.IndexOf("worldwide", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                source.IndexOf("near", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                source.IndexOf("far", StringComparison.OrdinalIgnoreCase) >= 0);
+    }
+
+    internal static bool LooksLikeServerHostDisconnectedPopupTextCheap(string? source)
+    {
+        return source != null &&
+               !string.IsNullOrWhiteSpace(source) &&
+               source.Length <= 96 &&
+               (source.IndexOf("server host", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                (source.IndexOf("\u623f\u4e3b", StringComparison.Ordinal) >= 0 &&
+                 (source.IndexOf("\u65ad\u5f00", StringComparison.Ordinal) >= 0 ||
+                  source.IndexOf("\u5173\u95ed", StringComparison.Ordinal) >= 0)));
+    }
+
+    internal static bool LooksLikeHudStatusOrNotificationTextCheap(string? source)
+    {
+        if (source == null || string.IsNullOrWhiteSpace(source) || source.Length > 192)
+        {
+            return false;
+        }
+
+        var text = StripRichTextTagsCheap(source).Trim();
+        if (text.Length == 0)
+        {
+            return false;
+        }
+
+        return text.StartsWith("Picking lock:", StringComparison.OrdinalIgnoreCase) ||
+               text.StartsWith("Power:", StringComparison.OrdinalIgnoreCase) ||
+               text.StartsWith("Ping:", StringComparison.OrdinalIgnoreCase) ||
+               text.StartsWith("DAY:", StringComparison.OrdinalIgnoreCase) ||
+               text.StartsWith("Credits:", StringComparison.OrdinalIgnoreCase) ||
+               text.StartsWith("Seed:", StringComparison.OrdinalIgnoreCase) ||
+               text.StartsWith("Default:", StringComparison.OrdinalIgnoreCase) ||
+               text.StartsWith("Amount:", StringComparison.OrdinalIgnoreCase) ||
+               text.StartsWith("LOCKED:", StringComparison.OrdinalIgnoreCase) ||
+               text.StartsWith("TIME:", StringComparison.OrdinalIgnoreCase) ||
+               text.StartsWith("WEATHER:", StringComparison.OrdinalIgnoreCase) ||
+               text.StartsWith("SCRAP IN SHIP:", StringComparison.OrdinalIgnoreCase) ||
+               text.StartsWith("Total Scanned:", StringComparison.OrdinalIgnoreCase) ||
+               (text.StartsWith("Page ", StringComparison.OrdinalIgnoreCase) && text.IndexOf('/') > 5) ||
+               (text.EndsWith("% volume", StringComparison.OrdinalIgnoreCase) && text.Length >= 9 && char.IsDigit(text[0])) ||
+               text.IndexOf("Battery Life", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               text.IndexOf("Players connecting!!", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               (text.StartsWith("Player ", StringComparison.OrdinalIgnoreCase) &&
+                text.IndexOf(" is now connecting", StringComparison.OrdinalIgnoreCase) >= 0) ||
+               (text.StartsWith("Found ", StringComparison.OrdinalIgnoreCase) &&
+                (text.IndexOf("journal entry:", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 text.IndexOf("total value of", StringComparison.OrdinalIgnoreCase) >= 0)) ||
+               text.StartsWith("New creature data sent to terminal", StringComparison.OrdinalIgnoreCase);
     }
 
     public static bool LooksLikeCombatNotificationTextCheap(string? source)
@@ -245,7 +446,7 @@ internal static partial class TranslationService
             var text = StripRichTextTagsCheap(source).Trim();
             if (text.StartsWith("Killed ", StringComparison.Ordinal))
             {
-                return LooksLikeCombatNameStart(text["Killed ".Length..].TrimStart());
+                return LooksLikeCombatKillTarget(text["Killed ".Length..].TrimStart());
             }
 
             var killedIndex = text.IndexOf(" Killed ", StringComparison.Ordinal);
@@ -258,7 +459,8 @@ internal static partial class TranslationService
             var target = text[(killedIndex + " Killed ".Length)..].TrimStart();
             return actor.Length > 0 &&
                    actor.IndexOf(':') < 0 &&
-                   LooksLikeCombatNameStart(target);
+                   LooksLikeCombatNameStart(actor) &&
+                   LooksLikeCombatKillTarget(target);
         }
 
         if (source.IndexOf("HP", StringComparison.OrdinalIgnoreCase) < 0)
@@ -292,7 +494,50 @@ internal static partial class TranslationService
         }
 
         var ch = value[0];
-        return ch is >= 'A' and <= 'Z' or >= '0' and <= '9' or >= '\u3400' and <= '\u9FFF' or >= '\uF900' and <= '\uFAFF';
+        return ch is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '0' and <= '9' or '_' or '[' or >= '\u3400' and <= '\u9FFF' or >= '\uF900' and <= '\uFAFF';
+    }
+
+    private static bool LooksLikeCombatKillTarget(string target)
+    {
+        if (!LooksLikeCombatNameStart(target))
+        {
+            return false;
+        }
+
+        var first = target[0];
+        if (first is not (>= 'a' and <= 'z'))
+        {
+            return true;
+        }
+
+        if (target.StartsWith("the ", StringComparison.OrdinalIgnoreCase) ||
+            target.StartsWith("a ", StringComparison.OrdinalIgnoreCase) ||
+            target.StartsWith("an ", StringComparison.OrdinalIgnoreCase) ||
+            target.StartsWith("my ", StringComparison.OrdinalIgnoreCase) ||
+            target.StartsWith("your ", StringComparison.OrdinalIgnoreCase) ||
+            target.StartsWith("his ", StringComparison.OrdinalIgnoreCase) ||
+            target.StartsWith("her ", StringComparison.OrdinalIgnoreCase) ||
+            target.StartsWith("its ", StringComparison.OrdinalIgnoreCase) ||
+            target.StartsWith("our ", StringComparison.OrdinalIgnoreCase) ||
+            target.StartsWith("their ", StringComparison.OrdinalIgnoreCase) ||
+            target.StartsWith("this ", StringComparison.OrdinalIgnoreCase) ||
+            target.StartsWith("that ", StringComparison.OrdinalIgnoreCase) ||
+            target.StartsWith("some ", StringComparison.OrdinalIgnoreCase) ||
+            target.StartsWith("all ", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        foreach (var ch in target)
+        {
+            if (ch is '_' or '[' or ']' or (>= '0' and <= '9') or (>= 'A' and <= 'Z'))
+            {
+                return true;
+            }
+        }
+
+        return TryGetTerminalBilingualLocalized(target, out _) ||
+               TerminalInputRules.TryFindDefinition(target, out _);
     }
 
     public static bool LooksLikeHostModWarningTextCheap(string? source)
@@ -302,8 +547,9 @@ internal static partial class TranslationService
             return false;
         }
 
-        var trimmed = source.TrimStart();
-        return trimmed.StartsWith("The host is detected", StringComparison.OrdinalIgnoreCase) &&
+        var trimmed = StripRichTextTagsCheap(source).TrimStart();
+        return (trimmed.StartsWith("The host is detected", StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("The host may be using", StringComparison.OrdinalIgnoreCase)) &&
                trimmed.IndexOf("modified version", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
@@ -466,7 +712,74 @@ internal static partial class TranslationService
         }
 
         var text = StripRichTextTagsCheap(source).Trim();
-        if (text.Length > 128 || text.IndexOf('\n') >= 0 || text.IndexOf('\r') >= 0)
+        if (text.Length == 0 || text.Length > 256)
+        {
+            return false;
+        }
+
+        if (text.IndexOf('\n') < 0 && text.IndexOf('\r') < 0)
+        {
+            return LooksLikeControlTipLineOrSegmentsCheap(text);
+        }
+
+        var start = 0;
+        var lineCount = 0;
+        while (start < text.Length && lineCount < 8)
+        {
+            var nextNewline = text.IndexOf('\n', start);
+            var end = nextNewline < 0 ? text.Length : nextNewline;
+            var line = text.Substring(start, end - start).Trim();
+            if (line.Length > 0 && LooksLikeControlTipLineOrSegmentsCheap(line))
+            {
+                return true;
+            }
+
+            if (nextNewline < 0)
+            {
+                break;
+            }
+
+            start = nextNewline + 1;
+            lineCount++;
+        }
+
+        return false;
+    }
+
+    private static bool LooksLikeControlTipLineOrSegmentsCheap(string line)
+    {
+        if (line.IndexOf('|') < 0)
+        {
+            return LooksLikeSingleControlTipCheap(line);
+        }
+
+        var start = 0;
+        var segmentCount = 0;
+        while (start < line.Length && segmentCount < 8)
+        {
+            var nextPipe = line.IndexOf('|', start);
+            var end = nextPipe < 0 ? line.Length : nextPipe;
+            var segment = line.Substring(start, end - start).Trim();
+            if (segment.Length > 0 && LooksLikeSingleControlTipCheap(segment))
+            {
+                return true;
+            }
+
+            if (nextPipe < 0)
+            {
+                break;
+            }
+
+            start = nextPipe + 1;
+            segmentCount++;
+        }
+
+        return false;
+    }
+
+    private static bool LooksLikeSingleControlTipCheap(string text)
+    {
+        if (text.Length == 0 || text.Length > 128)
         {
             return false;
         }
@@ -474,6 +787,39 @@ internal static partial class TranslationService
         if (LooksLikeBracketedNumericStatusForDynamicTranslator(text))
         {
             return true;
+        }
+
+        if (text.Length >= 3 && text[0] == '[' && text[^1] == ']')
+        {
+            var inner = text[1..^1].Trim();
+            if (inner.Length > 0 && ControlTipActionEntries.ContainsKey(inner))
+            {
+                return true;
+            }
+        }
+
+        if (text[0] == '[')
+        {
+            var closeKeyBracket = text.IndexOf(']', 1);
+            if (closeKeyBracket > 1 &&
+                closeKeyBracket < text.Length - 2 &&
+                char.IsWhiteSpace(text[closeKeyBracket + 1]))
+            {
+                var keyToken = text.Substring(1, closeKeyBracket - 1).Trim();
+                var keyAction = text.Substring(closeKeyBracket + 1).Trim();
+                if (keyAction.EndsWith(" hold", StringComparison.OrdinalIgnoreCase))
+                {
+                    keyAction = keyAction[..^" hold".Length].TrimEnd();
+                }
+
+                if (keyAction.IndexOf(':') < 0 &&
+                    keyAction.IndexOf('\uff1a') < 0 &&
+                    LooksLikeInputBindingTokenCheap(keyToken) &&
+                    ControlTipActionEntries.ContainsKey(keyAction))
+                {
+                    return true;
+                }
+            }
         }
 
         var colon = text.IndexOf(':');
@@ -972,7 +1318,7 @@ internal static partial class TranslationService
         return HudDynamicTranslator.Translate(DynamicTextDomain.GeneralFast, source, out translated);
     }
 
-    private static string StripRichTextTagsCheap(string source)
+    internal static string StripRichTextTagsCheap(string source)
     {
         if (source.IndexOf('<') < 0)
         {

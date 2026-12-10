@@ -10,12 +10,12 @@ namespace V81TestChn;
 
 internal static class EndGameLocalizationService
 {
-    private const string DeadLocalizedText = "\uff08\u6b7b\u4ea1\uff09";
+    private const string DeadLocalizedText = "\uff08\u5df2\u6b7b\u4ea1\uff09";
     private const string DeceasedLocalizedText = "\u6b7b\u4ea1";
     private const string MissingLocalizedText = "\u5931\u8e2a";
     private const string EndGameHeaderLocalizedText = "\u7ee9\u6548\u62a5\u544a";
     private const string PlayersFiredTitleLocalizedText = "\u4f60\u5df2\u88ab\u516c\u53f8\u89e3\u96c7";
-    private const string PlayersFiredReasonLocalizedText = "\u672a\u80fd\u6309\u671f\u5b8c\u6210\u5229\u6da6\u6307\u6807";
+    private const string PlayersFiredReasonLocalizedText = "\u672a\u80fd\u6309\u671f\u5b8c\u6210\u5229\u6da6\u914d\u989d";
     private const string TextureSubfolder = "textures";
     private const string EndgameAllPlayersDeadTextureFile = "EndgameAllPlayersDeadOverlay.png";
     private const string EndgameStatsBoxesTextureFile = "EndgameStatsBoxesLocalized.png";
@@ -25,16 +25,34 @@ internal static class EndGameLocalizationService
     private const long MaxTexturePixels = 4096L * 4096L;
     private static string? _textureDirectory;
     private static readonly Dictionary<string, Sprite?> SpriteCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly List<Sprite> RetiredSprites = new();
+    private static LocalizationLocale _cachedTextureLocale = LocalizationLocale.ZhCN;
 
     public static void Initialize(string pluginDir)
     {
         _textureDirectory = Path.Combine(pluginDir, TextureSubfolder);
+        _cachedTextureLocale = LocaleService.CurrentLocale;
+        LocaleService.LocaleChanged -= OnLocaleChanged;
+        LocaleService.LocaleChanged += OnLocaleChanged;
     }
 
     public static void Shutdown()
     {
+        LocaleService.LocaleChanged -= OnLocaleChanged;
         ClearCachedSprites();
+        DestroyRetiredSprites();
         _textureDirectory = null;
+    }
+
+    private static void OnLocaleChanged(LocalizationLocale locale)
+    {
+        if (_cachedTextureLocale == locale)
+        {
+            return;
+        }
+
+        RetireCachedSprites();
+        _cachedTextureLocale = locale;
     }
 
     public static void ApplyHudEndGameLocalization(HUDManager? hudManager, string stage)
@@ -172,7 +190,7 @@ internal static class EndGameLocalizationService
             var amount = trimmed.Substring(0, trimmed.Length - collectedSuffix.Length).Trim();
             if (amount.Length > 0)
             {
-                localized = $"{amount} \u5df2\u6536\u96c6";
+                localized = $"\u5df2\u6536\u96c6\uff1a{amount}";
             }
         }
         else if (string.Equals(trimmed, "Deceased", StringComparison.OrdinalIgnoreCase))
@@ -186,6 +204,7 @@ internal static class EndGameLocalizationService
 
         if (localized.Length > 0)
         {
+            localized = TraditionalChineseOutputAdapter.ConvertForActiveLocale(localized);
             text.text = localized;
             FontFallbackService.ApplyFallback(text, localized);
             ApplySingleLineCompactLayout(text, 0.62f);
@@ -228,17 +247,17 @@ internal static class EndGameLocalizationService
                 continue;
             }
 
-            if (TranslationService.TryTranslateKnownDynamicTextTargeted(DynamicTextDomain.EndGame, text.text, out var rewritten))
-            {
-                ApplyLocalizedText(text, rewritten, stage, "EndGameStatusLabel");
-            }
-            else if (string.Equals(trimmed, "(Dead)", StringComparison.Ordinal))
+            if (string.Equals(trimmed, "(Dead)", StringComparison.OrdinalIgnoreCase))
             {
                 ApplyLocalizedText(text, DeadLocalizedText, stage, "EndGameDeadLabel");
             }
             else if (string.Equals(trimmed, "Deceased", StringComparison.OrdinalIgnoreCase))
             {
                 ApplyLocalizedText(text, DeceasedLocalizedText, stage, "EndGameDeceasedLabel");
+            }
+            else if (TranslationService.TryTranslateKnownDynamicTextTargeted(DynamicTextDomain.EndGame, text.text, out var rewritten))
+            {
+                ApplyDisplayText(text, rewritten, stage, "EndGameStatusLabel");
             }
         }
     }
@@ -277,11 +296,12 @@ internal static class EndGameLocalizationService
                 continue;
             }
 
+            var headerText = TraditionalChineseOutputAdapter.ConvertForActiveLocale(EndGameHeaderLocalizedText);
             text.gameObject.SetActive(true);
             text.enabled = true;
             text.enableWordWrapping = false;
             text.overflowMode = TextOverflowModes.Overflow;
-            text.text = EndGameHeaderLocalizedText;
+            text.text = headerText;
             if (text.color.a < 0.9f)
             {
                 var color = text.color;
@@ -289,7 +309,7 @@ internal static class EndGameLocalizationService
                 text.color = color;
             }
 
-            FontFallbackService.ApplyFallback(text, EndGameHeaderLocalizedText);
+            FontFallbackService.ApplyFallback(text, headerText);
             Plugin.LogRuntimeLocalizationEvent($"NativeRelay[{stage}] target=EndGameHeader action=applied path={BuildPath(text.transform)} text={text.text}");
             return;
         }
@@ -307,7 +327,8 @@ internal static class EndGameLocalizationService
         var trimmed = text.text?.Trim();
         return string.Equals(trimmed, "PERFORMANCE REPORT", StringComparison.OrdinalIgnoreCase) ||
                string.Equals(trimmed, "\u5de5\u4f5c\u7ee9\u6548\u62a5\u544a", StringComparison.Ordinal) ||
-               string.Equals(trimmed, EndGameHeaderLocalizedText, StringComparison.Ordinal);
+               string.Equals(trimmed, EndGameHeaderLocalizedText, StringComparison.Ordinal) ||
+               string.Equals(trimmed, TraditionalChineseOutputAdapter.ConvertForActiveLocale(EndGameHeaderLocalizedText), StringComparison.Ordinal);
     }
 
     private static void NormalizePlayersFiredScreenLayout(HUDManager hudManager, string stage)
@@ -357,14 +378,22 @@ internal static class EndGameLocalizationService
                string.Equals(trimmed, "YOU ARE FIRED", StringComparison.OrdinalIgnoreCase) ||
                string.Equals(trimmed, "\u4f60\u88ab\u89e3\u96c7\u4e86\uff01", StringComparison.Ordinal) ||
                string.Equals(trimmed, "\u4f60\u5df2\u88ab\u516c\u53f8\u89e3\u96c7\u3002", StringComparison.Ordinal) ||
-               string.Equals(trimmed, PlayersFiredTitleLocalizedText, StringComparison.Ordinal);
+               string.Equals(trimmed, PlayersFiredTitleLocalizedText, StringComparison.Ordinal) ||
+               string.Equals(trimmed, TraditionalChineseOutputAdapter.ConvertForActiveLocale(PlayersFiredTitleLocalizedText), StringComparison.Ordinal);
     }
 
     private static bool LooksLikePlayersFiredReason(string trimmed)
     {
         return string.Equals(trimmed, "You did not meet the profit quota before the deadline.", StringComparison.OrdinalIgnoreCase) ||
-               trimmed.IndexOf("\u5229\u6da6\u6307\u6807", StringComparison.Ordinal) >= 0 ||
-               trimmed.IndexOf("\u76ee\u6807\u91d1\u989d", StringComparison.Ordinal) >= 0;
+               string.Equals(trimmed, "You did not meet the profit quota before the deadline", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(trimmed, PlayersFiredReasonLocalizedText, StringComparison.Ordinal) ||
+               string.Equals(trimmed, TraditionalChineseOutputAdapter.ConvertForActiveLocale(PlayersFiredReasonLocalizedText), StringComparison.Ordinal) ||
+               string.Equals(trimmed, "\u672a\u80fd\u6309\u671f\u5b8c\u6210\u5229\u6da6\u914d\u989d\u3002", StringComparison.Ordinal) ||
+               string.Equals(trimmed, "\u672a\u80fd\u6309\u671f\u5b8c\u6210\u5229\u6da6\u6307\u6807", StringComparison.Ordinal) ||
+               string.Equals(trimmed, "\u672a\u80fd\u6309\u671f\u5b8c\u6210\u5229\u6da6\u6307\u6807\u3002", StringComparison.Ordinal) ||
+               string.Equals(trimmed, "\u4f60\u672a\u80fd\u5728\u622a\u6b62\u65e5\u671f\u524d\u8fbe\u6210\u5229\u6da6\u914d\u989d\u3002", StringComparison.Ordinal) ||
+               string.Equals(trimmed, "\u4f60\u672a\u80fd\u5728\u622a\u6b62\u65e5\u671f\u524d\u8fbe\u6210\u5229\u6da6\u6307\u6807\u3002", StringComparison.Ordinal) ||
+               string.Equals(trimmed, "\u4f60\u672a\u80fd\u5728\u671f\u9650\u524d\u5b8c\u6210\u76ee\u6807\u91d1\u989d\u3002", StringComparison.Ordinal);
     }
 
     private static void ApplyPlayersFiredTextLayout(
@@ -377,6 +406,7 @@ internal static class EndGameLocalizationService
         float minFontSize,
         float maxFontSize)
     {
+        localized = TraditionalChineseOutputAdapter.ConvertForActiveLocale(localized);
         if (!string.Equals(text.text, localized, StringComparison.Ordinal))
         {
             text.text = localized;
@@ -423,7 +453,7 @@ internal static class EndGameLocalizationService
             return;
         }
 
-        ApplyLocalizedText(text, rewritten, stage, target);
+        ApplyDisplayText(text, rewritten, stage, target);
     }
 
     private static bool LooksLikePlayersFiredStatsText(string? value)
@@ -447,20 +477,20 @@ internal static class EndGameLocalizationService
         }
 
         var trimmed = value.Trim();
-        if (TranslationService.TryTranslateKnownDynamicTextTargeted(DynamicTextDomain.SpectateStatus, value, out var rewritten))
+        if (string.Equals(trimmed, "(Dead)", StringComparison.OrdinalIgnoreCase))
         {
-            value = rewritten;
-            Plugin.LogRuntimeLocalizationEvent($"NativeRelay[{stage}] target=SpectateStatusLabel action=rewrite path={BuildPath(text.transform)} value={value}");
-        }
-        else if (string.Equals(trimmed, "(Dead)", StringComparison.Ordinal))
-        {
-            value = DeadLocalizedText;
+            value = TraditionalChineseOutputAdapter.ConvertForActiveLocale(DeadLocalizedText);
             Plugin.LogRuntimeLocalizationEvent($"NativeRelay[{stage}] target=SpectateDeadLabel action=rewrite path={BuildPath(text.transform)} value={value}");
         }
         else if (string.Equals(trimmed, "Deceased", StringComparison.OrdinalIgnoreCase))
         {
-            value = DeceasedLocalizedText;
+            value = TraditionalChineseOutputAdapter.ConvertForActiveLocale(DeceasedLocalizedText);
             Plugin.LogRuntimeLocalizationEvent($"NativeRelay[{stage}] target=SpectateDeceasedLabel action=rewrite path={BuildPath(text.transform)} value={value}");
+        }
+        else if (TranslationService.TryTranslateKnownDynamicTextTargeted(DynamicTextDomain.SpectateStatus, value, out var rewritten))
+        {
+            value = rewritten;
+            Plugin.LogRuntimeLocalizationEvent($"NativeRelay[{stage}] target=SpectateStatusLabel action=rewrite path={BuildPath(text.transform)} value={value}");
         }
     }
 
@@ -472,17 +502,17 @@ internal static class EndGameLocalizationService
         }
 
         var trimmed = text.text.Trim();
-        if (TranslationService.TryTranslateKnownDynamicTextTargeted(DynamicTextDomain.SpectateStatus, text.text, out var rewritten))
-        {
-            ApplyLocalizedText(text, rewritten, stage, "SpectateStatusLabel");
-        }
-        else if (string.Equals(trimmed, "(Dead)", StringComparison.Ordinal))
+        if (string.Equals(trimmed, "(Dead)", StringComparison.OrdinalIgnoreCase))
         {
             ApplyLocalizedText(text, DeadLocalizedText, stage, "SpectateDeadLabel");
         }
         else if (string.Equals(trimmed, "Deceased", StringComparison.OrdinalIgnoreCase))
         {
             ApplyLocalizedText(text, DeceasedLocalizedText, stage, "SpectateDeceasedLabel");
+        }
+        else if (TranslationService.TryTranslateKnownDynamicTextTargeted(DynamicTextDomain.SpectateStatus, text.text, out var rewritten))
+        {
+            ApplyDisplayText(text, rewritten, stage, "SpectateStatusLabel");
         }
     }
 
@@ -495,7 +525,7 @@ internal static class EndGameLocalizationService
 
         if (TranslationService.TryTranslateKnownDynamicTextTargeted(DynamicTextDomain.SpectateStatus, text.text, out var rewritten))
         {
-            ApplyLocalizedText(text, rewritten, stage, "SpectatingPlayerText");
+            ApplyDisplayText(text, rewritten, stage, "SpectatingPlayerText");
         }
     }
 
@@ -521,14 +551,23 @@ internal static class EndGameLocalizationService
                 continue;
             }
 
-            if (IsKnownPlayerUsernameText(text.text.Trim()))
+            var trimmed = text.text.Trim();
+            if (IsKnownPlayerUsernameText(trimmed))
             {
                 continue;
             }
 
-            if (TranslationService.TryTranslateKnownDynamicTextTargeted(DynamicTextDomain.SpectateStatus, text.text, out var rewritten))
+            if (string.Equals(trimmed, "(Dead)", StringComparison.OrdinalIgnoreCase))
             {
-                ApplyLocalizedText(text, rewritten, stage, "SpectateBoxStatusLabel");
+                ApplyLocalizedText(text, DeadLocalizedText, stage, "SpectateBoxDeadLabel");
+            }
+            else if (string.Equals(trimmed, "Deceased", StringComparison.OrdinalIgnoreCase))
+            {
+                ApplyLocalizedText(text, DeceasedLocalizedText, stage, "SpectateBoxDeceasedLabel");
+            }
+            else if (TranslationService.TryTranslateKnownDynamicTextTargeted(DynamicTextDomain.SpectateStatus, text.text, out var rewritten))
+            {
+                ApplyDisplayText(text, rewritten, stage, "SpectateBoxStatusLabel");
             }
         }
     }
@@ -899,6 +938,7 @@ internal static class EndGameLocalizationService
             label.lineSpacing = template.lineSpacing;
         }
 
+        localizedText = TraditionalChineseOutputAdapter.ConvertForActiveLocale(localizedText);
         label.fontSize = fontSize;
         label.alignment = alignment;
         label.enableWordWrapping = false;
@@ -927,6 +967,11 @@ internal static class EndGameLocalizationService
     }
 
     private static void ApplyLocalizedText(TMP_Text text, string localized, string stage, string target)
+    {
+        ApplyDisplayText(text, TraditionalChineseOutputAdapter.ConvertForActiveLocale(localized), stage, target);
+    }
+
+    private static void ApplyDisplayText(TMP_Text text, string localized, string stage, string target)
     {
         if (!string.Equals(text.text, localized, StringComparison.Ordinal))
         {
@@ -964,6 +1009,12 @@ internal static class EndGameLocalizationService
 
     private static Sprite? LoadSprite(string fileName, Sprite? templateSprite = null)
     {
+        if (_cachedTextureLocale != LocaleService.CurrentLocale)
+        {
+            RetireCachedSprites();
+            _cachedTextureLocale = LocaleService.CurrentLocale;
+        }
+
         var cacheKey = BuildSpriteCacheKey(fileName, templateSprite);
         if (SpriteCache.TryGetValue(cacheKey, out var cached))
         {
@@ -975,7 +1026,7 @@ internal static class EndGameLocalizationService
             return null;
         }
 
-        var path = Path.Combine(_textureDirectory, fileName);
+        var path = LocaleService.ResolveTexturePathInDirectory(_textureDirectory, fileName);
         if (!File.Exists(path))
         {
             SpriteCache[cacheKey] = null;
@@ -1060,6 +1111,41 @@ internal static class EndGameLocalizationService
         }
 
         SpriteCache.Clear();
+    }
+
+    private static void RetireCachedSprites()
+    {
+        foreach (var sprite in SpriteCache.Values)
+        {
+            if (sprite != null)
+            {
+                RetiredSprites.Add(sprite);
+            }
+        }
+
+        SpriteCache.Clear();
+    }
+
+    private static void DestroyRetiredSprites()
+    {
+        var destroyedSpriteIds = new HashSet<int>();
+        var destroyedTextureIds = new HashSet<int>();
+        foreach (var sprite in RetiredSprites)
+        {
+            if (sprite == null || !destroyedSpriteIds.Add(sprite.GetInstanceID()))
+            {
+                continue;
+            }
+
+            var texture = sprite.texture;
+            UnityEngine.Object.Destroy(sprite);
+            if (texture != null && destroyedTextureIds.Add(texture.GetInstanceID()))
+            {
+                UnityEngine.Object.Destroy(texture);
+            }
+        }
+
+        RetiredSprites.Clear();
     }
 
     private static bool IsDecodedTextureTooLarge(Texture2D texture)

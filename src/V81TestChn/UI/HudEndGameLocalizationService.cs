@@ -38,6 +38,7 @@ internal static class HudEndGameLocalizationService
             return;
         }
 
+        var pilotComputerText = TraditionalChineseOutputAdapter.ConvertForActiveLocale(PilotComputerLocalizedText);
         foreach (var segment in dialogueArray)
         {
             if (segment == null)
@@ -45,8 +46,15 @@ internal static class HudEndGameLocalizationService
                 continue;
             }
 
+            var isPilot = IsPilotComputerHeader(segment.speakerText, pilotComputerText) ||
+                          (string.IsNullOrWhiteSpace(segment.speakerText) && LooksLikePilotComputerBody(segment.bodyText));
             TryTranslateDialogueSegmentText(ref segment.speakerText);
             TryTranslateDialogueSegmentText(ref segment.bodyText);
+
+            if (isPilot && (string.IsNullOrWhiteSpace(segment.speakerText) || IsPilotComputerHeader(segment.speakerText, pilotComputerText)))
+            {
+                segment.speakerText = pilotComputerText;
+            }
         }
     }
 
@@ -57,8 +65,8 @@ internal static class HudEndGameLocalizationService
             return;
         }
 
-        TryTranslateDialogueText(hud.dialogeBoxHeaderText, reason);
-        TryTranslateDialogueText(hud.dialogeBoxText, reason);
+        TryTranslateDialogueText(hud.dialogeBoxHeaderText, reason, isHeader: true);
+        TryTranslateDialogueText(hud.dialogeBoxText, reason, isHeader: false);
         NormalizePilotComputerHeader(hud, reason);
     }
 
@@ -72,8 +80,10 @@ internal static class HudEndGameLocalizationService
             return;
         }
 
-        TryTranslateDialogueText(text, reason);
-        NormalizePilotComputerHeader(hud, reason);
+        var isHeader = ReferenceEquals(text, hud.dialogeBoxHeaderText);
+        TryTranslateDialogueText(text, reason, isHeader);
+        // Vanilla assigns the header first. The body still belongs to the previous speaker at that point.
+        if (!isHeader) NormalizePilotComputerHeader(hud, reason);
     }
 
     private static void TryTranslateDialogueSegmentText(ref string value)
@@ -91,22 +101,31 @@ internal static class HudEndGameLocalizationService
         }
     }
 
-    private static void TryTranslateDialogueText(TMP_Text? text, string reason)
+    private static void TryTranslateDialogueText(TMP_Text? text, string reason, bool isHeader)
     {
         if (text == null || string.IsNullOrWhiteSpace(text.text))
         {
             return;
         }
 
-        if ((TranslationService.TryTranslate(text.text, out var translated) ||
-             TranslationService.TryTranslateKnownDynamicTextTargeted(DynamicTextDomain.EndGame, text.text, out translated)) &&
-            !string.Equals(translated, text.text, StringComparison.Ordinal))
+        var current = text.text;
+        if ((TranslationService.TryTranslate(current, out var translated) ||
+             TranslationService.TryTranslateKnownDynamicTextTargeted(DynamicTextDomain.EndGame, current, out translated)) &&
+            !string.Equals(translated, current, StringComparison.Ordinal))
         {
             text.text = translated;
-            FontFallbackService.ApplyFallback(text, translated);
+            current = translated;
             Plugin.ReportTranslationHit();
             Plugin.LogRuntimeLocalizationEvent($"NativeRelay[{reason}] target=DialogueBox action=applied name={text.name} text={translated}");
         }
+
+        if (isHeader)
+        {
+            text.enableWordWrapping = false;
+            text.overflowMode = TextOverflowModes.Overflow;
+        }
+
+        FontFallbackService.ApplyFallback(text, current);
     }
 
     private static void NormalizePilotComputerHeader(HUDManager hud, string reason)
@@ -118,43 +137,67 @@ internal static class HudEndGameLocalizationService
             return;
         }
 
+        var pilotComputerText = TraditionalChineseOutputAdapter.ConvertForActiveLocale(PilotComputerLocalizedText);
         var current = header.text?.Trim();
-        if (!string.IsNullOrWhiteSpace(current) &&
-            !string.Equals(current, "PILOT COMPUTER", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(current, PilotComputerLocalizedText, StringComparison.Ordinal))
+        if (!string.IsNullOrWhiteSpace(current) && !IsPilotComputerHeader(current, pilotComputerText))
         {
             return;
         }
 
-        if (!string.Equals(header.text, PilotComputerLocalizedText, StringComparison.Ordinal))
+        if (!string.Equals(header.text, pilotComputerText, StringComparison.Ordinal))
         {
-            header.text = PilotComputerLocalizedText;
+            header.text = pilotComputerText;
         }
 
         header.gameObject.SetActive(true);
         header.enabled = true;
         header.enableWordWrapping = false;
         header.overflowMode = TextOverflowModes.Overflow;
-        FontFallbackService.ApplyFallback(header, PilotComputerLocalizedText);
+        FontFallbackService.ApplyFallback(header, pilotComputerText);
         Plugin.LogRuntimeLocalizationEvent($"NativeRelay[{reason}] target=DialogueBoxHeader action=pilot-computer text={header.text}");
     }
 
-    private static bool LooksLikePilotComputerBody(string? value)
+    private static bool IsPilotComputerHeader(string? value, string activePilotComputerText)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
             return false;
         }
 
-        var text = value.Trim();
+        var trimmed = value.Trim();
+        return string.Equals(trimmed, "PILOT COMPUTER", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(trimmed, PilotComputerLocalizedText, StringComparison.Ordinal) ||
+               string.Equals(trimmed, activePilotComputerText, StringComparison.Ordinal) ||
+               string.Equals(TerminalInputRules.NormalizeTraditionalChineseInput(trimmed), PilotComputerLocalizedText, StringComparison.Ordinal);
+    }
+
+    internal static bool LooksLikePilotComputerBody(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        const string farewell = "The Company must minimize risk of damage to proprietary hardware. Goodbye!";
+        var body = value.Trim();
+        if (body.Equals(farewell, StringComparison.OrdinalIgnoreCase) ||
+            (body.StartsWith("公司", StringComparison.Ordinal) &&
+             TranslationService.TryTranslateFastExact(farewell, out var localizedFarewell) &&
+             body.Equals(localizedFarewell, StringComparison.Ordinal))) return true;
+
+        var text = TerminalInputRules.NormalizeTraditionalChineseInput(body);
         return (text.IndexOf("No response from crew", StringComparison.OrdinalIgnoreCase) >= 0 &&
                 text.IndexOf("Emergency code", StringComparison.OrdinalIgnoreCase) >= 0) ||
-               (text.IndexOf("\u672a\u6536\u5230\u8fd4\u822a\u8239\u5458\u56de\u5e94", StringComparison.Ordinal) >= 0 &&
-                text.IndexOf("\u7d27\u6025\u4ee3\u7801", StringComparison.Ordinal) >= 0) ||
+               ((text.IndexOf("\u672a\u6536\u5230\u8239\u5458\u56de\u5e94", StringComparison.Ordinal) >= 0 ||
+                 text.IndexOf("\u672a\u6536\u5230\u8fd4\u822a\u8239\u5458\u56de\u5e94", StringComparison.Ordinal) >= 0) &&
+                (text.IndexOf("\u7d27\u6025\u4ee3\u7801", StringComparison.Ordinal) >= 0 ||
+                 text.IndexOf("\u7d27\u6025\u7a0b\u5e8f\u7801", StringComparison.Ordinal) >= 0 ||
+                 text.IndexOf("\u5c1a\u672a\u8fd4\u822a", StringComparison.Ordinal) >= 0)) ||
                (text.IndexOf("closest safe spaceport", StringComparison.OrdinalIgnoreCase) >= 0 &&
                 text.IndexOf("items", StringComparison.OrdinalIgnoreCase) >= 0) ||
                (text.IndexOf("\u6700\u8fd1\u7684\u5b89\u5168\u592a\u7a7a\u6e2f", StringComparison.Ordinal) >= 0 &&
-                text.IndexOf("\u7269\u54c1\u5df2\u4e22\u5931", StringComparison.Ordinal) >= 0) ||
+                (text.IndexOf("\u7269\u54c1\u5df2\u4e22\u5931", StringComparison.Ordinal) >= 0 ||
+                 text.IndexOf("\u7269\u54c1\u5df2\u9057\u5931", StringComparison.Ordinal) >= 0)) ||
                (text.IndexOf("vote", StringComparison.OrdinalIgnoreCase) >= 0 &&
                 text.IndexOf("autopilot", StringComparison.OrdinalIgnoreCase) >= 0 &&
                 text.IndexOf("leave early", StringComparison.OrdinalIgnoreCase) >= 0) ||
@@ -165,7 +208,15 @@ internal static class HudEndGameLocalizationService
                (text.IndexOf("autopilot ship will leave at midnight", StringComparison.OrdinalIgnoreCase) >= 0 &&
                 text.IndexOf("return quickly", StringComparison.OrdinalIgnoreCase) >= 0) ||
                (text.IndexOf("\u81ea\u52a8\u9a7e\u9a76\u98de\u8239\u5c06\u5728\u5348\u591c\u79bb\u5f00", StringComparison.Ordinal) >= 0 &&
-                text.IndexOf("\u8bf7\u5c3d\u5feb\u8fd4\u56de", StringComparison.Ordinal) >= 0);
+                (text.IndexOf("\u8bf7\u5c3d\u5feb\u8fd4\u56de", StringComparison.Ordinal) >= 0 ||
+                 text.IndexOf("\u8bf7\u5118\u5feb\u8fd4\u56de", StringComparison.Ordinal) >= 0)) ||
+               (text.IndexOf("autopilot is leaving due to dangerous conditions", StringComparison.OrdinalIgnoreCase) >= 0) ||
+               (text.IndexOf("\u81ea\u52a8\u9a7e\u9a76", StringComparison.Ordinal) >= 0 &&
+                text.IndexOf("\u73af\u5883\u5371\u9669", StringComparison.Ordinal) >= 0) ||
+               (text.IndexOf("full carrying capacity", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                text.IndexOf("cannot leave", StringComparison.OrdinalIgnoreCase) >= 0) ||
+               (text.IndexOf("\u6700\u5927\u8f7d\u91cd\u4e0a\u9650", StringComparison.Ordinal) >= 0 &&
+                text.IndexOf("\u65e0\u6cd5\u8d77\u98de", StringComparison.Ordinal) >= 0);
     }
 
     public static bool TranslateShipLeaveEarlyWarning(string? source, out string translated)
