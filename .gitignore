@@ -1,5 +1,16 @@
 # Build outputs
-assets/speech-payload/
+# Keep only the 8 lightweight bundled speech worker assets; heavy DLLs, models, and local inventory stay ignored.
+/assets/speech-payload/*
+!/assets/speech-payload/V81SpeechWorker.exe
+!/assets/speech-payload/source-manifest.json
+!/assets/speech-payload/worker-source.json
+!/assets/speech-payload/licenses/
+/assets/speech-payload/licenses/*
+!/assets/speech-payload/licenses/onnxruntime-MIT.txt
+!/assets/speech-payload/licenses/onnxruntime-THIRD-PARTY-NOTICES.txt
+!/assets/speech-payload/licenses/Paraformer-MODEL-LICENSE.txt
+!/assets/speech-payload/licenses/Paraformer-README.md
+!/assets/speech-payload/licenses/sherpa-onnx-Apache-2.0.txt
 bin/
 obj/
 dist/

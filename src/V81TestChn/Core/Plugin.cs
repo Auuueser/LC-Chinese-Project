@@ -26,7 +26,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string PluginGuid = "Aueser.LCChineseProject";
     public const string PluginName = "V81 TEST CHN";
-    public const string PluginVersion = "3.4.0";
+    public const string PluginVersion = "3.4.1";
 
     internal static ManualLogSource Log = null!;
 

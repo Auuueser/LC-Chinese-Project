@@ -2,9 +2,9 @@
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>V81TestChn</AssemblyName>
-    <Version>3.4.0</Version>
-    <AssemblyVersion>3.4.0.0</AssemblyVersion>
-    <FileVersion>3.4.0.0</FileVersion>
+    <Version>3.4.1</Version>
+    <AssemblyVersion>3.4.1.0</AssemblyVersion>
+    <FileVersion>3.4.1.0</FileVersion>
     <RootNamespace>V81TestChn</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
@@ -247,7 +247,27 @@
     <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(SpeechWorkerSourceText)', '(?is)&quot;path&quot;\s*:\s*&quot;src/V81SpeechWorker/%(HashedSpeechWorkerSource.SourcePattern)&quot;\s*,\s*&quot;sha256&quot;\s*:\s*&quot;%(HashedSpeechWorkerSource.FileHash)&quot;'))" Text="Speech worker source changed after its build: %(HashedSpeechWorkerSource.Identity). Re-run scripts/prepare-speech-payload.ps1." />
   </Target>
 
-  <Target Name="CleanOverlayArtifacts" AfterTargets="Build">
+  <Target Name="CopyBundledSpeechWorker" AfterTargets="Build" Condition="'$(BundleSpeechPayload)' != 'true' and Exists('..\..\assets\speech-payload')">
+    <ItemGroup>
+      <BundledSpeechWorkerRootFiles Include="..\..\assets\speech-payload\V81SpeechWorker.exe" Condition="Exists('..\..\assets\speech-payload\V81SpeechWorker.exe')" />
+      <BundledSpeechWorkerRootFiles Include="..\..\assets\speech-payload\worker-source.json" Condition="Exists('..\..\assets\speech-payload\worker-source.json')" />
+      <BundledSpeechWorkerRootFiles Include="..\..\assets\speech-payload\source-manifest.json" Condition="Exists('..\..\assets\speech-payload\source-manifest.json')" />
+      <BundledSpeechWorkerLicenseFiles Include="..\..\assets\speech-payload\licenses\**\*" Condition="Exists('..\..\assets\speech-payload\licenses')" />
+    </ItemGroup>
+    <MakeDir Directories="$(TargetDir)speech" Condition="'@(BundledSpeechWorkerRootFiles)' != '' or '@(BundledSpeechWorkerLicenseFiles)' != ''" />
+    <Copy
+      SourceFiles="@(BundledSpeechWorkerRootFiles)"
+      DestinationFiles="@(BundledSpeechWorkerRootFiles->'$(TargetDir)speech\%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true"
+      Condition="'@(BundledSpeechWorkerRootFiles)' != ''" />
+    <Copy
+      SourceFiles="@(BundledSpeechWorkerLicenseFiles)"
+      DestinationFiles="@(BundledSpeechWorkerLicenseFiles->'$(TargetDir)speech\licenses\%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true"
+      Condition="'@(BundledSpeechWorkerLicenseFiles)' != ''" />
+  </Target>
+
+  <Target Name="CleanOverlayArtifacts" AfterTargets="Build;CopyBundledSpeechWorker">
     <ItemGroup>
       <LocalOverlayArtifacts Include="$(TargetDir)textures\EnteringAtmosphereOverlay.png" />
       <LocalOverlayArtifacts Include="$(TargetDir)textures\RedUIPanelGlitchB%5BC864CEDFD2-470F6C25C6%5D.png" />
@@ -282,6 +302,9 @@
       <DistLegacyTranslationDirs Include="..\..\dist\BepInEx\plugins\V81TestChn\translations-cfg" Condition="'$(EnableDistSync)' == 'true' and Exists('..\..\dist\BepInEx\plugins\V81TestChn')" />
       <TestLegacyTranslationDirs Include="$(TestDeployDir)\translations" Condition="'$(EnableTestDeploy)' == 'true' and '$(TestDeployDir)' != ''" />
       <TestLegacyTranslationDirs Include="$(TestDeployDir)\translations-cfg" Condition="'$(EnableTestDeploy)' == 'true' and '$(TestDeployDir)' != ''" />
+      <LocalOptionalSpeechArtifacts Include="$(TargetDir)speech\onnxruntime.dll" Condition="'$(BundleSpeechPayload)' != 'true'" />
+      <LocalOptionalSpeechArtifacts Include="$(TargetDir)speech\sherpa-onnx-c-api.dll" Condition="'$(BundleSpeechPayload)' != 'true'" />
+      <LocalOptionalSpeechArtifacts Include="$(TargetDir)speech\files.json" Condition="'$(BundleSpeechPayload)' != 'true'" />
     </ItemGroup>
     <Delete Files="@(LocalOverlayArtifacts)" />
     <Delete Files="@(DistOverlayArtifacts)" />
@@ -290,12 +313,13 @@
     <RemoveDir Directories="@(DistLegacyTranslationDirs)" />
     <RemoveDir Directories="@(TestLegacyTranslationDirs)" />
     <RemoveDir Directories="$(TargetDir)overlays" Condition="Exists('$(TargetDir)overlays')" />
-    <RemoveDir Directories="$(TargetDir)speech" Condition="'$(BundleSpeechPayload)' != 'true' and Exists('$(TargetDir)speech')" />
+    <Delete Files="@(LocalOptionalSpeechArtifacts)" Condition="'$(BundleSpeechPayload)' != 'true'" />
+    <RemoveDir Directories="$(TargetDir)speech\models" Condition="'$(BundleSpeechPayload)' != 'true' and Exists('$(TargetDir)speech\models')" />
     <RemoveDir Directories="..\..\dist\BepInEx\plugins\V81TestChn\overlays" Condition="'$(EnableDistSync)' == 'true' and Exists('..\..\dist\BepInEx\plugins\V81TestChn\overlays')" />
     <RemoveDir Directories="$(TestDeployDir)\overlays" Condition="'$(EnableTestDeploy)' == 'true' and '$(TestDeployDir)' != '' and Exists('$(TestDeployDir)\overlays')" />
   </Target>
 
-  <Target Name="SyncPluginOutputToDist" AfterTargets="Build" Condition="'$(EnableDistSync)' == 'true' and Exists('..\..\dist\BepInEx\plugins')">
+  <Target Name="SyncPluginOutputToDist" AfterTargets="Build;CopyBundledSpeechWorker;CleanOverlayArtifacts" Condition="'$(EnableDistSync)' == 'true' and Exists('..\..\dist\BepInEx\plugins')">
     <ItemGroup>
       <PluginOutput Include="$(TargetDir)**\*" />
     </ItemGroup>
@@ -306,7 +330,7 @@
       SkipUnchangedFiles="true" />
   </Target>
 
-  <Target Name="SyncPluginOutputToTestDeploy" AfterTargets="Build" Condition="'$(EnableTestDeploy)' == 'true' and '$(TestDeployDir)' != ''">
+  <Target Name="SyncPluginOutputToTestDeploy" AfterTargets="Build;CopyBundledSpeechWorker;CleanOverlayArtifacts" Condition="'$(EnableTestDeploy)' == 'true' and '$(TestDeployDir)' != ''">
     <ItemGroup>
       <PluginOutput Include="$(TargetDir)**\*" />
     </ItemGroup>

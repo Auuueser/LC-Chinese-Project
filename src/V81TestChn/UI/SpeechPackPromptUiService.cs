@@ -994,9 +994,20 @@ internal static class SpeechPackPromptUiService
             ? 0f
             : Mathf.Clamp01(snapshot.Progress);
 
-        var title = SpeechPackManagerService.IsInstalled && state == SpeechPackOperationState.Idle
-            ? L("离线语音转文字包")
-            : L("是否安装离线语音转文字包？");
+        var isOutdatedCache = SpeechPackManagerService.HasOutdatedCachedSpeechPack;
+        string title;
+        if (SpeechPackManagerService.IsInstalled && state == SpeechPackOperationState.Idle)
+        {
+            title = L("离线语音转文字包");
+        }
+        else if (isOutdatedCache)
+        {
+            title = L("离线语音包有更新，是否更新？");
+        }
+        else
+        {
+            title = L("是否安装离线语音转文字包？");
+        }
         SetProtectedText(_titleText, title);
 
         switch (state)
@@ -1019,7 +1030,7 @@ internal static class SpeechPackPromptUiService
                 }
                 else
                 {
-                    transferText = L("正在连接下载服务器...");
+                    transferText = L("正在连接官方组件源...");
                 }
 
                 var statusLead = string.IsNullOrWhiteSpace(snapshot.StatusText)
@@ -1050,7 +1061,7 @@ internal static class SpeechPackPromptUiService
 
                 var percent = Mathf.Clamp(Mathf.RoundToInt(clampedProgress * 100f), 0, 100);
                 var extractMsg = string.IsNullOrWhiteSpace(snapshot.StatusText)
-                    ? L("正在解压并校验语音包文件...")
+                    ? L("正在校验并解压官方语音组件...")
                     : L(TrimForUi(snapshot.StatusText, 48));
 
                 _statusText.color = ActiveStatusTextColor;
@@ -1122,7 +1133,7 @@ internal static class SpeechPackPromptUiService
                 SetProtectedText(_statusText, L(snapshot.StatusText));
                 SetUninstallButtonState(L("卸载语音包"), visible: false, interactable: false);
                 SetCheckboxVisible(!SpeechPackManagerService.IsInstalled);
-                SetPrimaryButtonState(L(SpeechPackManagerService.IsInstalled ? "重新安装" : "立即安装"), interactable: true, isSuccessStyle: false);
+                SetPrimaryButtonState(L(SpeechPackManagerService.IsInstalled ? "重新安装" : (isOutdatedCache ? "立即更新" : "立即安装")), interactable: true, isSuccessStyle: false);
                 SetSecondaryButtonState(L("关闭"), visible: true, interactable: true);
                 break;
             }
@@ -1150,7 +1161,7 @@ internal static class SpeechPackPromptUiService
                 {
                     SetUninstallButtonState(L("卸载语音包"), visible: false, interactable: false);
                     SetCheckboxVisible(!SpeechPackManagerService.IsInstalled);
-                    SetPrimaryButtonState(L("重试安装"), interactable: true, isSuccessStyle: false);
+                    SetPrimaryButtonState(L(isOutdatedCache ? "重试更新" : "重试安装"), interactable: true, isSuccessStyle: false);
                     SetSecondaryButtonState(L("暂时不需要"), visible: true, interactable: true);
                 }
                 break;
@@ -1173,6 +1184,17 @@ internal static class SpeechPackPromptUiService
                     SetUninstallButtonState(L("卸载语音包"), visible: true, interactable: true);
                     SetPrimaryButtonState(L("重新安装"), interactable: true, isSuccessStyle: false);
                     SetSecondaryButtonState(L("关闭"), visible: true, interactable: true);
+                }
+                else if (isOutdatedCache)
+                {
+                    SetCardExpanded(true);
+                    ConfigureStatusLayout(showProgressBar: false, reserveDetailColumn: false);
+                    _statusText.color = HintTextColor;
+                    SetProtectedText(_statusText, L("检测到旧版语音包缓存，将从官方组件源（NuGet / sherpa-onnx）更新。"));
+                    SetUninstallButtonState(L("卸载语音包"), visible: false, interactable: false);
+                    SetCheckboxVisible(true);
+                    SetPrimaryButtonState(L("立即更新"), interactable: true, isSuccessStyle: false);
+                    SetSecondaryButtonState(L("暂时不需要"), visible: true, interactable: true);
                 }
                 else
                 {

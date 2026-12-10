@@ -42,7 +42,6 @@ internal static class LethalConfigPresentation
             ("Enabled", "启用语音转文字"),
             ("SpeechPackAction", "离线语音包管理（安装 / 卸载）"),
             ("PromptSpeechPackInstall", "启动时询问安装语音包"),
-            ("SpeechPackDownloadUrl", "离线语音包下载地址"),
             ("Hotkey", "键盘快捷键"),
             ("MouseHotkey", "鼠标快捷键"),
             ("SilenceSeconds", "结束识别前的静音时长（秒）"),

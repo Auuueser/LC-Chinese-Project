@@ -123,6 +123,11 @@ internal static class SpeechInputService
     internal static bool IsPayloadInstalled()
     {
         if (HasRequiredPayloadFiles(_directory)) return true;
+        var cacheDir = SpeechPackManagerService.GetSpeechCacheDirectory();
+        if (!string.IsNullOrEmpty(cacheDir)
+            && !string.Equals(cacheDir, _directory, StringComparison.OrdinalIgnoreCase)
+            && HasRequiredPayloadFiles(cacheDir))
+            return true;
         if (!string.IsNullOrEmpty(_pluginDirectory))
         {
             var primary = Path.Combine(_pluginDirectory, "speech");
@@ -158,8 +163,10 @@ internal static class SpeechInputService
         _cancelPending = true;
     }
 
-    private static string ResolveSpeechDirectory(string pluginDirectory)
+    internal static string ResolveSpeechDirectory(string pluginDirectory)
     {
+        var cacheDir = SpeechPackManagerService.GetSpeechCacheDirectory();
+        if (!string.IsNullOrEmpty(cacheDir) && HasRequiredPayloadFiles(cacheDir)) return cacheDir;
         var primary = Path.Combine(pluginDirectory, "speech");
         if (HasRequiredPayloadFiles(primary)) return primary;
         // Retain the previous layout as an upgrade fallback.
@@ -175,7 +182,7 @@ internal static class SpeechInputService
             }
         }
         catch (Exception) { }
-        return primary;
+        return !string.IsNullOrEmpty(cacheDir) ? cacheDir : primary;
     }
 
     private static bool HasRequiredPayloadFiles(string? directory)
@@ -385,6 +392,10 @@ internal static class SpeechInputService
         { Notify("离线语音包已安装，请重启游戏后使用", 4); return; }
         if (!IsPayloadInstalled())
         { _payloadAvailable = false; Notify("未安装离线语音包（可在主菜单或配置中安装）", 4); return; }
+        if (!HasRequiredPayloadFiles(_directory) && !string.IsNullOrEmpty(_pluginDirectory))
+        {
+            _directory = ResolveSpeechDirectory(_pluginDirectory);
+        }
         if (_audio == null) { RefuseStart("正在准备语音输入，请稍候"); return; }
         if (!PrepareTransport()) { RefuseStart("游戏语音尚未就绪，请稍候"); return; }
         _owner = player; _network = NetworkManager.Singleton; _comms = StartOfRound.Instance!.voiceChatModule;

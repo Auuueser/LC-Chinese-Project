@@ -63,13 +63,19 @@ internal readonly struct SpeechPackProgressSnapshot
 
 internal static class SpeechPackManagerService
 {
-    public const string DefaultSpeechPackReleaseTag = "speech-pack-v1";
+    internal const string SpeechCacheVersionDir = "speech-v1";
 
-    public const string DefaultDownloadUrl =
-        "https://github.com/Auuueser/LC-Chinese-Project/releases/download/speech-pack-v1/LC_Chinese_Project-SpeechPack-win-x64.zip";
+    internal const string UpstreamRuntimeUrl =
+        "https://api.nuget.org/v3-flatcontainer/org.k2fsa.sherpa.onnx.runtime.win-x64/1.13.8/org.k2fsa.sherpa.onnx.runtime.win-x64.1.13.8.nupkg";
 
-    private const string LegacyLatestDownloadUrl =
-        "https://github.com/Auuueser/LC-Chinese-Project/releases/latest/download/LC_Chinese_Project-SpeechPack-win-x64.zip";
+    internal const string UpstreamRuntimeArchiveSha256 =
+        "2257C06893D1D90792EA3157606DE33A51122D935B6913BED5442D2FFB9E9BD7";
+
+    internal const string UpstreamModelUrl =
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-paraformer-zh-small-2024-03-09.tar.bz2";
+
+    internal const string UpstreamModelArchiveSha256 =
+        "DA92B3DB5218C5BE53AAD53E57D1B6E63E7FC98A0E054FBDD6DBE18E9C6B1450";
 
     private const string InventoryFileName = "files.json";
 
@@ -115,12 +121,40 @@ internal static class SpeechPackManagerService
     private const double ProgressReportMinIntervalSeconds = 0.10;
     private const int MaxDownloadRedirects = 5;
     private const int MaxZipEntryCount = 1024;
+    private const long MaxInventoryFileBytes = 4L * 1024L * 1024L;
     private const long MaxArchiveDownloadBytes = 1024L * 1024L * 1024L;
-    private const long MaxUncompressedBytes = 2L * 1024 * 1024 * 1024;
-    private const string TempDownloadFileName = ".speech-pack-download.tmp";
+    private const long MaxRuntimeUncompressedBytes = 128L * 1024L * 1024L;
+    private const long MaxModelUncompressedBytes = 256L * 1024L * 1024L;
+    private const string TempRuntimeDownloadFileName = ".speech-runtime-download.tmp";
+    private const string TempModelDownloadFileName = ".speech-model-download.tmp";
+    private const string LegacyTempDownloadFileName = ".speech-pack-download.tmp";
     private const string StagingDirectoryName = ".speech-pack-staging";
     private const string BackupDirectoryName = ".speech-pack-backup";
     private const string SpeechDirectoryName = "speech";
+    private const string CacheCompanyDirectoryName = "LC_Chinese_Project";
+    private const string SpeechCacheVersionPrefix = "speech-v";
+
+    private static readonly Dictionary<string, string> RuntimeNupkgAllowlist =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["runtimes/win-x64/native/sherpa-onnx-c-api.dll"] = "sherpa-onnx-c-api.dll",
+            ["runtimes/win-x64/native/onnxruntime.dll"] = "onnxruntime.dll"
+        };
+
+    private static readonly Dictionary<string, string> ModelTarBz2Allowlist =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["model.int8.onnx"] = "models/model.int8.onnx",
+            ["tokens.txt"] = "models/tokens.txt"
+        };
+
+    private static readonly string[] PluginDownloadedRuntimeFiles =
+    {
+        "onnxruntime.dll",
+        "sherpa-onnx-c-api.dll",
+        "models/model.int8.onnx",
+        "models/tokens.txt"
+    };
 
     private static readonly string[] RequiredRelativeFiles =
     {
@@ -134,8 +168,12 @@ internal static class SpeechPackManagerService
     private static readonly object SyncRoot = new();
     private static ConfigEntry<bool>? _promptOnStartupEntry;
     private static ConfigEntry<SpeechPackAction>? _actionEntry;
-    private static ConfigEntry<string>? _downloadUrlEntry;
     private static string _pluginDirectory = string.Empty;
+    private static string? _runtimeUrlOverride;
+    private static string? _modelUrlOverride;
+    private static string? _runtimeArchiveSha256Override;
+    private static string? _modelArchiveSha256Override;
+    private static string? _cacheRootOverride;
     private static bool _initialized;
     private static volatile bool _isInstalled;
     private static volatile bool _promptOnStartupCache = true;
@@ -157,17 +195,131 @@ internal static class SpeechPackManagerService
         _initialized && !_isInstalled && !_pendingRestartAfterInstall && _promptOnStartupCache;
     internal static bool PendingRestartAfterInstall => _pendingRestartAfterInstall;
     internal static bool IsBusy => _isBusy;
-    internal static string DownloadUrl
+    internal static bool HasOutdatedCachedSpeechPack
     {
         get
         {
-            var configured = _downloadUrlEntry?.Value?.Trim();
-            return string.IsNullOrEmpty(configured) ? DefaultDownloadUrl : configured;
+            if (_isInstalled) return false;
+            var cacheRoot = ResolveCacheRoot();
+            if (string.IsNullOrWhiteSpace(cacheRoot) || !Directory.Exists(cacheRoot) || IsReparsePoint(cacheRoot))
+            {
+                return false;
+            }
+
+            try
+            {
+                foreach (var dir in Directory.EnumerateDirectories(cacheRoot))
+                {
+                    var name = Path.GetFileName(dir);
+                    if (string.IsNullOrEmpty(name) ||
+                        !name.StartsWith(SpeechCacheVersionPrefix, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(name, SpeechCacheVersionDir, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        if (!IsReparsePoint(dir))
+                        {
+                            return true;
+                        }
+                    }
+                    catch (Exception) { }
+                }
+            }
+            catch (Exception) { }
+
+            return false;
         }
     }
 
     internal static event Action<SpeechPackProgressSnapshot>? ProgressChanged;
     internal static event Action? ManualPromptRequested;
+
+    internal static void SetUpstreamUrlsForTesting(string? runtimeUrl, string? modelUrl)
+    {
+        lock (SyncRoot)
+        {
+            _runtimeUrlOverride = string.IsNullOrWhiteSpace(runtimeUrl) ? null : runtimeUrl.Trim();
+            _modelUrlOverride = string.IsNullOrWhiteSpace(modelUrl) ? null : modelUrl.Trim();
+        }
+    }
+
+    internal static void SetUpstreamArchiveHashesForTesting(string? runtimeSha256, string? modelSha256)
+    {
+        lock (SyncRoot)
+        {
+            _runtimeArchiveSha256Override = runtimeSha256 == null ? null : runtimeSha256.Trim();
+            _modelArchiveSha256Override = modelSha256 == null ? null : modelSha256.Trim();
+        }
+    }
+
+    internal static void SetCacheRootForTesting(string? cacheRoot)
+    {
+        lock (SyncRoot)
+        {
+            _cacheRootOverride = string.IsNullOrWhiteSpace(cacheRoot)
+                ? null
+                : Path.GetFullPath(cacheRoot);
+        }
+
+        RefreshInstalledState();
+    }
+
+    internal static string ResolveCacheRoot()
+    {
+        string? overrideRoot;
+        lock (SyncRoot)
+        {
+            overrideRoot = _cacheRootOverride;
+        }
+
+        if (!string.IsNullOrWhiteSpace(overrideRoot))
+        {
+            return overrideRoot!;
+        }
+
+        string? bepInExRoot = null;
+        try { bepInExRoot = BepInEx.Paths.BepInExRootPath; }
+        catch (Exception) { }
+
+        if (!string.IsNullOrWhiteSpace(bepInExRoot))
+        {
+            return Path.Combine(Path.GetFullPath(bepInExRoot), "cache", CacheCompanyDirectoryName);
+        }
+
+        var pluginDir = _pluginDirectory;
+        if (!string.IsNullOrWhiteSpace(pluginDir))
+        {
+            try
+            {
+                var current = new DirectoryInfo(pluginDir);
+                while (current != null)
+                {
+                    if (string.Equals(current.Name, "BepInEx", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return Path.Combine(current.FullName, "cache", CacheCompanyDirectoryName);
+                    }
+
+                    current = current.Parent;
+                }
+            }
+            catch (Exception) { }
+
+            return Path.Combine(Path.GetFullPath(pluginDir), ".speech-cache", CacheCompanyDirectoryName);
+        }
+
+        return string.Empty;
+    }
+
+    internal static string GetSpeechCacheDirectory()
+    {
+        var cacheRoot = ResolveCacheRoot();
+        return string.IsNullOrWhiteSpace(cacheRoot)
+            ? string.Empty
+            : Path.Combine(cacheRoot, SpeechCacheVersionDir);
+    }
 
     internal static void Initialize(string pluginDirectory, ConfigFile config)
     {
@@ -182,6 +334,22 @@ internal static class SpeechPackManagerService
         }
 
         _pluginDirectory = Path.GetFullPath(pluginDirectory);
+        try
+        {
+            var cacheRoot = ResolveCacheRoot();
+            if (!string.IsNullOrWhiteSpace(cacheRoot))
+            {
+                RecoverInterruptedSwap(
+                    GetValidatedCacheTargetDirectory(cacheRoot),
+                    Path.Combine(cacheRoot, BackupDirectoryName));
+            }
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log?.LogWarning(
+                $"SpeechPackManagerService cache startup recovery skipped (will retry on next install/uninstall): {ex.GetType().Name}: {ex.Message}");
+        }
+
         try
         {
             RecoverInterruptedSwap(
@@ -204,18 +372,7 @@ internal static class SpeechPackManagerService
             ConfigSections.SpeechInput,
             "SpeechPackAction",
             SpeechPackAction.None,
-            "语音包管理操作：选择“下载并安装语音包”从 GitHub Release 下载并自动解压配置（完成后需重启游戏）；选择“卸载本地语音包”清理离线语音文件以释放空间。执行后会自动复位为“无操作”。");
-
-        _downloadUrlEntry = config.Bind(
-            ConfigSections.SpeechInput,
-            "SpeechPackDownloadUrl",
-            DefaultDownloadUrl,
-            "离线语音包压缩包（.zip）下载地址，默认指向 GitHub Release 固定标签（speech-pack-v1）附件，可按需替换为镜像地址。");
-
-        if (string.Equals(_downloadUrlEntry.Value?.Trim(), LegacyLatestDownloadUrl, StringComparison.OrdinalIgnoreCase))
-        {
-            _downloadUrlEntry.Value = DefaultDownloadUrl;
-        }
+            "语音包管理操作：选择“下载并安装语音包”从官方组件源（NuGet / sherpa-onnx）下载并自动校验安装（完成后需重启游戏）；选择“卸载本地语音包”清理离线语音文件以释放空间。执行后会自动复位为“无操作”。");
 
         _promptOnStartupCache = _promptOnStartupEntry.Value;
         _promptOnStartupEntry.SettingChanged += OnPromptOnStartupSettingChanged;
@@ -225,7 +382,6 @@ internal static class SpeechPackManagerService
         {
             LiveConfigRegistration.RegisterBool(_promptOnStartupEntry);
             LiveConfigRegistration.RegisterEnum(_actionEntry);
-            LiveConfigRegistration.RegisterString(_downloadUrlEntry);
         }
         catch (Exception ex)
         {
@@ -281,7 +437,11 @@ internal static class SpeechPackManagerService
     internal static bool StartInstallAsync()
     {
         string pluginDir;
-        Uri downloadUri;
+        string cacheRoot;
+        Uri runtimeUri;
+        Uri modelUri;
+        string? runtimeArchiveShaOverride;
+        string? modelArchiveShaOverride;
         CancellationTokenSource cts;
         long generation;
 
@@ -300,27 +460,56 @@ internal static class SpeechPackManagerService
                 return false;
             }
 
-            var url = DownloadUrl;
-            if (!TryValidateDownloadUrl(url, out downloadUri!, out var urlError))
+            var runtimeUrl = _runtimeUrlOverride ?? UpstreamRuntimeUrl;
+            if (!TryValidateDownloadUrl(runtimeUrl, out runtimeUri!, out var runtimeUrlError))
             {
                 SetSnapshotLocked(
                     SpeechPackOperationState.Failed, 0f, 0L, 0L,
-                    "下载地址无效", urlError);
-                Plugin.Log?.LogWarning("Speech pack download rejected: " + urlError);
+                    "下载地址无效", runtimeUrlError);
+                Plugin.Log?.LogWarning("Speech runtime download rejected: " + runtimeUrlError);
+                return false;
+            }
+
+            var modelUrl = _modelUrlOverride ?? UpstreamModelUrl;
+            if (!TryValidateDownloadUrl(modelUrl, out modelUri!, out var modelUrlError))
+            {
+                SetSnapshotLocked(
+                    SpeechPackOperationState.Failed, 0f, 0L, 0L,
+                    "下载地址无效", modelUrlError);
+                Plugin.Log?.LogWarning("Speech model download rejected: " + modelUrlError);
+                return false;
+            }
+
+            cacheRoot = ResolveCacheRoot();
+            if (string.IsNullOrWhiteSpace(cacheRoot))
+            {
+                SetSnapshotLocked(
+                    SpeechPackOperationState.Failed, 0f, 0L, 0L,
+                    "离线语音包安装失败", "无法确定语音包缓存目录。");
                 return false;
             }
 
             pluginDir = _pluginDirectory;
+            runtimeArchiveShaOverride = _runtimeArchiveSha256Override;
+            modelArchiveShaOverride = _modelArchiveSha256Override;
             cts = new CancellationTokenSource();
             _activeCts = cts;
             _isBusy = true;
             generation = ++_operationGeneration;
             SetSnapshotLocked(
                 SpeechPackOperationState.Downloading, 0f, 0L, 0L,
-                "正在连接下载服务器…", null);
+                "正在连接官方组件源…", null);
         }
 
-        var task = Task.Run(() => RunInstallAsync(pluginDir, downloadUri, cts, generation));
+        var task = Task.Run(() => RunInstallAsync(
+            pluginDir,
+            cacheRoot,
+            runtimeUri,
+            modelUri,
+            runtimeArchiveShaOverride,
+            modelArchiveShaOverride,
+            cts,
+            generation));
         SpeechWorkerClient.Forget(task);
         return true;
     }
@@ -445,7 +634,6 @@ internal static class SpeechPackManagerService
             _actionEntry = null;
         }
 
-        _downloadUrlEntry = null;
         Interlocked.Exchange(ref _pendingAction, (int)SpeechPackAction.None);
         Interlocked.Exchange(ref _pendingManualPrompt, 0);
         ProgressChanged = null;
@@ -463,16 +651,17 @@ internal static class SpeechPackManagerService
         return true;
     }
 
-    private static void RefreshInstalledState()
+    internal static void RefreshInstalledState()
     {
-        var pluginDir = _pluginDirectory;
-        if (string.IsNullOrEmpty(pluginDir))
+        var cacheDir = GetSpeechCacheDirectory();
+        if (!string.IsNullOrEmpty(cacheDir) && HasAllRequiredFiles(cacheDir))
         {
-            _isInstalled = false;
+            _isInstalled = true;
             return;
         }
 
-        if (HasAllRequiredFiles(Path.Combine(pluginDir, SpeechDirectoryName)))
+        var pluginDir = _pluginDirectory;
+        if (!string.IsNullOrEmpty(pluginDir) && HasAllRequiredFiles(Path.Combine(pluginDir, SpeechDirectoryName)))
         {
             _isInstalled = true;
             return;
@@ -554,67 +743,148 @@ internal static class SpeechPackManagerService
 
     private static async Task RunInstallAsync(
         string pluginDir,
-        Uri downloadUri,
+        string cacheRoot,
+        Uri runtimeUri,
+        Uri modelUri,
+        string? runtimeArchiveShaOverride,
+        string? modelArchiveShaOverride,
         CancellationTokenSource cts,
         long generation)
     {
         var token = cts.Token;
-        var tempZipPath = Path.Combine(pluginDir, TempDownloadFileName);
-        var stagingDir = Path.Combine(pluginDir, StagingDirectoryName);
-        var backupDir = Path.Combine(pluginDir, BackupDirectoryName);
-        var targetDir = GetValidatedSpeechTargetDirectory(pluginDir);
+        var tempRuntimePath = Path.Combine(cacheRoot, TempRuntimeDownloadFileName);
+        var tempModelPath = Path.Combine(cacheRoot, TempModelDownloadFileName);
+        var stagingDir = Path.Combine(cacheRoot, StagingDirectoryName);
+        var backupDir = Path.Combine(cacheRoot, BackupDirectoryName);
 
-        long downloadedBytes = 0L;
-        long totalBytes = 0L;
+        long totalDownloadedBytes = 0L;
+        long totalExpectedBytes = 0L;
 
         try
         {
-            SafeDeleteFile(tempZipPath);
+            // Step 1: Verify bundled V81SpeechWorker.exe BEFORE downloading anything.
+            token.ThrowIfCancellationRequested();
+            var bundledWorkerPath = VerifyBundledSpeechWorker(pluginDir, token);
+
+            var targetDir = GetValidatedCacheTargetDirectory(cacheRoot);
+            Directory.CreateDirectory(cacheRoot);
+            if (IsReparsePoint(cacheRoot))
+            {
+                throw new IOException("语音包缓存目录为符号链接/挂载点，已拒绝安装。");
+            }
+
+            SafeDeleteFile(tempRuntimePath);
+            SafeDeleteFile(tempModelPath);
             SafeDeleteDirectory(stagingDir);
 
-            (downloadedBytes, totalBytes) = await DownloadArchiveAsync(
-                downloadUri, tempZipPath, generation, token).ConfigureAwait(false);
+            // Step 2: Download official runtime .nupkg (0%..15%) and verify SHA-256.
+            var (runtimeDownloaded, runtimeTotal) = await DownloadArchiveAsync(
+                runtimeUri,
+                tempRuntimePath,
+                generation,
+                0.00f,
+                0.15f,
+                "正在下载官方推理引擎 (1/2)...",
+                token).ConfigureAwait(false);
+            totalDownloadedBytes = runtimeDownloaded;
+            totalExpectedBytes = runtimeTotal;
 
             token.ThrowIfCancellationRequested();
+            var expectedRuntimeArchiveSha = ResolveExpectedArchiveSha256(
+                runtimeUri, UpstreamRuntimeUrl, UpstreamRuntimeArchiveSha256, runtimeArchiveShaOverride);
+            if (!string.IsNullOrEmpty(expectedRuntimeArchiveSha))
+            {
+                var actualRuntimeArchiveSha = ComputeFileSha256Hex(tempRuntimePath, token);
+                if (!string.Equals(actualRuntimeArchiveSha, expectedRuntimeArchiveSha, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidDataException("官方推理引擎压缩包 SHA256 校验失败，已取消安装。");
+                }
+            }
 
+            // Step 3: Download official ASR model .tar.bz2 (15%..85%) and verify SHA-256.
+            var (modelDownloaded, modelTotal) = await DownloadArchiveAsync(
+                modelUri,
+                tempModelPath,
+                generation,
+                0.15f,
+                0.85f,
+                "正在下载官方语音模型 (2/2)...",
+                token).ConfigureAwait(false);
+            totalDownloadedBytes = runtimeDownloaded + modelDownloaded;
+            totalExpectedBytes = runtimeTotal > 0 && modelTotal > 0
+                ? runtimeTotal + modelTotal
+                : totalDownloadedBytes;
+
+            token.ThrowIfCancellationRequested();
+            var expectedModelArchiveSha = ResolveExpectedArchiveSha256(
+                modelUri, UpstreamModelUrl, UpstreamModelArchiveSha256, modelArchiveShaOverride);
+            if (!string.IsNullOrEmpty(expectedModelArchiveSha))
+            {
+                var actualModelArchiveSha = ComputeFileSha256Hex(tempModelPath, token);
+                if (!string.Equals(actualModelArchiveSha, expectedModelArchiveSha, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidDataException("官方语音模型压缩包 SHA256 校验失败，已取消安装。");
+                }
+            }
+
+            // Step 4: Extract allowlisted components into staging dir (85%..100%) and verify all 5 files.
             PublishProgress(
                 generation,
                 SpeechPackOperationState.Extracting,
-                0f,
-                downloadedBytes,
-                totalBytes,
-                "正在解压并校验离线语音包…",
+                0.85f,
+                totalDownloadedBytes,
+                totalExpectedBytes,
+                "正在校验并解压官方语音组件...",
                 null);
 
-            var payloadSourceDir = ExtractAndVerifyArchive(
-                tempZipPath, stagingDir, downloadedBytes, totalBytes, generation, token);
+            ExtractAndVerifyUpstreamComponents(
+                tempRuntimePath,
+                tempModelPath,
+                bundledWorkerPath,
+                stagingDir,
+                totalDownloadedBytes,
+                totalExpectedBytes,
+                generation,
+                token);
 
             token.ThrowIfCancellationRequested();
 
+            // Step 5: Atomically swap staging dir into BepInEx/cache/LC_Chinese_Project/speech-v1/.
             PublishProgress(
                 generation,
                 SpeechPackOperationState.Extracting,
-                0.95f,
-                downloadedBytes,
-                totalBytes,
+                0.98f,
+                totalDownloadedBytes,
+                totalExpectedBytes,
                 "正在部署离线语音包文件…",
                 null);
 
-            SwapSpeechDirectoryAtomically(payloadSourceDir, targetDir, backupDir, token);
+            var pluginSpeechDir = Path.Combine(pluginDir, SpeechDirectoryName);
+            if (Directory.Exists(pluginSpeechDir))
+            {
+                WaitForSpeechWorkerExit(pluginSpeechDir, TimeSpan.FromSeconds(2));
+            }
+
+            SwapSpeechDirectoryAtomically(stagingDir, targetDir, backupDir, token);
 
             SafeDeleteDirectory(backupDir);
             SafeDeleteDirectory(stagingDir);
-            SafeDeleteFile(tempZipPath);
+            SafeDeleteFile(tempRuntimePath);
+            SafeDeleteFile(tempModelPath);
+
+            // Step 6: Clean any obsolete speech-v* sibling cache directories (skipping reparse points).
+            CleanupObsoleteSpeechCacheDirectories(cacheRoot);
 
             _pendingRestartAfterInstall = true;
             RefreshInstalledState();
+            SpeechInputService.QueueInstalledPayloadRefresh();
 
             PublishProgress(
                 generation,
                 SpeechPackOperationState.CompletedNeedsRestart,
                 1f,
-                downloadedBytes,
-                totalBytes > 0 ? totalBytes : downloadedBytes,
+                totalDownloadedBytes,
+                totalExpectedBytes > 0 ? totalExpectedBytes : totalDownloadedBytes,
                 "离线语音包安装完成，请重启游戏以启用语音转文字。",
                 null);
 
@@ -624,7 +894,8 @@ internal static class SpeechPackManagerService
         catch (Exception) when (token.IsCancellationRequested)
         {
             SafeDeleteDirectory(stagingDir);
-            SafeDeleteFile(tempZipPath);
+            SafeDeleteFile(tempRuntimePath);
+            SafeDeleteFile(tempModelPath);
 
             PublishProgress(
                 generation,
@@ -640,7 +911,8 @@ internal static class SpeechPackManagerService
         catch (Exception ex)
         {
             SafeDeleteDirectory(stagingDir);
-            SafeDeleteFile(tempZipPath);
+            SafeDeleteFile(tempRuntimePath);
+            SafeDeleteFile(tempModelPath);
             RefreshInstalledState();
 
             var friendlyError = FormatUserError(ex, isUninstall: false);
@@ -648,8 +920,8 @@ internal static class SpeechPackManagerService
                 generation,
                 SpeechPackOperationState.Failed,
                 0f,
-                downloadedBytes,
-                totalBytes,
+                totalDownloadedBytes,
+                totalExpectedBytes,
                 "离线语音包安装失败",
                 friendlyError);
 
@@ -676,8 +948,11 @@ internal static class SpeechPackManagerService
 
     private static async Task<(long DownloadedBytes, long TotalBytes)> DownloadArchiveAsync(
         Uri downloadUri,
-        string tempZipPath,
+        string tempArchivePath,
         long generation,
+        float progressStart,
+        float progressEnd,
+        string statusText,
         CancellationToken token)
     {
         try
@@ -784,15 +1059,15 @@ internal static class SpeechPackManagerService
             PublishProgress(
                 generation,
                 SpeechPackOperationState.Downloading,
-                0f,
+                progressStart,
                 0L,
                 totalBytes,
-                "正在下载离线语音包…",
+                statusText,
                 null);
 
             using (var sourceStream = await activeResponse.Content.ReadAsStreamAsync().ConfigureAwait(false))
             using (var targetStream = new FileStream(
-                tempZipPath, FileMode.Create, FileAccess.Write, FileShare.None, DownloadBufferSize, useAsync: true))
+                tempArchivePath, FileMode.Create, FileAccess.Write, FileShare.None, DownloadBufferSize, useAsync: true))
             {
                 var buffer = new byte[DownloadBufferSize];
                 while (true)
@@ -816,17 +1091,18 @@ internal static class SpeechPackManagerService
                         lastReportedBytes = downloadedBytes;
                         lastReportTicks = nowTicks;
 
-                        var progress = totalBytes > 0
+                        var fileProgress = totalBytes > 0
                             ? Math.Min(1f, (float)downloadedBytes / totalBytes)
                             : 0f;
+                        var overallProgress = progressStart + (progressEnd - progressStart) * fileProgress;
 
                         PublishProgress(
                             generation,
                             SpeechPackOperationState.Downloading,
-                            progress,
+                            overallProgress,
                             downloadedBytes,
                             totalBytes,
-                            "正在下载离线语音包…",
+                            statusText,
                             null);
                     }
                 }
@@ -847,10 +1123,10 @@ internal static class SpeechPackManagerService
             PublishProgress(
                 generation,
                 SpeechPackOperationState.Downloading,
-                1f,
+                progressEnd,
                 downloadedBytes,
                 totalBytes > 0 ? totalBytes : downloadedBytes,
-                "下载完成，准备解压校验…",
+                statusText,
                 null);
 
             return (downloadedBytes, totalBytes > 0 ? totalBytes : downloadedBytes);
@@ -861,8 +1137,70 @@ internal static class SpeechPackManagerService
         }
     }
 
-    private static string ExtractAndVerifyArchive(
-        string tempZipPath,
+    private static string VerifyBundledSpeechWorker(string pluginDir, CancellationToken token)
+    {
+        var pluginSpeechDir = GetValidatedSpeechTargetDirectory(pluginDir);
+        if (!Directory.Exists(pluginSpeechDir) || IsReparsePoint(pluginSpeechDir))
+        {
+            throw new InvalidDataException("未找到内置语音工作进程（speech/V81SpeechWorker.exe），请重新安装汉化模组后再试。");
+        }
+
+        var workerSpec = TrustedRequiredFiles[0];
+        if (!string.Equals(workerSpec.RelativePath, "V81SpeechWorker.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("内置语音工作进程校验元数据异常。");
+        }
+
+        if (HasReparsePointInRelativePath(pluginSpeechDir, workerSpec.RelativePath))
+        {
+            throw new InvalidDataException("内置语音工作进程路径为符号链接，已拒绝安装。");
+        }
+
+        var workerPath = ResolveChildPathInsideDirectory(pluginSpeechDir, workerSpec.RelativePath);
+        var info = new FileInfo(workerPath);
+        if (!info.Exists)
+        {
+            throw new InvalidDataException("未找到内置语音工作进程（speech/V81SpeechWorker.exe），请重新安装汉化模组后再试。");
+        }
+
+        if (info.Length != workerSpec.ExpectedBytes)
+        {
+            throw new InvalidDataException("内置语音工作进程（speech/V81SpeechWorker.exe）文件大小不匹配，请重新安装汉化模组后再试。");
+        }
+
+        var actualHash = ComputeFileSha256Hex(workerPath, token);
+        if (!string.Equals(actualHash, workerSpec.ExpectedSha256, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidDataException("内置语音工作进程（speech/V81SpeechWorker.exe）SHA256 校验失败，请重新安装汉化模组后再试。");
+        }
+
+        return workerPath;
+    }
+
+    private static string? ResolveExpectedArchiveSha256(
+        Uri downloadUri,
+        string canonicalUrl,
+        string canonicalSha256,
+        string? overrideSha256)
+    {
+        if (overrideSha256 != null)
+        {
+            return overrideSha256.Length == 0 ? null : overrideSha256;
+        }
+
+        if (string.Equals(downloadUri.AbsoluteUri, canonicalUrl, StringComparison.OrdinalIgnoreCase)
+            || !downloadUri.IsLoopback)
+        {
+            return canonicalSha256;
+        }
+
+        return null;
+    }
+
+    private static void ExtractAndVerifyUpstreamComponents(
+        string runtimeArchivePath,
+        string modelArchivePath,
+        string bundledWorkerPath,
         string stagingDir,
         long downloadedBytes,
         long totalBytes,
@@ -870,154 +1208,350 @@ internal static class SpeechPackManagerService
         CancellationToken token)
     {
         Directory.CreateDirectory(stagingDir);
-        var stagingFullRoot = Path.GetFullPath(stagingDir);
-        if (!stagingFullRoot.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal))
-        {
-            stagingFullRoot += Path.DirectorySeparatorChar;
-        }
 
-        using (var archive = ZipFile.OpenRead(tempZipPath))
-        {
-            if (archive.Entries.Count == 0)
-            {
-                throw new InvalidDataException("语音包压缩包为空。");
-            }
-
-            if (archive.Entries.Count > MaxZipEntryCount)
-            {
-                throw new InvalidDataException($"语音包压缩包条目数超出限制（{archive.Entries.Count}）。");
-            }
-
-            var fileEntries = new List<(ZipArchiveEntry Entry, string NormalizedPath)>(archive.Entries.Count);
-            var allUnderSpeechPrefix = true;
-            long declaredTotalBytes = 0L;
-
-            foreach (var entry in archive.Entries)
-            {
-                token.ThrowIfCancellationRequested();
-                var normalized = ValidateAndNormalizeZipEntryPath(entry.FullName);
-                if (normalized.Length == 0 || normalized.EndsWith("/", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                if (entry.Length < 0)
-                {
-                    throw new InvalidDataException($"压缩包条目大小无效：{entry.FullName}");
-                }
-
-                declaredTotalBytes += entry.Length;
-                if (declaredTotalBytes > MaxUncompressedBytes)
-                {
-                    throw new InvalidDataException("语音包解压体积超出安全上限。");
-                }
-
-                if (!normalized.StartsWith(SpeechDirectoryName + "/", StringComparison.OrdinalIgnoreCase))
-                {
-                    allUnderSpeechPrefix = false;
-                }
-
-                fileEntries.Add((entry, normalized));
-            }
-
-            if (fileEntries.Count == 0)
-            {
-                throw new InvalidDataException("语音包压缩包内没有可解压的文件。");
-            }
-
-            long actualTotalWritten = 0L;
-            var buffer = new byte[DownloadBufferSize];
-            var minIntervalTicks = (long)(Stopwatch.Frequency * ProgressReportMinIntervalSeconds);
-            var lastReportTicks = Stopwatch.GetTimestamp();
-
-            for (var i = 0; i < fileEntries.Count; i++)
-            {
-                token.ThrowIfCancellationRequested();
-                var (entry, normalized) = fileEntries[i];
-                var targetRelative = allUnderSpeechPrefix
-                    ? normalized.Substring(SpeechDirectoryName.Length + 1)
-                    : normalized;
-
-                if (string.IsNullOrEmpty(targetRelative))
-                {
-                    throw new InvalidDataException($"压缩包条目路径无效：{entry.FullName}");
-                }
-
-                var platformRelative = targetRelative.Replace('/', Path.DirectorySeparatorChar);
-                var destinationPath = Path.GetFullPath(Path.Combine(stagingDir, platformRelative));
-                if (!destinationPath.StartsWith(stagingFullRoot, StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new InvalidDataException($"检测到越界解压路径：{entry.FullName}");
-                }
-
-                var parentDir = Path.GetDirectoryName(destinationPath);
-                if (!string.IsNullOrEmpty(parentDir))
-                {
-                    Directory.CreateDirectory(parentDir);
-                }
-
-                using (var entryStream = entry.Open())
-                using (var outStream = new FileStream(
-                    destinationPath, FileMode.Create, FileAccess.Write, FileShare.None, DownloadBufferSize))
-                {
-                    int read;
-                    while ((read = entryStream.Read(buffer, 0, buffer.Length)) > 0)
-                    {
-                        token.ThrowIfCancellationRequested();
-                        actualTotalWritten += read;
-                        if (actualTotalWritten > MaxUncompressedBytes)
-                        {
-                            throw new InvalidDataException("语音包解压体积超出安全上限。");
-                        }
-
-                        outStream.Write(buffer, 0, read);
-                    }
-                }
-
-                var nowTicks = Stopwatch.GetTimestamp();
-                if (i == fileEntries.Count - 1 || nowTicks - lastReportTicks >= minIntervalTicks)
-                {
-                    lastReportTicks = nowTicks;
-                    var extractProgress = 0.9f * (i + 1) / fileEntries.Count;
-                    PublishProgress(
-                        generation,
-                        SpeechPackOperationState.Extracting,
-                        extractProgress,
-                        downloadedBytes,
-                        totalBytes,
-                        $"正在解压并校验语音包… ({i + 1}/{fileEntries.Count})",
-                        null);
-                }
-            }
-        }
-
-        var candidateRoot = stagingDir;
-        if (!HasAllRequiredFilesNonEmpty(candidateRoot))
-        {
-            var nestedSpeechDir = Path.Combine(stagingDir, SpeechDirectoryName);
-            if (HasAllRequiredFilesNonEmpty(nestedSpeechDir))
-            {
-                candidateRoot = nestedSpeechDir;
-            }
-            else
-            {
-                var missing = FindMissingRequiredFiles(stagingDir);
-                throw new InvalidDataException(
-                    "语音包缺少必要组件文件：" + string.Join(", ", missing));
-            }
-        }
+        ExtractAllowlistedRuntimeNupkg(runtimeArchivePath, stagingDir, token);
 
         PublishProgress(
             generation,
             SpeechPackOperationState.Extracting,
-            0.94f,
+            0.88f,
+            downloadedBytes,
+            totalBytes,
+            "正在校验并解压官方语音组件...",
+            null);
+
+        var minIntervalTicks = (long)(Stopwatch.Frequency * ProgressReportMinIntervalSeconds);
+        var lastReportTicks = Stopwatch.GetTimestamp();
+        UpstreamArchiveExtractor.ExtractAllowlistedTarBz2(
+            modelArchivePath,
+            stagingDir,
+            ModelTarBz2Allowlist,
+            MaxModelUncompressedBytes,
+            token,
+            progress =>
+            {
+                var clamped = float.IsNaN(progress) || float.IsInfinity(progress)
+                    ? 0f
+                    : Math.Max(0f, Math.Min(1f, progress));
+                var nowTicks = Stopwatch.GetTimestamp();
+                if (clamped < 0.999f && nowTicks - lastReportTicks < minIntervalTicks)
+                {
+                    return;
+                }
+
+                lastReportTicks = nowTicks;
+                PublishProgress(
+                    generation,
+                    SpeechPackOperationState.Extracting,
+                    0.88f + clamped * 0.08f,
+                    downloadedBytes,
+                    totalBytes,
+                    "正在校验并解压官方语音组件...",
+                    null);
+            });
+
+        token.ThrowIfCancellationRequested();
+
+        var stagedWorkerPath = ResolveChildPathInsideDirectory(stagingDir, "V81SpeechWorker.exe");
+        File.Copy(bundledWorkerPath, stagedWorkerPath, overwrite: true);
+        WriteRuntimeInventoryFile(stagingDir);
+
+        PublishProgress(
+            generation,
+            SpeechPackOperationState.Extracting,
+            0.97f,
             downloadedBytes,
             totalBytes,
             "正在校验语音包文件 SHA256 哈希…",
             null);
-        VerifyExtractedPayloadHashes(candidateRoot, token);
 
-        return candidateRoot;
+        VerifyExtractedPayloadHashes(stagingDir, token);
+    }
+
+    private static void ExtractAllowlistedRuntimeNupkg(
+        string runtimeArchivePath,
+        string stagingDir,
+        CancellationToken token)
+    {
+        using var archive = ZipFile.OpenRead(runtimeArchivePath);
+        if (archive.Entries.Count == 0)
+        {
+            throw new InvalidDataException("官方推理引擎压缩包为空。");
+        }
+
+        if (archive.Entries.Count > MaxZipEntryCount)
+        {
+            throw new InvalidDataException($"官方推理引擎压缩包条目数超出限制（{archive.Entries.Count}）。");
+        }
+
+        var extractedTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        long actualTotalWritten = 0L;
+        var buffer = new byte[DownloadBufferSize];
+
+        foreach (var entry in archive.Entries)
+        {
+            token.ThrowIfCancellationRequested();
+            var rawName = entry.FullName;
+            if (string.IsNullOrWhiteSpace(rawName)
+                || rawName.EndsWith("/", StringComparison.Ordinal)
+                || rawName.EndsWith("\\", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (rawName.IndexOf('\0') >= 0 || rawName.IndexOf(':') >= 0)
+            {
+                continue;
+            }
+
+            var candidate = rawName.Replace('\\', '/');
+            while (candidate.StartsWith("./", StringComparison.Ordinal))
+            {
+                candidate = candidate.Substring(2);
+            }
+
+            if (!RuntimeNupkgAllowlist.TryGetValue(candidate, out var targetRelative))
+            {
+                continue;
+            }
+
+            _ = ValidateAndNormalizeZipEntryPath(candidate);
+            if (!extractedTargets.Add(targetRelative))
+            {
+                throw new InvalidDataException($"官方推理引擎压缩包包含重复条目：{targetRelative}");
+            }
+
+            if (entry.Length < 0 || entry.Length > MaxRuntimeUncompressedBytes)
+            {
+                throw new InvalidDataException($"官方推理引擎压缩包条目大小无效：{rawName}");
+            }
+
+            var destinationPath = ResolveChildPathInsideDirectory(stagingDir, targetRelative);
+            var parentDir = Path.GetDirectoryName(destinationPath);
+            if (!string.IsNullOrEmpty(parentDir))
+            {
+                Directory.CreateDirectory(parentDir);
+            }
+
+            using var entryStream = entry.Open();
+            using var outStream = new FileStream(
+                destinationPath, FileMode.Create, FileAccess.Write, FileShare.None, DownloadBufferSize);
+            int read;
+            while ((read = entryStream.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                token.ThrowIfCancellationRequested();
+                actualTotalWritten += read;
+                if (actualTotalWritten > MaxRuntimeUncompressedBytes)
+                {
+                    throw new InvalidDataException("官方推理引擎解压体积超出安全上限。");
+                }
+
+                outStream.Write(buffer, 0, read);
+            }
+        }
+
+        var missing = new List<string>();
+        foreach (var expectedTarget in RuntimeNupkgAllowlist.Values)
+        {
+            if (!extractedTargets.Contains(expectedTarget))
+            {
+                missing.Add(expectedTarget);
+            }
+        }
+
+        if (missing.Count > 0)
+        {
+            throw new InvalidDataException("官方推理引擎压缩包缺少必要组件文件：" + string.Join(", ", missing));
+        }
+    }
+
+    private static void WriteRuntimeInventoryFile(string stagingDir)
+    {
+        var array = new JArray();
+        for (var i = 0; i < TrustedRequiredFiles.Length; i++)
+        {
+            var spec = TrustedRequiredFiles[i];
+            array.Add(new JObject
+            {
+                ["path"] = spec.RelativePath,
+                ["size"] = spec.ExpectedBytes,
+                ["sha256"] = spec.ExpectedSha256
+            });
+        }
+
+        var inventoryPath = ResolveChildPathInsideDirectory(stagingDir, InventoryFileName);
+        File.WriteAllText(inventoryPath, array.ToString(Newtonsoft.Json.Formatting.Indented));
+    }
+
+    internal static void CleanupObsoleteSpeechCacheDirectories(string cacheRoot)
+    {
+        if (string.IsNullOrWhiteSpace(cacheRoot) || !Directory.Exists(cacheRoot) || IsReparsePoint(cacheRoot))
+        {
+            return;
+        }
+
+        IEnumerable<string> children;
+        try
+        {
+            children = Directory.EnumerateDirectories(cacheRoot);
+        }
+        catch (Exception)
+        {
+            return;
+        }
+
+        foreach (var child in children)
+        {
+            var name = Path.GetFileName(child);
+            if (string.IsNullOrEmpty(name)
+                || !name.StartsWith(SpeechCacheVersionPrefix, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(name, SpeechCacheVersionDir, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            try
+            {
+                if (IsReparsePoint(child))
+                {
+                    Plugin.Log?.LogWarning($"Skipping reparse point obsolete speech cache directory: '{child}'");
+                    continue;
+                }
+
+                CleanupObsoleteSpeechCacheDirectoryByManifest(child);
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log?.LogWarning(
+                    $"Failed to clean obsolete speech cache directory '{child}': {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+    }
+
+    private static void CleanupObsoleteSpeechCacheDirectoryByManifest(string obsoleteDir)
+    {
+        if (!Directory.Exists(obsoleteDir) || IsReparsePoint(obsoleteDir))
+        {
+            return;
+        }
+
+        if (!TryReadSpeechInventory(obsoleteDir, out var entries, out var inventoryError) || entries.Count == 0)
+        {
+            Plugin.Log?.LogWarning(
+                $"Skipping obsolete speech cache directory '{obsoleteDir}': invalid or missing {InventoryFileName} ({inventoryError}).");
+            return;
+        }
+
+        var removedCount = 0;
+        var preservedModifiedCount = 0;
+        var skippedReparseCount = 0;
+        var failedDeleteCount = 0;
+
+        for (var i = 0; i < entries.Count; i++)
+        {
+            var spec = entries[i];
+            if (!TryNormalizeSafeRelativePath(spec.RelativePath, out var safeRelative))
+            {
+                Plugin.Log?.LogWarning(
+                    $"Skipping obsolete speech cache directory '{obsoleteDir}': unsafe inventory path '{spec.RelativePath}'.");
+                return;
+            }
+
+            string filePath;
+            try
+            {
+                filePath = ResolveChildPathInsideDirectory(obsoleteDir, safeRelative);
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log?.LogWarning(
+                    $"Skipping obsolete speech cache directory '{obsoleteDir}': path validation failed for '{safeRelative}': {ex.Message}");
+                return;
+            }
+
+            try
+            {
+                if (HasReparsePointInRelativePath(obsoleteDir, safeRelative))
+                {
+                    skippedReparseCount++;
+                    Plugin.Log?.LogWarning(
+                        $"Skipping reparse point path during obsolete speech cache cleanup: '{safeRelative}' in '{obsoleteDir}'");
+                    continue;
+                }
+
+                if (Directory.Exists(filePath))
+                {
+                    preservedModifiedCount++;
+                    Plugin.Log?.LogWarning(
+                        $"Preserving directory at official file path during obsolete speech cache cleanup: '{safeRelative}' in '{obsoleteDir}'");
+                    continue;
+                }
+
+                var info = new FileInfo(filePath);
+                if (!info.Exists)
+                {
+                    continue;
+                }
+
+                if (info.Length == spec.ExpectedBytes
+                    && string.Equals(ComputeFileSha256Hex(filePath), spec.ExpectedSha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (HasReparsePointInRelativePath(obsoleteDir, safeRelative))
+                    {
+                        skippedReparseCount++;
+                        Plugin.Log?.LogWarning(
+                            $"Skipping reparse point path during obsolete speech cache cleanup: '{safeRelative}' in '{obsoleteDir}'");
+                        continue;
+                    }
+
+                    DeleteFileWithRetry(filePath);
+                    removedCount++;
+                }
+                else
+                {
+                    preservedModifiedCount++;
+                    Plugin.Log?.LogWarning(
+                        $"Preserving modified speech file during obsolete speech cache cleanup: '{safeRelative}' in '{obsoleteDir}'");
+                }
+            }
+            catch (Exception ex)
+            {
+                failedDeleteCount++;
+                Plugin.Log?.LogWarning(
+                    $"Failed to clean obsolete speech file '{safeRelative}' in '{obsoleteDir}': {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+
+        if (preservedModifiedCount == 0 && skippedReparseCount == 0 && failedDeleteCount == 0)
+        {
+            var inventoryPath = ResolveChildPathInsideDirectory(obsoleteDir, InventoryFileName);
+            if (File.Exists(inventoryPath) && !HasReparsePointInRelativePath(obsoleteDir, InventoryFileName))
+            {
+                try
+                {
+                    DeleteFileWithRetry(inventoryPath);
+                    removedCount++;
+                }
+                catch (Exception ex)
+                {
+                    Plugin.Log?.LogWarning(
+                        $"Failed to delete {InventoryFileName} in obsolete speech cache directory '{obsoleteDir}': {ex.GetType().Name}: {ex.Message}");
+                }
+            }
+        }
+
+        RemoveEmptyDirectoriesBottomUp(obsoleteDir);
+
+        if (!Directory.Exists(obsoleteDir))
+        {
+            Plugin.Log?.LogInfo(
+                $"Removed obsolete speech cache directory '{obsoleteDir}' (removed={removedCount}).");
+        }
+        else
+        {
+            Plugin.Log?.LogInfo(
+                $"Cleaned obsolete speech cache directory '{obsoleteDir}' (removed={removedCount}, preservedModified={preservedModifiedCount}, skippedReparse={skippedReparseCount}, failed={failedDeleteCount}); kept non-empty directory.");
+        }
     }
 
     internal static void VerifyExtractedPayloadHashes(string payloadDir, CancellationToken token = default)
@@ -1236,30 +1770,55 @@ internal static class SpeechPackManagerService
         {
             SpeechInputService.ShutdownWorkerForUninstall();
 
-            var targetDir = GetValidatedSpeechTargetDirectory(pluginDir);
-            RecoverInterruptedSwap(targetDir, Path.Combine(pluginDir, BackupDirectoryName));
-            WaitForSpeechWorkerExit(targetDir, TimeSpan.FromSeconds(5));
-
             var removedCount = 0;
             var preservedModifiedCount = 0;
             var preservedExtraCount = 0;
 
-            if (Directory.Exists(targetDir))
+            var cacheRoot = ResolveCacheRoot();
+            var cacheTargetDir = string.Empty;
+            if (!string.IsNullOrWhiteSpace(cacheRoot))
             {
-                var attributes = File.GetAttributes(targetDir);
-                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                cacheTargetDir = GetValidatedCacheTargetDirectory(cacheRoot);
+                RecoverInterruptedSwap(cacheTargetDir, Path.Combine(cacheRoot, BackupDirectoryName));
+                WaitForSpeechWorkerExit(cacheTargetDir, TimeSpan.FromSeconds(5));
+
+                if (Directory.Exists(cacheTargetDir))
                 {
-                    throw new IOException("语音包目录为符号链接/挂载点，已拒绝清理。");
+                    if (IsReparsePoint(cacheTargetDir))
+                    {
+                        throw new IOException("语音包缓存目录为符号链接/挂载点，已拒绝清理。");
+                    }
+
+                    UninstallSpeechDirectoryByManifest(
+                        cacheTargetDir,
+                        out var cacheRemoved,
+                        out var cachePreservedModified,
+                        out var cachePreservedExtra);
+                    removedCount += cacheRemoved;
+                    preservedModifiedCount += cachePreservedModified;
+                    preservedExtraCount += cachePreservedExtra;
                 }
 
-                UninstallSpeechDirectoryByManifest(
-                    targetDir,
-                    out removedCount,
-                    out preservedModifiedCount,
-                    out preservedExtraCount);
+                SafeDeleteFile(Path.Combine(cacheRoot, TempRuntimeDownloadFileName));
+                SafeDeleteFile(Path.Combine(cacheRoot, TempModelDownloadFileName));
+                SafeDeleteDirectory(Path.Combine(cacheRoot, StagingDirectoryName));
             }
 
-            SafeDeleteFile(Path.Combine(pluginDir, TempDownloadFileName));
+            var pluginSpeechDir = GetValidatedSpeechTargetDirectory(pluginDir);
+            RecoverInterruptedSwap(pluginSpeechDir, Path.Combine(pluginDir, BackupDirectoryName));
+            WaitForSpeechWorkerExit(pluginSpeechDir, TimeSpan.FromSeconds(5));
+
+            if (Directory.Exists(pluginSpeechDir))
+            {
+                UninstallPluginSpeechRuntimeFiles(
+                    pluginSpeechDir,
+                    out var pluginRemoved,
+                    out var pluginPreservedModified);
+                removedCount += pluginRemoved;
+                preservedModifiedCount += pluginPreservedModified;
+            }
+
+            SafeDeleteFile(Path.Combine(pluginDir, LegacyTempDownloadFileName));
             SafeDeleteDirectory(Path.Combine(pluginDir, StagingDirectoryName));
 
             var legacyInstalled = false;
@@ -1293,7 +1852,7 @@ internal static class SpeechPackManagerService
                 null);
 
             Plugin.Log?.LogInfo(
-                $"Offline speech pack uninstall finished for '{targetDir}': removed={removedCount}, preservedModified={preservedModifiedCount}, preservedExtra={preservedExtraCount}.");
+                $"Offline speech pack uninstall finished (cache='{cacheTargetDir}', plugin='{pluginSpeechDir}'): removed={removedCount}, preservedModified={preservedModifiedCount}, preservedExtra={preservedExtraCount}.");
         }
         catch (Exception ex)
         {
@@ -1320,6 +1879,83 @@ internal static class SpeechPackManagerService
                     _isBusy = false;
                 }
             }
+        }
+    }
+
+    internal static void UninstallPluginSpeechRuntimeFiles(
+        string pluginSpeechDir,
+        out int removedCount,
+        out int preservedModifiedCount)
+    {
+        removedCount = 0;
+        preservedModifiedCount = 0;
+
+        if (string.IsNullOrWhiteSpace(pluginSpeechDir) || !Directory.Exists(pluginSpeechDir))
+        {
+            return;
+        }
+
+        if (IsReparsePoint(pluginSpeechDir))
+        {
+            throw new IOException("插件语音目录为符号链接/挂载点，已拒绝清理。");
+        }
+
+        var inventory = GetInstalledInventory(pluginSpeechDir);
+        var skippedReparseCount = 0;
+        var foundAnyRuntimeFile = false;
+
+        for (var i = 0; i < PluginDownloadedRuntimeFiles.Length; i++)
+        {
+            var relative = PluginDownloadedRuntimeFiles[i];
+            if (!TryNormalizeSafeRelativePath(relative, out var safeRelative))
+            {
+                continue;
+            }
+
+            if (HasReparsePointInRelativePath(pluginSpeechDir, safeRelative))
+            {
+                skippedReparseCount++;
+                Plugin.Log?.LogWarning($"Skipping reparse point path during plugin speech cleanup: {safeRelative}");
+                continue;
+            }
+
+            var filePath = ResolveChildPathInsideDirectory(pluginSpeechDir, safeRelative);
+            var info = new FileInfo(filePath);
+            if (!info.Exists)
+            {
+                continue;
+            }
+
+            foundAnyRuntimeFile = true;
+            if (inventory.TryGetValue(safeRelative, out var spec)
+                && info.Length == spec.ExpectedBytes
+                && string.Equals(ComputeFileSha256Hex(filePath), spec.ExpectedSha256, StringComparison.OrdinalIgnoreCase))
+            {
+                DeleteFileWithRetry(filePath);
+                removedCount++;
+            }
+            else
+            {
+                preservedModifiedCount++;
+                Plugin.Log?.LogWarning($"Preserving modified plugin speech runtime file during uninstall: {safeRelative}");
+            }
+        }
+
+        var inventoryPath = Path.Combine(pluginSpeechDir, InventoryFileName);
+        if (foundAnyRuntimeFile
+            && File.Exists(inventoryPath)
+            && preservedModifiedCount == 0
+            && skippedReparseCount == 0
+            && !HasReparsePointInRelativePath(pluginSpeechDir, InventoryFileName))
+        {
+            DeleteFileWithRetry(inventoryPath);
+            removedCount++;
+        }
+
+        var modelsDir = Path.Combine(pluginSpeechDir, "models");
+        if (Directory.Exists(modelsDir) && !IsReparsePoint(modelsDir))
+        {
+            RemoveEmptyDirectoriesBottomUp(modelsDir);
         }
     }
 
@@ -1444,7 +2080,7 @@ internal static class SpeechPackManagerService
             return false;
         }
 
-        if (IsReparsePoint(inventoryPath))
+        if (HasReparsePointInRelativePath(baseDirectory, InventoryFileName))
         {
             error = "files.json 为符号链接/挂载点，已拒绝读取。";
             return false;
@@ -1452,6 +2088,13 @@ internal static class SpeechPackManagerService
 
         try
         {
+            var inventoryInfo = new FileInfo(inventoryPath);
+            if (!inventoryInfo.Exists || inventoryInfo.Length <= 0 || inventoryInfo.Length > MaxInventoryFileBytes)
+            {
+                error = "files.json 大小无效。";
+                return false;
+            }
+
             var rawJson = File.ReadAllText(inventoryPath);
             var array = JArray.Parse(rawJson);
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -1463,12 +2106,21 @@ internal static class SpeechPackManagerService
                     return false;
                 }
 
-                var rawPath = obj.Value<string>("path");
-                var sha = obj.Value<string>("sha256")?.Trim();
+                var pathToken = obj["path"];
+                var shaToken = obj["sha256"];
                 var sizeToken = obj["size"];
+                if (pathToken?.Type != JTokenType.String ||
+                    shaToken?.Type != JTokenType.String ||
+                    sizeToken?.Type != JTokenType.Integer)
+                {
+                    error = "files.json 条目字段类型无效。";
+                    return false;
+                }
+
+                var rawPath = pathToken.Value<string>();
+                var sha = shaToken.Value<string>()?.Trim();
                 if (string.IsNullOrWhiteSpace(rawPath) ||
                     string.IsNullOrWhiteSpace(sha) ||
-                    sizeToken == null ||
                     !TryNormalizeSafeRelativePath(rawPath, out var normalizedPath) ||
                     string.Equals(normalizedPath, InventoryFileName, StringComparison.OrdinalIgnoreCase) ||
                     !IsValidSha256Hex(sha))
@@ -1493,6 +2145,12 @@ internal static class SpeechPackManagerService
                 // Validate child path stays strictly inside baseDirectory.
                 _ = ResolveChildPathInsideDirectory(baseDirectory, normalizedPath);
                 entries.Add(new TrustedSpeechFileSpec(normalizedPath, size, sha.ToUpperInvariant()));
+            }
+
+            if (entries.Count == 0)
+            {
+                error = "files.json 清单为空。";
+                return false;
             }
 
             return true;
@@ -1524,7 +2182,11 @@ internal static class SpeechPackManagerService
         for (var i = 0; i < segments.Length; i++)
         {
             var seg = segments[i];
-            if (string.IsNullOrEmpty(seg) || seg == "." || seg == "..")
+            if (string.IsNullOrEmpty(seg)
+                || seg != seg.Trim()
+                || seg.EndsWith(".", StringComparison.Ordinal)
+                || seg == "."
+                || seg == "..")
             {
                 return false;
             }
@@ -1899,6 +2561,24 @@ internal static class SpeechPackManagerService
         return targetDir;
     }
 
+    private static string GetValidatedCacheTargetDirectory(string cacheRoot)
+    {
+        var fullCacheRoot = Path.GetFullPath(cacheRoot)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var targetDir = Path.GetFullPath(Path.Combine(fullCacheRoot, SpeechCacheVersionDir))
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var parentDir = Path.GetDirectoryName(targetDir)?
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+        if (!string.Equals(parentDir, fullCacheRoot, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(Path.GetFileName(targetDir), SpeechCacheVersionDir, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("语音包缓存目标路径校验失败。");
+        }
+
+        return targetDir;
+    }
+
     internal static bool TryValidateDownloadUrl(string? url, out Uri? uri, out string error)
     {
         uri = null;
@@ -2011,38 +2691,6 @@ internal static class SpeechPackManagerService
         return isDirectory ? trimmed + "/" : trimmed;
     }
 
-    private static bool HasAllRequiredFilesNonEmpty(string directory)
-    {
-        for (var i = 0; i < RequiredRelativeFiles.Length; i++)
-        {
-            var fullPath = Path.Combine(directory, RequiredRelativeFiles[i].Replace('/', Path.DirectorySeparatorChar));
-            var info = new FileInfo(fullPath);
-            if (!info.Exists || info.Length <= 0)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static List<string> FindMissingRequiredFiles(string directory)
-    {
-        var missing = new List<string>();
-        for (var i = 0; i < RequiredRelativeFiles.Length; i++)
-        {
-            var relative = RequiredRelativeFiles[i];
-            var fullPath = Path.Combine(directory, relative.Replace('/', Path.DirectorySeparatorChar));
-            var info = new FileInfo(fullPath);
-            if (!info.Exists || info.Length <= 0)
-            {
-                missing.Add(relative);
-            }
-        }
-
-        return missing;
-    }
-
     private static void WaitForSpeechWorkerExit(string targetDir, TimeSpan timeout)
     {
         var normalizedTarget = Path.GetFullPath(targetDir)
@@ -2094,24 +2742,6 @@ internal static class SpeechPackManagerService
             try
             {
                 Directory.Move(sourceDir, destinationDir);
-                return;
-            }
-            catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && attempt < maxAttempts)
-            {
-                Thread.Sleep(attempt * 150);
-            }
-        }
-    }
-
-    private static void DeleteDirectoryWithRetry(string directory)
-    {
-        const int maxAttempts = 6;
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                if (!Directory.Exists(directory)) return;
-                Directory.Delete(directory, recursive: true);
                 return;
             }
             catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && attempt < maxAttempts)
@@ -2224,7 +2854,7 @@ internal static class SpeechPackManagerService
 
         if (ex is TaskCanceledException)
         {
-            return "网络下载超时，请检查网络连接或更换镜像地址后重试。";
+            return "网络下载超时，请检查网络连接后重试。";
         }
 
         if (ex is HttpRequestException)

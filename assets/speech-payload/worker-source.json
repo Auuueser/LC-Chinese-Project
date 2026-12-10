@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "worker": "native-cpp",
+  "configuration": "Release",
+  "architecture": "x64",
+  "workerSha256": "C4C7FF971F22984681518E6187252B6AA91011AD164DB3F3C75325D94ED808A5",
+  "cApiHeaderSha256": "2A1B95084BE8FD1DEB3228FCAD2FD3F7F0258B64582F7402281EC174C7B7F4CE",
+  "sourceFiles": [
+    {
+      "path": "src/V81SpeechWorker/CMakeLists.txt",
+      "sha256": "ACEFCD5F24A980B40E466AECDCF075453F75BF602D367F5BA15DB7550EA9D5EA"
+    },
+    {
+      "path": "src/V81SpeechWorker/main.cpp",
+      "sha256": "A51528A99A9308744CB216994441715B82F6AC62364A3B72913D270625A7846C"
+    },
+    {
+      "path": "src/V81SpeechWorker/third_party/sherpa-onnx/c-api.h",
+      "sha256": "2A1B95084BE8FD1DEB3228FCAD2FD3F7F0258B64582F7402281EC174C7B7F4CE"
+    }
+  ]
+}

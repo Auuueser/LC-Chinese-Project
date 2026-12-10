@@ -605,6 +605,10 @@ internal static class MainMenuLocaleSwitcherUiService
         {
             label = "语音包（已安装）";
         }
+        else if (SpeechPackManagerService.HasOutdatedCachedSpeechPack)
+        {
+            label = "语音包（可更新）";
+        }
         else
         {
             label = "安装语音包";

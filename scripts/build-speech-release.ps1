@@ -30,6 +30,15 @@ if ($iconBytes.Length -lt 24 -or [BitConverter]::ToString($iconBytes,0,8) -ne '8
 $payload = Join-Path $repo 'assets\speech-payload'
 $sourceManifest = Join-Path $repo 'assets\speech-manifest.json'
 $speechSource = Get-Content -LiteralPath $sourceManifest -Raw -Encoding UTF8 | ConvertFrom-Json
+$canonicalWorkerSha256 = 'C4C7FF971F22984681518E6187252B6AA91011AD164DB3F3C75325D94ED808A5'
+$canonicalWorkerSize = 146432
+function Test-IsOptionalHeavySpeechPayloadPath([string]$RelativePath) {
+    $norm = $RelativePath.Replace('\', '/')
+    return $norm -ieq 'onnxruntime.dll' -or
+        $norm -ieq 'sherpa-onnx-c-api.dll' -or
+        $norm -ieq 'files.json' -or
+        $norm.StartsWith('models/', [StringComparison]::OrdinalIgnoreCase)
+}
 $hashes = @()
 $payloadNames = @()
 if ($IncludeSpeech) {
@@ -40,6 +49,47 @@ if ($IncludeSpeech) {
     $payloadNames = @($hashes.path) + @('files.json')
     if ((Get-FileHash -LiteralPath $sourceManifest).Hash -ne
         (Get-FileHash -LiteralPath (Join-Path $payload 'source-manifest.json')).Hash) { throw 'Speech payload provenance differs from the source manifest.' }
+} else {
+    $payloadNames = @(Get-SpeechExpectedPayloadNames $speechSource | Where-Object { !(Test-IsOptionalHeavySpeechPayloadPath $_) })
+    foreach ($relative in $payloadNames) {
+        $candidate = Resolve-SpeechChildPath $payload $relative
+        if (!(Test-Path -LiteralPath $candidate -PathType Leaf)) {
+            throw "Missing required bundled speech worker asset: speech/$relative. Prepare assets/speech-payload first."
+        }
+    }
+    $workerPath = Resolve-SpeechChildPath $payload 'V81SpeechWorker.exe'
+    $workerItem = Get-Item -LiteralPath $workerPath
+    $workerHash = (Get-FileHash -LiteralPath $workerPath -Algorithm SHA256).Hash
+    if ($workerItem.Length -ne $canonicalWorkerSize -or $workerHash -ne $canonicalWorkerSha256) {
+        throw "Bundled V81SpeechWorker.exe mismatch: expected $canonicalWorkerSize bytes / $canonicalWorkerSha256, got $($workerItem.Length) bytes / $workerHash."
+    }
+    Assert-SpeechNativeBinaries $payload $speechSource -WorkerOnly | Out-Null
+    if ((Get-FileHash -LiteralPath $sourceManifest -Algorithm SHA256).Hash -ne
+        (Get-FileHash -LiteralPath (Resolve-SpeechChildPath $payload 'source-manifest.json') -Algorithm SHA256).Hash) {
+        throw 'Bundled speech source-manifest.json differs from assets/speech-manifest.json.'
+    }
+    $workerSource = Get-Content -LiteralPath (Resolve-SpeechChildPath $payload 'worker-source.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($workerSource.schema -ne 1 -or $workerSource.worker -ne 'native-cpp' -or
+        $workerSource.configuration -ne 'Release' -or $workerSource.architecture -ne 'x64' -or
+        $workerSource.workerSha256 -ne $canonicalWorkerSha256 -or
+        $workerSource.cApiHeaderSha256 -ne $speechSource.cApiHeader.sha256) {
+        throw 'Bundled worker-source.json provenance is invalid or does not match V81SpeechWorker.exe.'
+    }
+    $expectedSources = @('src/V81SpeechWorker/CMakeLists.txt', 'src/V81SpeechWorker/main.cpp', [string]$speechSource.cApiHeader.path)
+    if (@(Compare-Object $expectedSources @($workerSource.sourceFiles.path)).Count) {
+        throw 'Bundled worker-source.json source file list is invalid.'
+    }
+    foreach ($entry in $workerSource.sourceFiles) {
+        if ((Get-FileHash -LiteralPath (Resolve-SpeechChildPath $repo $entry.path) -Algorithm SHA256).Hash -ne $entry.sha256) {
+            throw "Bundled V81SpeechWorker.exe is stale relative to $($entry.path)."
+        }
+    }
+    foreach ($notice in $speechSource.notices) {
+        $noticePath = Resolve-SpeechChildPath $payload ('licenses/' + $notice.file)
+        if ((Get-FileHash -LiteralPath $noticePath -Algorithm SHA256).Hash -ne $notice.sha256) {
+            throw "Bundled speech notice differs from its pinned source: $($notice.file)"
+        }
+    }
 }
 $sources = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::OrdinalIgnoreCase)
 # Fail if an optional CopyToOutputDirectory input was silently omitted by MSBuild.
@@ -62,9 +112,7 @@ foreach ($item in $projectXml.Project.ItemGroup.None) {
                 $sources.Add(('translations-clean\'+$relative).Replace('\','/'), (Join-Path $repo ('translations-clean\'+$relative)))
             }
         } elseif ($include.StartsWith('..\..\assets\speech-payload\')) {
-            if ($IncludeSpeech) {
-                foreach ($relative in $payloadNames) { $sources.Add('speech/'+$relative, (Join-Path $payload $relative)) }
-            }
+            foreach ($relative in $payloadNames) { $sources.Add('speech/'+$relative, (Join-Path $payload $relative)) }
         } else { throw "Unrecognized runtime content wildcard: $include" }
     } else {
         $sources.Add(([string]$item.Link).Replace('\','/'), [IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $project) $include)))
@@ -82,6 +130,19 @@ $pluginDeps = Join-Path $output 'V81TestChn.deps.json'
 $files = @(Get-ChildItem -LiteralPath $output -File -Recurse | Where-Object { $_.Extension -ne '.pdb' -and $_.FullName -ne $pluginDeps })
 $actual = @($files | ForEach-Object { $_.FullName.Substring($output.Length+1).Replace('\','/') })
 if (@(Compare-Object @($sources.Keys) $actual).Count) { throw 'Build output has unexpected or missing runtime files.' }
+$builtWorker = Join-Path $output 'speech\V81SpeechWorker.exe'
+if (!(Test-Path -LiteralPath $builtWorker -PathType Leaf)) { throw 'Built package is missing bundled speech/V81SpeechWorker.exe.' }
+$builtWorkerHash = (Get-FileHash -LiteralPath $builtWorker -Algorithm SHA256).Hash
+if (!$IncludeSpeech) {
+    if ((Get-Item -LiteralPath $builtWorker).Length -ne $canonicalWorkerSize -or $builtWorkerHash -ne $canonicalWorkerSha256) {
+        throw "Built speech/V81SpeechWorker.exe does not match canonical hash $canonicalWorkerSha256."
+    }
+    foreach ($forbidden in @('speech\onnxruntime.dll', 'speech\sherpa-onnx-c-api.dll', 'speech\files.json', 'speech\models')) {
+        if (Test-Path -LiteralPath (Join-Path $output $forbidden)) {
+            throw "Default main package must not contain heavy optional speech asset: $forbidden"
+        }
+    }
+}
 $dll = Join-Path $output 'V81TestChn.dll'
 if ([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne "$version.0" -or
     [Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion -ne "$version.0") { throw 'Built assembly version differs from package metadata.' }
@@ -127,11 +188,14 @@ $checksum = Join-Path $dist "SHA256SUMS-$version.txt"
 [IO.File]::WriteAllText($checksum, "$($packageHash.ToLowerInvariant())  $([IO.Path]::GetFileName($archive))`n", [Text.Encoding]::ASCII)
 $evidence = [pscustomobject]@{
     version=$version; package=$archive; checksum=$checksum; packageSha256=$packageHash
-    pluginSha256=(Get-FileHash -LiteralPath $dll).Hash; pluginFiles=$files.Count; speechBundled=[bool]$IncludeSpeech; speechAssets=$hashes.Count
+    pluginSha256=(Get-FileHash -LiteralPath $dll).Hash; pluginFiles=$files.Count
+    speechBundled=[bool]$IncludeSpeech; bundledWorker=$true
+    speechAssets=$(if ($IncludeSpeech) { $hashes.Count } else { $payloadNames.Count })
+    bundledWorkerSha256=$builtWorkerHash
     archiveEntries=$files.Count+$rootFiles.Count; packageBytes=(Get-Item -LiteralPath $archive).Length
     runtime=$output; stage=$stage
-    workerDirectory=$(if ($IncludeSpeech) { Join-Path $packagePlugin 'speech' } else { $null })
-    worker=$(if ($IncludeSpeech) { 'native-cpp' } else { 'optional-download' })
+    workerDirectory=(Join-Path $packagePlugin 'speech')
+    worker=$(if ($IncludeSpeech) { 'native-cpp' } else { 'bundled-worker-upstream-runtime' })
     speechNativeDlls=$(if ($IncludeSpeech) { @($speechSource.nativeLibraries).Count } else { 0 })
 }
 New-Item -ItemType Directory -Path (Join-Path $repo 'obj\speech-verification') -Force | Out-Null

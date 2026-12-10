@@ -1,7 +1,7 @@
 <h1 align="center">LC Chinese Project</h1>
 
 <p align="center">
-  <a href="https://github.com/Auuueser/LC-Chinese-Project/releases"><img alt="模组版本 3.4.0" src="https://img.shields.io/badge/%E6%A8%A1%E7%BB%84%E7%89%88%E6%9C%AC-3.4.0-E35B18?style=flat-square"></a>
+  <a href="https://github.com/Auuueser/LC-Chinese-Project/releases"><img alt="模组版本 3.4.1" src="https://img.shields.io/badge/%E6%A8%A1%E7%BB%84%E7%89%88%E6%9C%AC-3.4.1-E35B18?style=flat-square"></a>
   <a href="https://store.steampowered.com/app/1966720/Lethal_Company/"><img alt="支持游戏版本 V81" src="https://img.shields.io/badge/%E6%B8%B8%E6%88%8F%E7%89%88%E6%9C%AC-V81-E35B18?style=flat-square"></a>
   <a href="https://bepinex.org/"><img alt="运行环境 BepInEx 5" src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E7%8E%AF%E5%A2%83-BepInEx%205-526D82?style=flat-square"></a>
   <a href="https://github.com/Auuueser/LC-Chinese-Project/blob/main/LICENSE"><img alt="MIT 许可证" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-MIT-E35B18?style=flat-square"></a>
@@ -36,7 +36,7 @@
 <tr>
 <td>补全常见模组界面的中文显示，保留玩家输入的原文</td>
 <td>支持中文、全拼和首字母输入，可快速购买、查询帮助</td>
-<td>支持按需下载离线语音包，本地识别普通话和英语并转为聊天文字</td>
+<td>支持按需从官方上游下载离线语音组件，本地识别普通话和英语并转为聊天文字</td>
 </tr>
 </tbody>
 </table>
@@ -197,7 +197,7 @@
 <details>
 <summary><strong>语音转文字</strong></summary>
 
-使用 Paraformer-small INT8 离线模型，支持**普通话和英语**。主汉化包默认不附带语音模型，可在主菜单首次弹窗、主菜单右上角下拉栏底部「安装语音包」按钮或 LethalConfig 的“03 语音转文字”中按需下载安装（完成后重启游戏生效），也可随时一键卸载释放空间。
+使用 Paraformer-small INT8 离线模型，支持**普通话和英语**。主汉化包默认仅内置轻量开源语音工作程序，不附带离线推理引擎与语音模型；可在主菜单首次弹窗、主菜单右上角下拉栏底部「安装语音包」按钮或 LethalConfig 的“03 语音转文字”中按需安装。安装时直接从官方上游源（NuGet 与 `k2-fsa/sherpa-onnx`）下载未经修改的组件并进行 SHA-256 校验，缓存至 `BepInEx/cache/LC_Chinese_Project/speech-v1/`（后续更新本模组无需重新下载，安装完成后重启游戏生效），也可随时一键卸载释放空间。
 
 按小键盘 `+` 键，或同时按住 `Shift` 和 `=` 键，可开始或结束录入；自动结束默认静音 1.5 秒；语音转文字录音时可正常操作游戏。
 
@@ -263,7 +263,7 @@ BepInEx/config/V81TestChn/custom-localization/
 <tr>
 <td>補全常見模組介面的繁體顯示，保留玩家輸入原文</td>
 <td>支援繁體中文、簡體中文、全拼與拼音首字母輸入，可快速購買與查詢幫助</td>
-<td>支援按需下載離線語音包，本地識別普通話與英語並轉為聊天文字</td>
+<td>支援按需從官方上游下載離線語音組件，本地識別普通話與英語並轉為聊天文字</td>
 </tr>
 </tbody>
 </table>
@@ -418,7 +418,7 @@ BepInEx/config/V81TestChn/custom-localization/
 <details>
 <summary><strong>語音轉文字</strong></summary>
 
-採用 Paraformer-small INT8 離線模型，支援**普通話與英語**。主漢化包預設不附帶語音模型，可在主選單首次彈窗、右上角下拉欄底部「安裝語音包」按鈕或 LethalConfig「03 語音轉文字」按需下載安裝（完成後重啟遊戲生效），亦可隨時一鍵卸載。
+採用 Paraformer-small INT8 離線模型，支援**普通話與英語**。主漢化包預設僅內置輕量開源語音工作程式，不附帶離線推理引擎與語音模型；可在主選單首次彈窗、右上角下拉欄底部「安裝語音包」按鈕或 LethalConfig「03 語音轉文字」按需安裝。安裝時直接從官方上游源（NuGet 與 `k2-fsa/sherpa-onnx`）下載未經修改的組件並進行 SHA-256 校驗，快取至 `BepInEx/cache/LC_Chinese_Project/speech-v1/`（日後更新本模組無需重新下載，完成後重啟遊戲生效），亦可隨時一鍵卸載釋放空間。
 
 按數字鍵盤 `+` 鍵，或同時按住 `Shift` 與 `=` 鍵開始／結束錄入，錄音期間可正常操作遊戲。
 
@@ -467,7 +467,7 @@ BepInEx/config/Aueser.LCChineseProject.cfg
 <tr>
 <td>補全常見模組介面的繁體顯示，保留玩家輸入原文</td>
 <td>支援繁體中文、簡體中文、全拼與拼音首字母輸入，可快速購買與查詢幫助</td>
-<td>支援按需下載離線語音包，本地識別普通話與英語並轉為聊天文字</td>
+<td>支援按需從官方上游下載離線語音組件，本地識別普通話與英語並轉為聊天文字</td>
 </tr>
 </tbody>
 </table>
@@ -622,7 +622,7 @@ BepInEx/config/Aueser.LCChineseProject.cfg
 <details>
 <summary><strong>語音轉文字</strong></summary>
 
-使用 Paraformer-small INT8 離線模型，支援**普通話與英語**。主漢化包預設不附帶語音模型，可在主選單首次彈窗、右上角下拉欄底部「安裝語音包」按鈕或 LethalConfig「03 語音轉文字」按需下載安裝（完成後重啟遊戲生效），亦可隨時一鍵卸載。
+使用 Paraformer-small INT8 離線模型，支援**普通話與英語**。主漢化包預設僅內置輕量開源語音工作程式，不附帶離線推理引擎與語音模型；可在主選單首次彈窗、右上角下拉欄底部「安裝語音包」按鈕或 LethalConfig「03 語音轉文字」按需安裝。安裝時直接從官方上游源（NuGet 與 `k2-fsa/sherpa-onnx`）下載未經修改的組件並進行 SHA-256 校驗，快取至 `BepInEx/cache/LC_Chinese_Project/speech-v1/`（日後更新本模組無需重新下載，完成後重啟遊戲生效），亦可隨時一鍵卸載釋放空間。
 
 按數字鍵盤 `+` 鍵，或同時按住 `Shift` 與 `=` 鍵開始／結束錄入，錄音期間可正常操作遊戲。
 
@@ -671,7 +671,7 @@ BepInEx/config/Aueser.LCChineseProject.cfg
 <tr>
 <td>補齊常見模組介面的繁體中文顯示，保留玩家輸入原文</td>
 <td>支援繁體中文、簡體中文、全拼與拼音首字母輸入，可快速購買與查詢說明</td>
-<td>支援按需下載離線語音包，本機辨識中文與英語並轉成聊天文字</td>
+<td>支援按需從官方上游下載離線語音元件，本機辨識中文與英語並轉成聊天文字</td>
 </tr>
 </tbody>
 </table>
@@ -826,7 +826,7 @@ BepInEx/config/Aueser.LCChineseProject.cfg
 <details>
 <summary><strong>語音轉文字</strong></summary>
 
-採用 Paraformer-small INT8 離線模型，支援**中文與英語**。主漢化包預設不附帶語音模型，可在主選單首次彈窗、右上角下拉選單底部「安裝語音包」按鈕或 LethalConfig「03 語音轉文字」按需下載安裝（完成後重啟遊戲生效），亦可隨時一鍵移除釋放空間。
+採用 Paraformer-small INT8 離線模型，支援**中文與英語**。主漢化包預設僅內建輕量開源語音工作程式，不附帶離線推論引擎與語音模型；可在主選單首次彈窗、右上角下拉選單底部「安裝語音包」按鈕或 LethalConfig「03 語音轉文字」按需安裝。安裝時直接從官方上游來源（NuGet 與 `k2-fsa/sherpa-onnx`）下載未經修改的元件並進行 SHA-256 驗證，快取至 `BepInEx/cache/LC_Chinese_Project/speech-v1/`（後續更新本模組無需重新下載，完成後重啟遊戲生效），亦可隨時一鍵移除釋放空間。
 
 按數字鍵盤 `+` 鍵，或同時按住 `Shift` 與 `=` 鍵開始／結束錄音，錄音期間可正常操作遊戲。
 
